@@ -52,6 +52,14 @@ export const homeSchema = z.object({
   heroCardText: z.string().default("made one stone at a time."),
   featuredProducts: z.array(z.string()).default([]),
   featuredServices: z.array(z.string()).default([]),
+  productsHeading: z.string(),
+  productsIntro: z.string(),
+  howItWorksHeading: z.string(),
+  howItWorks: z.array(z.object({ title: z.string(), text: z.string() })).min(1).max(4),
+  nailsHeading: z.string(),
+  nailsIntro: z.string(),
+  closingHeading: z.string(),
+  closingText: z.string(),
 });
 
 export const productSchema = z.object({

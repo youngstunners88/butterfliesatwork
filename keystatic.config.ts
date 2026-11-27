@@ -77,6 +77,17 @@ export default config({
         heroCardText: fields.text({ label: "Photo caption: rest", defaultValue: "made one stone at a time." }),
         featuredProducts: fields.array(fields.text({ label: "Product file name (e.g. adjustable-bracelet)" }), { label: "Featured products", itemLabel: (p) => p.value }),
         featuredServices: fields.array(fields.text({ label: "Service code (e.g. gel-overlay)" }), { label: "Featured nail services", itemLabel: (p) => p.value }),
+        productsHeading: fields.text({ label: "Products section: heading", description: "The lowest price is added automatically, e.g. \"from R20\"" }),
+        productsIntro: fields.text({ label: "Products section: intro", multiline: true }),
+        howItWorksHeading: fields.text({ label: "How ordering works: heading" }),
+        howItWorks: fields.array(
+          fields.object({ title: fields.text({ label: "Step title" }), text: fields.text({ label: "Step text", multiline: true }) }),
+          { label: "How ordering works: steps (up to 4)", itemLabel: (p) => p.fields.title.value, validation: { length: { min: 1, max: 4 } } },
+        ),
+        nailsHeading: fields.text({ label: "Nails section: heading" }),
+        nailsIntro: fields.text({ label: "Nails section: intro", multiline: true }),
+        closingHeading: fields.text({ label: "Closing banner: heading" }),
+        closingText: fields.text({ label: "Closing banner: text", multiline: true }),
       },
     }),
     about: singleton({

@@ -35,7 +35,7 @@ export function FramedImage({ img, sizes, priority, className }: { img: SizedIma
   );
 }
 
-export function ProductCard({ product, index = 0, priority }: { product: Product; index?: number; priority?: boolean }) {
+export function ProductCard({ product, index = 0, priority, compact }: { product: Product; index?: number; priority?: boolean; compact?: boolean }) {
   const img = product.images[0];
   const href = product.category === "beaded" ? `/beaded-crafts/${product.slug}` : `/custom-orders#${product.slug}`;
   return (
@@ -45,11 +45,12 @@ export function ProductCard({ product, index = 0, priority }: { product: Product
           <FramedImage img={img} priority={priority} sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw" className="transition-transform duration-700 group-hover:scale-[1.03]" />
           {!product.available && <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold">Sold out</span>}
         </div>
-        <div className="mt-4 flex items-baseline justify-between gap-4">
-          <h3 className="text-lg font-semibold group-hover:text-rose">{product.name}</h3>
+        <div className={cn("mt-4 flex justify-between", compact ? "flex-col gap-0.5" : "items-baseline gap-4")}>
+          <h3 className={cn("font-semibold group-hover:text-rose", compact ? "text-base" : "text-lg")}>{product.name}</h3>
           <Price amount={product.price} from={product.priceFrom} />
         </div>
-        <p className="mt-1 text-muted">{product.summary}</p>
+        {!compact && <p className="mt-1 text-muted">{product.summary}</p>}
+        {product.leadTime && <p className="mt-1 text-sm text-muted">{product.leadTime}</p>}
       </Link>
     </article>
   );

@@ -15,5 +15,26 @@
     "gel-overlay",
     "acrylic-full-set",
     "nail-art-add-on"
-  ]
+  ],
+  "productsHeading": "Handmade pieces",
+  "productsIntro": "Small, beautiful things, made by hand to order and couriered anywhere in South Africa.",
+  "howItWorksHeading": "How ordering works",
+  "howItWorks": [
+    {
+      "title": "Choose your piece",
+      "text": "Pick a piece and a colour, then send an order request. Nothing is paid on this website."
+    },
+    {
+      "title": "Confirm on WhatsApp",
+      "text": "We reply to confirm the details, the total and the courier cost, which is paid by you."
+    },
+    {
+      "title": "Made by hand, then couriered",
+      "text": "Once you're happy, we make your piece and send it anywhere in South Africa."
+    }
+  ],
+  "nailsHeading": "Nails, done with care",
+  "nailsIntro": "Gel, acrylic and nail art for clients in Johannesburg and the surrounding areas. Tell us what you'd like and when, and we'll confirm your slot on WhatsApp.",
+  "closingHeading": "We'd love you to Flutter-By",
+  "closingText": "Something special in mind? Tell us your idea and we'll help it take flight."
 }
