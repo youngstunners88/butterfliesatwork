@@ -33,7 +33,8 @@
     "p0_keystatic": "settings with new fields loads + saves unchanged in Keystatic dev",
     "p1_catalogue": "shop/detail/order/home show only R20/R30 real items; order option Colour Pink/White; nails show 'Price on request'; 0 failed requests (prod build)",
     "p2_imagery": "0 placeholder strings in HTML (12 routes); all alts real; 0 failed requests; no-JS + reduced-motion: all .reveal/.polish visible",
-    "p5_keyboard": "booking/order/contact completed keyboard-only (Tab/Arrow/Space/Enter), focus ring visible; consentOnFile:false item absent from /our-work (+?filter), /, /custom-orders, /nails"
+    "p5_keyboard": "booking/order/contact completed keyboard-only (Tab/Arrow/Space/Enter), focus ring visible; consentOnFile:false item absent from /our-work (+?filter), /, /custom-orders, /nails",
+    "p6_contact_links": "all WhatsApp links = https://wa.me/message/FKVDVCCVMXW6C1 (resolves 200); all email links = info@butterfliesatwork.co.za. FAB contextual prefill is NOT possible with a wa.me/message link (it carries the owner's own greeting); returns automatically when digits are added"
   },
   "launch_blockers": [
     "WhatsApp digits not supplied (site uses owner's wa.me/message link meanwhile; prefilled context messages only work with digits). Email is real: info@butterfliesatwork.co.za",
@@ -63,7 +64,7 @@
     "P3_hero": "done 2026-11-27: hero = one composition (owner's butterfly unfolds in CSS from the real logo, split at the body; headline; 2 CTAs; service-area badges under CTAs); Emma photo is the single supporting card -> /custom-orders (caption in home.json); Playfair Display for h1/h2 only; wing animations composited (TBT 1410->190ms)",
     "P4_home_composition": "done 2026-11-27: hero (loud) -> 4 products with prices + 'from R20' computed (dense) -> How ordering works (home.json) -> nails editorial split with service list (no repeated illustrations) -> 6-image gallery strip (quiet) -> 'Flutter-By' closing CTA. 'What we make' cards removed. Footer: 2 columns + inline nav, shared ContactBlock, opening hours. All section copy in home.json + Keystatic",
     "P5_inner_pages": "done 2026-11-27 (5 commits): shop from-price + 4-up grid + colour chips; nails ServiceList (no repeated illustration cards); custom orders real example + content/custom-orders.json; gallery 2-col mobile; about founders line + shared ContactBlock + hours + 'Johannesburg South'",
-    "P6_proof_conversion": "todo",
+    "P6_proof_conversion": "done 2026-11-27: no testimonials rendered (none supplied); trust list on product detail (reply promise, no payment on site, handmade); ContactBlock shared footer+about; JSON-LD: LocalBusiness @id/logo/image/priceRange R20-R30/hours (no phone/street until supplied), Product brand+seller+url, nails ItemList of Service (offers only when priceConfirmed)",
     "P7_qa_deploy": "todo"
   },
   "consent": {

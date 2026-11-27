@@ -6,6 +6,7 @@ import { ButtonLink, Container, Eyebrow } from "@/components/ui";
 import { getGallery, getNailServices, getSettings } from "@/lib/content";
 import { MapPin } from "lucide-react";
 import { formatOpeningHours } from "@/lib/hours";
+import { siteUrl } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Nail Services in Johannesburg",
@@ -16,8 +17,27 @@ export default function NailsPage() {
   const services = getNailServices();
   const settings = getSettings();
   const work = getGallery().filter((g) => g.category === "nails").slice(0, 6);
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    itemListElement: services.map((s, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      item: {
+        "@type": "Service",
+        name: s.name,
+        description: s.summary,
+        serviceType: "Nail care",
+        provider: { "@id": `${siteUrl}/#business` },
+        areaServed: { "@type": "City", name: "Johannesburg" },
+        // Price only once the owner has confirmed it
+        ...(s.priceConfirmed ? { offers: { "@type": "Offer", priceCurrency: "ZAR", price: s.price } } : {}),
+      },
+    })),
+  };
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       {/* Area rule FIRST (brief §6) */}
       <div className="border-b border-sage/20 bg-sage-soft">
         <Container className="flex items-start gap-3 py-3.5 text-sage-ink">

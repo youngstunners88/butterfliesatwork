@@ -5,7 +5,7 @@ import { HostBadgeOffset } from "@/components/layout/HostBadgeOffset";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { WhatsAppFab } from "@/components/layout/WhatsAppFab";
-import { getSettings } from "@/lib/content";
+import { getHome, getProducts, getSettings } from "@/lib/content";
 import { openingHoursSpec } from "@/lib/hours";
 import { noIndex, siteUrl } from "@/lib/utils";
 import "./globals.css";
@@ -30,10 +30,18 @@ export const viewport: Viewport = { themeColor: "#fffbf7", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const settings = getSettings();
+  const home = getHome();
+  const prices = getProducts().filter((p) => p.available).map((p) => p.price);
+  const sameAs = [settings.instagram, settings.facebook, settings.tiktok].filter(Boolean);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": ["LocalBusiness", "NailSalon"],
+    "@id": `${siteUrl}/#business`,
     name: settings.businessName,
+    logo: `${siteUrl}/images/brand/butterfly-mark.png`,
+    image: `${siteUrl}${home.heroImage}`,
+    ...(prices.length ? { priceRange: `R${Math.min(...prices)}–R${Math.max(...prices)}` } : {}),
+    ...(sameAs.length ? { sameAs } : {}),
     description: settings.tagline,
     url: siteUrl,
     email: settings.email,
@@ -50,7 +58,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       addressCountry: "ZA",
     },
     openingHoursSpecification: openingHoursSpec(settings.openingHours),
-    priceRange: "R",
   };
   return (
     <html lang="en-ZA" className={`${brand.variable} ${display.variable}`} suppressHydrationWarning>

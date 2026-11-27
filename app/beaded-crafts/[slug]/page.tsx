@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, Clock } from "lucide-react";
+import { ChevronLeft, Clock, Hand, MessageCircle, ShieldCheck } from "lucide-react";
 import { FramedImage, Price, ProductCard, ServiceAreaBadge, StickyCta } from "@/components/commerce";
 import { ButtonLink, Container, Eyebrow } from "@/components/ui";
 import { getProduct, getProducts, getSettings } from "@/lib/content";
@@ -31,7 +31,16 @@ export default async function ProductPage({ params }: Props) {
     name: product.name,
     description: product.summary,
     image: product.images.map((i) => `${siteUrl}${i.src}`),
-    offers: { "@type": "Offer", priceCurrency: "ZAR", price: product.price, availability: product.available ? "https://schema.org/InStock" : "https://schema.org/OutOfStock", areaServed: "ZA" },
+    brand: { "@type": "Brand", name: settings.businessName },
+    offers: {
+      "@type": "Offer",
+      url: `${siteUrl}/beaded-crafts/${product.slug}`,
+      priceCurrency: "ZAR",
+      price: product.price,
+      availability: product.available ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      areaServed: "ZA",
+      seller: { "@id": `${siteUrl}/#business` },
+    },
   };
 
   return (
@@ -77,7 +86,13 @@ export default async function ProductPage({ params }: Props) {
               Ask on WhatsApp
             </ButtonLink>
           </div>
-          <ServiceAreaBadge kind="courier" text={settings.courierDetail} className="mt-8" />
+          {/* Trust signals: real promises, no invented reviews */}
+          <ul className="mt-6 space-y-2 text-[15px]">
+            <li className="flex gap-2.5"><MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-sage" aria-hidden="true" /> {settings.responsePromise}</li>
+            <li className="flex gap-2.5"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-sage" aria-hidden="true" /> No payment on this website. We confirm the total and courier cost with you first.</li>
+            <li className="flex gap-2.5"><Hand className="mt-0.5 h-4 w-4 shrink-0 text-sage" aria-hidden="true" /> Made by hand, checked before it leaves us.</li>
+          </ul>
+          <ServiceAreaBadge kind="courier" text={settings.courierDetail} className="mt-6" />
         </div>
       </Container>
 
