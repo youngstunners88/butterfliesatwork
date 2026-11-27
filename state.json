@@ -36,7 +36,9 @@
     "p5_keyboard": "booking/order/contact completed keyboard-only (Tab/Arrow/Space/Enter), focus ring visible; consentOnFile:false item absent from /our-work (+?filter), /, /custom-orders, /nails",
     "p6_contact_links": "all WhatsApp links = https://wa.me/message/FKVDVCCVMXW6C1 (resolves 200); all email links = info@butterfliesatwork.co.za. FAB contextual prefill is NOT possible with a wa.me/message link (it carries the owner's own greeting); returns automatically when digits are added",
     "p7_mobile": "17 routes x 390x844 + 360x740: no horizontal scroll, all tap targets >=44px (inline text links exempt), FAB never overlaps a CTA, 0 page errors, 0 failed requests",
-    "acceptance_greps": "source + rendered HTML of 15 routes: 0 example.com / 27000000000 / Placeholder / Remote Ready / Business Support / Melville"
+    "acceptance_greps": "source + rendered HTML of 15 routes: 0 example.com / 27000000000 / Placeholder / Remote Ready / Business Support / Melville",
+    "p7_live": "2026-11-27 live (noindex preview): 23 routes correct status (removed product 404s), robots Disallow + meta noindex, 0 placeholder strings, mobile sweep 17 routes x 2 widths clean incl. Netlify badge, 0 console/hydration errors",
+    "lighthouse_live": "NOT VERIFIED: machine load avg 54 (4 ffmpeg jobs from another session) inflated TBT to 5-18s; PSI API keyless quota exhausted. Last trustworthy numbers = local applied throttling before the load: LCP 1.6-1.8s, CLS 0, TBT 190ms, perf 96. Re-run: pagespeed.web.dev on the preview URL"
   },
   "launch_blockers": [
     "Nail service menu + prices confirmed by owner (site shows 'Price on request')",
