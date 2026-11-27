@@ -8,7 +8,7 @@ import { getProducts, getSettings } from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "Custom & Bedazzled Orders",
-  description: "Personalised name bracelets, bedazzled tumblers and custom pieces made to your colours and occasion. Shipped across South Africa.",
+  description: "Personalised and bedazzled pieces made to your colours and occasion. Shipped across South Africa.",
 };
 
 const STEPS = [
@@ -23,7 +23,7 @@ export default function CustomOrdersPage() {
   return (
     <>
       <PageIntro eyebrow="Creative Studio" title="Custom & bedazzled pieces">
-        <p>Personalised, embellished and made just for you, from name bracelets for the bridal party to a tumbler covered stone by stone in your colours.</p>
+        <p>Personalised, embellished and made just for you: tell us the piece, the colours and the occasion, and we&apos;ll make it by hand.</p>
       </PageIntro>
       <Container>
         <ServiceAreaBadge kind="courier" text={settings.courierDetail} className="max-w-2xl" />
@@ -45,6 +45,9 @@ export default function CustomOrdersPage() {
         </Container>
       </section>
 
+      {/* Examples only render when the owner adds custom pieces (category "custom"); never an empty heading. */}
+      {items.length > 0 && (
+      <>
       <BeadDivider className="my-16" />
 
       <section aria-labelledby="examples-heading">
@@ -71,6 +74,8 @@ export default function CustomOrdersPage() {
           </div>
         </Container>
       </section>
+      </>
+      )}
       <StickyCta href="/order?type=custom" label="Request a custom piece" />
     </>
   );

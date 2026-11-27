@@ -1,0 +1,19 @@
+{
+  "name": "Cellphone Charm",
+  "category": "beaded",
+  "price": 20,
+  "priceFrom": false,
+  "summary": "A hand-strung beaded strap that clips onto your phone.",
+  "details": "A beaded strap that hooks onto your phone. Colours vary from piece to piece.",
+  "images": [
+    {
+      "src": "/images/products/cellphone-charm/images/0/src.jpg",
+      "alt": "Blue beaded cellphone charm with silver accents, clipped to a phone held in a hand"
+    }
+  ],
+  "options": [],
+  "leadTime": "Made to order",
+  "available": true,
+  "featured": true,
+  "sort": 10
+}

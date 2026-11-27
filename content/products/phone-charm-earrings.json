@@ -1,0 +1,19 @@
+{
+  "name": "Phone Charm & Earrings",
+  "category": "beaded",
+  "price": 30,
+  "priceFrom": false,
+  "summary": "A matching set: a beaded phone charm and a pair of drop earrings.",
+  "details": "Both pieces are made from the same beads, so they match.",
+  "images": [
+    {
+      "src": "/images/products/phone-charm-earrings/images/0/src.jpg",
+      "alt": "Matching lime-green and black beaded phone charm with a silver butterfly bead, beside a pair of drop earrings"
+    }
+  ],
+  "options": [],
+  "leadTime": "Made to order",
+  "available": true,
+  "featured": true,
+  "sort": 20
+}

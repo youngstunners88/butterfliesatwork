@@ -48,7 +48,7 @@ export function ServiceCard({ service, index = 0 }: { service: NailService; inde
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-baseline justify-between gap-3">
           <h3 className="text-lg font-semibold">{service.name}</h3>
-          <Price amount={service.price} from={service.priceFrom} />
+          {service.priceConfirmed ? <Price amount={service.price} from={service.priceFrom} /> : <span className="shrink-0 text-sm font-semibold text-muted">Price on request</span>}
         </div>
         <p className="mt-1 text-sm text-muted">About {service.durationMins} min</p>
         <p className="mt-3 flex-1 text-muted">{service.summary}</p>

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getNailService, getProduct, getSettings } from "@/lib/content";
 import { dayKind, windowFits } from "@/lib/hours";
+import { servicePriceLabel } from "@/lib/utils";
 import { sendEmail } from "./email";
 
 export type FormState = { ok: false; message?: string; errors?: Record<string, string>; values?: Record<string, string> } | null;
@@ -155,7 +156,7 @@ export async function submitBooking(_prev: FormState, fd: FormData): Promise<For
     return { ok: false, errors: { timeWindow: `That time is outside our hours on that day (${s.bookingHours}). Please choose another.` }, values: toValues(fd) };
   }
   const service = getNailService(d.service);
-  const label = service ? `${service.name} (R${service.price}${service.priceFrom ? "+" : ""}, ~${service.durationMins} min)` : d.service;
+  const label = service ? `${service.name} (${servicePriceLabel(service)}, ~${service.durationMins} min)` : d.service;
 
   const limited = await rateLimited(fd);
   if (limited) return limited;

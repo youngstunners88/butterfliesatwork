@@ -10,6 +10,11 @@ export function formatPrice(amount: number, from = false) {
   return `${from ? "From " : ""}${zar.format(amount)}`;
 }
 
+/** Nail service price as shown to customers. Unconfirmed prices never show a number. */
+export function servicePriceLabel(s: { price: number; priceFrom: boolean; priceConfirmed: boolean }) {
+  return s.priceConfirmed ? formatPrice(s.price, s.priceFrom) : "Price on request";
+}
+
 /** wa.me link with a prefilled message. `number` is digits only, international format (27...). */
 export function whatsappLink(number: string, message?: string) {
   const digits = number.replace(/\D/g, "");

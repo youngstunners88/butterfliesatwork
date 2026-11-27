@@ -1,0 +1,31 @@
+{
+  "name": "Adjustable Bracelet",
+  "category": "beaded",
+  "price": 30,
+  "priceFrom": false,
+  "summary": "A braided cord bracelet with a butterfly charm that adjusts to fit any wrist.",
+  "details": "Shown in pink and in white. The sliding knot lets you tighten or loosen it.",
+  "images": [
+    {
+      "src": "/images/products/adjustable-bracelet/images/0/src.jpg",
+      "alt": "Pink braided cord bracelet with a gold-edged pink enamel butterfly charm, held in an open hand"
+    },
+    {
+      "src": "/images/products/adjustable-bracelet/images/1/src.jpg",
+      "alt": "White braided cord bracelet with a white enamel butterfly charm and green and white beads"
+    }
+  ],
+  "options": [
+    {
+      "name": "Colour",
+      "values": [
+        "Pink",
+        "White"
+      ]
+    }
+  ],
+  "leadTime": "Made to order",
+  "available": true,
+  "featured": true,
+  "sort": 40
+}

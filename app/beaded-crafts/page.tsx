@@ -6,7 +6,7 @@ import { getProducts, getSettings } from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "Beaded Crafts",
-  description: "Hand-strung beaded bracelets, anklets and accessories, made to order and shipped anywhere in South Africa.",
+  description: "Handmade bracelets, phone charms, earrings and Bible bookmarks from R20, made to order and shipped anywhere in South Africa.",
 };
 
 export default function BeadedCraftsPage() {
@@ -15,7 +15,7 @@ export default function BeadedCraftsPage() {
   return (
     <>
       <PageIntro eyebrow="Creative Studio" title="Beaded Crafts">
-        <p>Bracelets, anklets and accessories, strung by hand one bead at a time. Choose a piece, then send an order request. We confirm everything with you before it&apos;s made.</p>
+        <p>Bracelets, phone charms, earrings and Bible bookmarks, made by hand one bead at a time. Choose a piece, then send an order request. We confirm everything with you before it&apos;s made.</p>
       </PageIntro>
       <Container>
         <ServiceAreaBadge kind="courier" text={settings.courierDetail} className="max-w-2xl" />

@@ -58,7 +58,7 @@ export function OrderRequestForm({
               placeholder="Something new, from scratch"
               options={products.map((p) => ({ value: p.slug, label: `${p.name} (${p.priceLabel})` }))}
             />
-            <TextArea name="description" label="Describe your piece" required defaultValue={v.description} error={e.description} placeholder="e.g. 6 name bracelets for my bridesmaids, gold and blush, names: …" />
+            <TextArea name="description" label="Describe your piece" required defaultValue={v.description} error={e.description} placeholder="e.g. a bracelet and matching phone charm in gold and blush, for a birthday" />
             <div className="grid gap-5 sm:grid-cols-2">
               <Field name="colours" label="Colours" defaultValue={v.colours} />
               <Field name="neededBy" label="Needed by" type="date" defaultValue={v.neededBy} />

@@ -18,7 +18,7 @@ export default function HomePage() {
   const testimonials = getTestimonials();
 
   const entries = [
-    { href: "/beaded-crafts", title: "Beaded Crafts", text: "Bracelets, anklets and accessories, hand-strung to order.", Icon: Gem, cta: "Shop beadwork" },
+    { href: "/beaded-crafts", title: "Beaded Crafts", text: "Bracelets, phone charms, earrings and bookmarks, made by hand to order.", Icon: Gem, cta: "Shop beadwork" },
     { href: "/custom-orders", title: "Custom Orders", text: "Personalised and bedazzled pieces made just for you.", Icon: Sparkles, cta: "Start a custom piece" },
     { href: "/nails", title: "Nail Services", text: "Gel, acrylic and nail art in Johannesburg & surrounds.", Icon: Hand, cta: "Book nails" },
   ];

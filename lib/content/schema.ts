@@ -72,6 +72,8 @@ export const nailServiceSchema = z.object({
   name: z.string(),
   price: z.number({ error: "price must be a number, no R sign" }).nonnegative(),
   priceFrom: z.boolean().default(false),
+  /** false = price not confirmed by the owner yet: the site shows "Price on request" instead of a number. */
+  priceConfirmed: z.boolean().default(true),
   durationMins: z.number().int().positive(),
   summary: z.string(),
   image: imagePath,

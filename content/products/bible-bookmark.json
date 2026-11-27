@@ -1,0 +1,27 @@
+{
+  "name": "Bible Bookmark",
+  "category": "beaded",
+  "price": 30,
+  "priceFrom": false,
+  "summary": "A beaded and braided cord bookmark for your Bible.",
+  "details": "Available in a variety of colours and designs, including letter beads.",
+  "images": [
+    {
+      "src": "/images/products/bible-bookmark/images/0/src.jpg",
+      "alt": "Colourful braided-cord Bible bookmarks, two with letter beads spelling YAHWEH and ELOHIM"
+    }
+  ],
+  "options": [
+    {
+      "name": "Colours & design",
+      "values": [
+        "Surprise me",
+        "I'll describe what I'd like in the notes"
+      ]
+    }
+  ],
+  "leadTime": "Made to order",
+  "available": true,
+  "featured": true,
+  "sort": 30
+}

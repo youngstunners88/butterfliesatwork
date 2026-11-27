@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { NailBookingForm } from "@/components/forms/NailBookingForm";
 import { Container, PageIntro } from "@/components/ui";
 import { getNailServices, getSettings } from "@/lib/content";
-import { formatPrice, whatsappHref } from "@/lib/utils";
+import { servicePriceLabel, whatsappHref } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Book a Nail Appointment",
@@ -26,7 +26,7 @@ export default async function BookPage({ searchParams }: Props) {
       <Container className="max-w-3xl">
         <div className="rounded-[2rem] border border-line bg-white p-5 shadow-[var(--shadow-soft)] sm:p-10">
           <NailBookingForm
-            services={services.map((s) => ({ value: s.slug, label: `${s.name} (${formatPrice(s.price, s.priceFrom)}, ~${s.durationMins} min)` }))}
+            services={services.map((s) => ({ value: s.slug, label: `${s.name} (${servicePriceLabel(s)}, ~${s.durationMins} min)` }))}
             initialService={valid}
             timeWindows={settings.timeWindows}
             openingHours={settings.openingHours}

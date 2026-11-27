@@ -17,10 +17,10 @@ content/
 
 ### `products/<slug>.json`
 ```json
-{ "name": "Sunset Stack Bracelet", "category": "beaded",  // slug = file name; category: beaded | custom
+{ "name": "Adjustable Bracelet", "category": "beaded",  // slug = file name; category: beaded | custom
   "price": 180, "priceFrom": false, "currency": "ZAR",
   "summary": "Hand-strung glass beads in warm sunset tones.", "details": "Stretch fit, ~17cm. Made to order in 3–5 days.",
-  "images": [{ "src": "/images/products/sunset-stack/images/0/src.jpg", "alt": "Orange and gold beaded bracelet stacked on a wrist" }],
+  "images": [{ "src": "/images/products/adjustable-bracelet/images/0/src.jpg", "alt": "Pink braided cord bracelet with a gold-edged pink enamel butterfly charm" }],
   "options": [{ "name": "Size", "values": ["S", "M", "L"] }],
   "available": true, "featured": true, "sort": 10 }
 ```

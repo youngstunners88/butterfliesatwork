@@ -39,6 +39,8 @@ tick **"We have written consent…"** ONLY if everyone and everything identifiab
 
 **Show your street address:** only if it's a business address you're happy to make public. Contact & service areas → Street address. Leave it empty to show "Johannesburg South" only.
 
+**Confirm a nail price:** Nail services & prices → open the service → set the price → tick **Price is confirmed** → Save. Until it's ticked, the site shows "Price on request" instead of a number.
+
 ## Photo tips
 - Daylight near a window, no flash, plain cream or white background, phone held level.
 - Upload **JPG or PNG**. iPhone "HEIC" photos: set Camera → Formats → **Most Compatible**, or send them to your developer.
