@@ -28,7 +28,7 @@ export default async function OurWorkPage({ searchParams }: Props) {
   return (
     <>
       <PageIntro eyebrow="Gallery" title="Our work">
-        <p>The pieces, the sets and the moments. Tap any photo to see it larger.</p>
+        <p>Real pieces from the studio, photographed as they were made. Tap any photo to see it larger.</p>
       </PageIntro>
       <Container>
         {/* Filter = shareable URL (?filter=nails), works without JS */}

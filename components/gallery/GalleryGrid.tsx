@@ -35,9 +35,9 @@ export function GalleryGrid({ items }: { items: GalleryCard[] }) {
 
   return (
     <>
-      <ul className="columns-1 gap-5 sm:columns-2 lg:columns-3">
+      <ul className="columns-2 gap-3 sm:gap-5 lg:columns-3">
         {items.map((item, i) => (
-          <li key={item.id} className="reveal mb-5 break-inside-avoid" style={{ ["--i" as string]: i % 6 }}>
+          <li key={item.id} className="reveal mb-4 break-inside-avoid sm:mb-6" style={{ ["--i" as string]: i % 6 }}>
             <figure>
               <button
                 type="button"
@@ -48,9 +48,9 @@ export function GalleryGrid({ items }: { items: GalleryCard[] }) {
                 className="group block w-full overflow-hidden rounded-[var(--radius-card)] bg-surface shadow-[var(--shadow-soft)]"
                 aria-label={`Open photo: ${item.caption}`}
               >
-                <Image src={item.image} alt={item.alt} priority={i === 0} fetchPriority={i === 0 ? "high" : undefined} quality={i === 0 ? 60 : undefined} width={item.width || 1200} height={item.height || 1500} sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 92vw" className="h-auto w-full transition-transform duration-700 group-hover:scale-[1.03]" />
+                <Image src={item.image} alt={item.alt} priority={i === 0} fetchPriority={i === 0 ? "high" : undefined} quality={i === 0 ? 60 : undefined} width={item.width || 1200} height={item.height || 1500} sizes="(min-width: 1024px) 30vw, 46vw" className="h-auto w-full transition-transform duration-700 group-hover:scale-[1.03]" />
               </button>
-              <figcaption className="mt-2.5 flex items-baseline justify-between gap-3 px-1 text-sm">
+              <figcaption className="mt-2 flex flex-col gap-0.5 px-1 text-sm sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
                 <span>{item.caption}</span>
                 <span className="shrink-0 text-gold-text">{item.categoryLabel}</span>
               </figcaption>
