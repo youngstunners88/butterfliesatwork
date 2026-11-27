@@ -50,7 +50,7 @@ export default async function OrderPage({ searchParams }: Props) {
               <li>We reply within 1 business day with the total + courier quote.</li>
               <li>Once you confirm, we make and send your piece.</li>
             </ol>
-            <a className="mt-4 inline-block font-semibold text-rose underline-offset-4 hover:underline" href={whatsappHref(settings, selected ? `Hi! I'd like to order the ${selected.name}.` : "Hi! I'd like to place an order.")} target="_blank" rel="noopener noreferrer">
+            <a className="mt-3 inline-flex min-h-11 items-center font-semibold text-rose underline-offset-4 hover:underline" href={whatsappHref(settings, selected ? `Hi! I'd like to order the ${selected.name}.` : "Hi! I'd like to place an order.")} target="_blank" rel="noopener noreferrer">
               Prefer WhatsApp? Order there
             </a>
           </div>

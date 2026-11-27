@@ -5,10 +5,14 @@ import { ButtonLink, Container, PageIntro } from "@/components/ui";
 import { getProducts, getSettings } from "@/lib/content";
 import { formatPrice } from "@/lib/utils";
 
-export const metadata: Metadata = {
-  title: "Beaded Crafts",
-  description: "Handmade bracelets, phone charms, earrings and Bible bookmarks from R20, made to order and shipped anywhere in South Africa.",
-};
+export function generateMetadata(): Metadata {
+  const prices = getProducts("beaded").filter((p) => p.available).map((p) => p.price);
+  const from = prices.length ? ` from ${formatPrice(Math.min(...prices))}` : "";
+  return {
+    title: "Beaded Crafts",
+    description: `Handmade bracelets, phone charms, earrings and Bible bookmarks${from}, made to order and shipped anywhere in South Africa.`,
+  };
+}
 
 export default function BeadedCraftsPage() {
   const products = getProducts("beaded");

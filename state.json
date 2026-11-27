@@ -22,9 +22,9 @@
     "signature": "Hero unfold kept, rebuilt from the owner's real butterfly (user said 'continue with all the chunks' after the recommendation)"
   },
   "verified": {
-    "build_lint_tsc": "pass",
+    "build_lint_tsc": "pass (2026-11-27, after P7)",
     "lighthouse_mobile": "applied throttling (slow 4G + 4x CPU), local prod build: LCP 1.55-1.81s on /, /beaded-crafts, product detail x2, /our-work, /nails, /custom-orders; CLS 0; a11y 100; perf 94-98. (simulated mode reads 2.5-2.9s on localhost - Lantern artifact, see ROUTER.md)",
-    "axe": "0 violations on 11 routes",
+    "axe": "0 violations on 17 routes (wcag2a/2aa/21aa + best-practice)",
     "forms_e2e": "booking/order/custom(no-JS)/contact/honeypot pass in dev (emails logged)",
     "keystatic_roundtrip": "product price + nail price + gallery save verified",
     "consent_filter": "consentOnFile:false excluded from HTML",
@@ -34,15 +34,17 @@
     "p1_catalogue": "shop/detail/order/home show only R20/R30 real items; order option Colour Pink/White; nails show 'Price on request'; 0 failed requests (prod build)",
     "p2_imagery": "0 placeholder strings in HTML (12 routes); all alts real; 0 failed requests; no-JS + reduced-motion: all .reveal/.polish visible",
     "p5_keyboard": "booking/order/contact completed keyboard-only (Tab/Arrow/Space/Enter), focus ring visible; consentOnFile:false item absent from /our-work (+?filter), /, /custom-orders, /nails",
-    "p6_contact_links": "all WhatsApp links = https://wa.me/message/FKVDVCCVMXW6C1 (resolves 200); all email links = info@butterfliesatwork.co.za. FAB contextual prefill is NOT possible with a wa.me/message link (it carries the owner's own greeting); returns automatically when digits are added"
+    "p6_contact_links": "all WhatsApp links = https://wa.me/message/FKVDVCCVMXW6C1 (resolves 200); all email links = info@butterfliesatwork.co.za. FAB contextual prefill is NOT possible with a wa.me/message link (it carries the owner's own greeting); returns automatically when digits are added",
+    "p7_mobile": "17 routes x 390x844 + 360x740: no horizontal scroll, all tap targets >=44px (inline text links exempt), FAB never overlaps a CTA, 0 page errors, 0 failed requests",
+    "acceptance_greps": "source + rendered HTML of 15 routes: 0 example.com / 27000000000 / Placeholder / Remote Ready / Business Support / Melville"
   },
   "launch_blockers": [
-    "WhatsApp digits not supplied (site uses owner's wa.me/message link meanwhile; prefilled context messages only work with digits). Email is real: info@butterfliesatwork.co.za",
-    "Resend account: RESEND_API_KEY + FROM_EMAIL on a verified domain",
-    "Real photos + prices (docs/04-owner-content-checklist.md)",
-    "Owner to confirm gallery filters + nail area wording",
+    "Nail service menu + prices confirmed by owner (site shows 'Price on request')",
+    "Written consent from Emma for the published work photo",
+    "Resend account: RESEND_API_KEY + FROM_EMAIL on a verified domain (forms currently tell customers to WhatsApp)",
+    "Domain: then set NEXT_PUBLIC_SITE_URL to it and remove NEXT_PUBLIC_NOINDEX on Netlify, redeploy",
     "Keystatic GitHub mode: push repo to GitHub, create Keystatic GitHub app, set storage.repo.owner + KEYSTATIC_* env on Netlify",
-    "At launch: remove NEXT_PUBLIC_NOINDEX on Netlify, set NEXT_PUBLIC_SITE_URL to the real domain, redeploy"
+    "Optional before launch: WhatsApp digits (restores page-specific prefill), nail photos, socials, address permission"
   ],
   "blocked_on_owner": [
     "WhatsApp number (digits)",
@@ -65,7 +67,7 @@
     "P4_home_composition": "done 2026-11-27: hero (loud) -> 4 products with prices + 'from R20' computed (dense) -> How ordering works (home.json) -> nails editorial split with service list (no repeated illustrations) -> 6-image gallery strip (quiet) -> 'Flutter-By' closing CTA. 'What we make' cards removed. Footer: 2 columns + inline nav, shared ContactBlock, opening hours. All section copy in home.json + Keystatic",
     "P5_inner_pages": "done 2026-11-27 (5 commits): shop from-price + 4-up grid + colour chips; nails ServiceList (no repeated illustration cards); custom orders real example + content/custom-orders.json; gallery 2-col mobile; about founders line + shared ContactBlock + hours + 'Johannesburg South'",
     "P6_proof_conversion": "done 2026-11-27: no testimonials rendered (none supplied); trust list on product detail (reply promise, no payment on site, handmade); ContactBlock shared footer+about; JSON-LD: LocalBusiness @id/logo/image/priceRange R20-R30/hours (no phone/street until supplied), Product brand+seller+url, nails ItemList of Service (offers only when priceConfirmed)",
-    "P7_qa_deploy": "todo"
+    "P7_qa_deploy": "QA done 2026-11-27 (see verified.p7_*); deployed to the noindex preview site. Public launch NOT done: see launch_blockers"
   },
   "consent": {
     "emma-working-bedazzling.jpg": "published 2026-11-27 on the user's instruction ('use the image called Emma Work'), cropped to hands + work surface. Written consent from Emma still to be filed by the owner (brief \u00a74)",

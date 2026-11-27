@@ -113,7 +113,7 @@ export async function submitOrder(_prev: FormState, fd: FormData): Promise<FormS
   const limited = await rateLimited(fd);
   if (limited) return limited;
   const sent = await sendEmail({
-    to: s.email,
+    to: process.env.OWNER_EMAIL || s.email, // OWNER_EMAIL = optional override of settings.email
     replyTo: d.email || undefined,
     subject: `New ${d.type === "custom" ? "custom order" : "order"} request: ${itemLabel} from ${d.name}`,
     html:
@@ -161,7 +161,7 @@ export async function submitBooking(_prev: FormState, fd: FormData): Promise<For
   const limited = await rateLimited(fd);
   if (limited) return limited;
   const sent = await sendEmail({
-    to: s.email,
+    to: process.env.OWNER_EMAIL || s.email, // OWNER_EMAIL = optional override of settings.email
     replyTo: d.email || undefined,
     subject: `New nail booking request: ${service?.name ?? d.service} on ${d.date} from ${d.name}`,
     html:
@@ -197,7 +197,7 @@ export async function submitContact(_prev: FormState, fd: FormData): Promise<For
   const limited = await rateLimited(fd);
   if (limited) return limited;
   const sent = await sendEmail({
-    to: s.email,
+    to: process.env.OWNER_EMAIL || s.email, // OWNER_EMAIL = optional override of settings.email
     replyTo: d.email || undefined,
     subject: `New enquiry (${d.topic}) from ${d.name}`,
     html: `<h2>New enquiry</h2>` + table([["Topic", d.topic], ["Name", d.name], ["Phone", d.phone], ["Email", d.email], ["Message", d.message]]),

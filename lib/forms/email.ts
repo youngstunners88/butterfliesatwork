@@ -9,7 +9,7 @@ import "server-only";
 export async function sendEmail({ to, subject, html, replyTo }: { to: string; subject: string; html: string; replyTo?: string }) {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.FROM_EMAIL ?? "Butterflies @ Work <onboarding@resend.dev>";
-  const recipient = process.env.OWNER_EMAIL && to.endsWith("@example.com") ? process.env.OWNER_EMAIL : to;
+  const recipient = to;
 
   if (!key) {
     if (process.env.NODE_ENV !== "production") {

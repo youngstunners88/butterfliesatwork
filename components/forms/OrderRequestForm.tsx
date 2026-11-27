@@ -63,7 +63,7 @@ export function OrderRequestForm({
               <Field name="colours" label="Colours" defaultValue={v.colours} />
               <Field name="neededBy" label="Needed by" type="date" defaultValue={v.neededBy} />
             </div>
-            <Select name="budget" label="Budget" defaultValue={v.budget} placeholder="Not sure yet" options={["Under R300", "R300 to R600", "R600 to R1,200", "R1,200+"].map((b) => ({ value: b, label: b }))} />
+            <Field name="budget" label="Budget (optional)" defaultValue={v.budget} maxLength={40} placeholder="Not sure yet is fine" />
           </>
         )}
         <Field name="quantity" label="Quantity" type="number" inputMode="numeric" min={1} max={200} required defaultValue={v.quantity ?? "1"} error={e.quantity} className="max-w-[10rem]" />

@@ -9,7 +9,7 @@ export function SiteHeader({ businessName }: { businessName: string }) {
         Skip to content
       </a>
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
-        <Link href="/" className="flex items-center gap-2.5 rounded-lg" aria-label={`${businessName}, home`}>
+        <Link href="/" className="flex min-h-11 items-center gap-2.5 rounded-lg" aria-label={`${businessName}, home`}>
           <ButterflyMark className="h-10 w-auto" />
           <span className="text-lg font-semibold tracking-tight">{businessName}</span>
         </Link>
