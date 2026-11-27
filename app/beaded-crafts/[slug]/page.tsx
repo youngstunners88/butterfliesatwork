@@ -52,13 +52,21 @@ export default async function ProductPage({ params }: Props) {
         </div>
         <div className="lg:sticky lg:top-24 lg:self-start">
           <Eyebrow>Beaded Crafts</Eyebrow>
-          <h1 className="mt-2 text-4xl font-semibold tracking-tight text-balance">{product.name}</h1>
+          <h1 className="mt-2 text-4xl font-semibold text-balance">{product.name}</h1>
           <Price amount={product.price} from={product.priceFrom} className="mt-3 block text-2xl" />
           <p className="mt-1 text-sm text-muted">Excludes courier. Quoted separately, paid by you.</p>
           <p className="mt-6 text-lg">{product.summary}</p>
           {product.details && <p className="mt-3 text-muted">{product.details}</p>}
           {product.options.map((o) => (
-            <p key={o.name} className="mt-4 text-[15px]"><span className="font-semibold">{o.name}:</span> <span className="text-muted">{o.values.join(" · ")}</span></p>
+            <div key={o.name} className="mt-5">
+              <p className="text-[15px] font-semibold">{o.name}</p>
+              <ul className="mt-2 flex flex-wrap gap-2" aria-label={`${o.name} choices`}>
+                {o.values.map((v) => (
+                  <li key={v} className="rounded-full border border-line bg-white px-4 py-1.5 text-[15px]">{v}</li>
+                ))}
+              </ul>
+              <p className="mt-1.5 text-sm text-muted">Choose on the order form.</p>
+            </div>
           ))}
           {product.leadTime && (
             <p className="mt-4 inline-flex items-center gap-2 text-[15px] text-muted"><Clock className="h-4 w-4" aria-hidden="true" /> {product.leadTime}</p>

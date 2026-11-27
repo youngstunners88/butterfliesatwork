@@ -3,6 +3,7 @@ import { ProductCard, ServiceAreaBadge } from "@/components/commerce";
 import { BeadDivider } from "@/components/brand/BeadDivider";
 import { ButtonLink, Container, PageIntro } from "@/components/ui";
 import { getProducts, getSettings } from "@/lib/content";
+import { formatPrice } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Beaded Crafts",
@@ -12,16 +13,17 @@ export const metadata: Metadata = {
 export default function BeadedCraftsPage() {
   const products = getProducts("beaded");
   const settings = getSettings();
+  const prices = products.filter((p) => p.available).map((p) => p.price);
   return (
     <>
-      <PageIntro eyebrow="Creative Studio" title="Beaded Crafts">
+      <PageIntro eyebrow={prices.length ? `Handmade · from ${formatPrice(Math.min(...prices))}` : "Handmade"} title="Beaded Crafts">
         <p>Bracelets, phone charms, earrings and Bible bookmarks, made by hand one bead at a time. Choose a piece, then send an order request. We confirm everything with you before it&apos;s made.</p>
       </PageIntro>
       <Container>
         <ServiceAreaBadge kind="courier" text={settings.courierDetail} className="max-w-2xl" />
-        <h2 className="mt-12 text-2xl font-semibold tracking-tight">All beaded pieces</h2>
-        <div className="mt-6 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-          {products.map((p, i) => <ProductCard key={p.slug} product={p} index={i % 3} priority={i === 0} />)}
+        <h2 className="mt-12 text-2xl font-semibold">All beaded pieces</h2>
+        <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-8 lg:grid-cols-4">
+          {products.map((p, i) => <ProductCard key={p.slug} product={p} index={i % 4} priority={i === 0} compact />)}
         </div>
       </Container>
       <BeadDivider className="mt-20" />
