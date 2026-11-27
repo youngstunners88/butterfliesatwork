@@ -5,7 +5,7 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { WhatsAppFab } from "@/components/layout/WhatsAppFab";
 import { getSettings } from "@/lib/content";
-import { siteUrl } from "@/lib/utils";
+import { noIndex, siteUrl } from "@/lib/utils";
 import "./globals.css";
 
 // One typeface across the whole site (brief §7). Hierarchy comes from weight + size.
@@ -18,6 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: `${s.businessName}: Handmade beadwork, custom pieces & nails`, template: `%s · ${s.businessName}` },
     description: `${s.tagline} Beaded crafts and custom pieces shipped across South Africa. Nail services in Johannesburg & surrounds.`,
     openGraph: { type: "website", locale: "en_ZA", siteName: s.businessName },
+    ...(noIndex ? { robots: { index: false, follow: false } } : {}),
   };
 }
 

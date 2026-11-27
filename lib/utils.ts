@@ -17,3 +17,9 @@ export function whatsappLink(number: string, message?: string) {
 }
 
 export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+
+/** Preview deploys (placeholder content) stay out of search engines until launch. Set NEXT_PUBLIC_NOINDEX=1. */
+export const noIndex = process.env.NEXT_PUBLIC_NOINDEX === "1";
+
+/** Keystatic can only save in production when its GitHub app is configured. */
+export const keystaticEnabled = process.env.NODE_ENV !== "production" || !!process.env.NEXT_PUBLIC_KEYSTATIC_GITHUB_APP_SLUG;
