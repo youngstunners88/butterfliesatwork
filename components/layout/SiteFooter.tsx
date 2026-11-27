@@ -16,7 +16,7 @@ export function SiteFooter({ settings }: { settings: Settings }) {
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:px-8 md:grid-cols-[1.3fr_1fr_1fr]">
         <div>
           <div className="flex items-center gap-2.5">
-            <ButterflyMark className="h-9 w-9" />
+            <ButterflyMark className="h-10 w-auto" />
             <span className="text-lg font-semibold">{settings.businessName}</span>
           </div>
           <p className="mt-3 max-w-xs text-muted">{settings.tagline}</p>

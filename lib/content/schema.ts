@@ -113,7 +113,9 @@ export const aboutSchema = z.object({
 
 export type Settings = z.infer<typeof settingsSchema>;
 export type Home = z.infer<typeof homeSchema>;
-export type Product = z.infer<typeof productSchema> & { slug: string };
+/** width/height are read from the photo file at build time (lib/content/image-size.ts); 0 = unknown. */
+export type SizedImage = { src: string; alt: string; width: number; height: number };
+export type Product = Omit<z.infer<typeof productSchema>, "images"> & { slug: string; images: SizedImage[] };
 export type NailService = z.infer<typeof nailServiceSchema>;
-export type GalleryItem = z.infer<typeof galleryItemSchema> & { id: string };
+export type GalleryItem = z.infer<typeof galleryItemSchema> & { id: string; width: number; height: number };
 export type GalleryCategory = (typeof galleryCategories)[number];

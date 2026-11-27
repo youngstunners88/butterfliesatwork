@@ -14,7 +14,7 @@ Phase status lives in `state.json`. Update it when a gate passes.
 | Page/route structure, nav, what goes where | `docs/01-scope-creative-studio.md` | plan mode | No Business Support / Remote Ready anywhere (`grep -ri "remote ready\|business support" app components content` = empty) |
 | Palette, type, spacing tokens, base components | `docs/02-creative-components.md` §Palette | skill `design:design-system`, shadcn/ui | AA contrast on every text/CTA pair; tokens live in `app/globals.css` (`@theme`) only |
 | Hero signature (butterfly unfold) | `docs/02-creative-components.md` §Signature | skill `papercraft` (hinge/shadow rules only, SVG/CSS output) | ≤15 KB JS, reduced-motion = static open wings, LCP unaffected |
-| Scroll reveals, dividers, hover details | `docs/02` §Supporting | CSS + IntersectionObserver (anime v4 `animate()` only if unavoidable) | No layout shift; reduced-motion path |
+| Scroll reveals, dividers, hover details | `docs/02` §Supporting | CSS scroll-driven animation (`animation-timeline: view()`) for `.reveal`/`.polish`; IntersectionObserver only for the bead divider | Never hide on-screen content waiting for JS (it delays LCP); transform/clip only, no opacity fades (contrast); reduced-motion path |
 | Content JSON, schemas, adding products/services | `docs/03-content-model.md` | zod in `lib/content/` | `pnpm build` fails loudly on a bad JSON edit (test with a broken file) |
 | Owner editing UI | `docs/03` §Owner editing | Keystatic (`@keystatic/core`, `@keystatic/next`) | Owner can change a price and a photo at `/keystatic` with no code; documented in `OWNER-GUIDE.md` |
 | Forms + email | `docs/01` §Journeys | Server Actions + zod + Resend (`RESEND_API_KEY`, `OWNER_EMAIL`, `FROM_EMAIL`), honeypot + simple rate limit | Each form: valid submit → email arrives; invalid → inline errors; JS-off still submits; thank-you copy matches journey |
@@ -40,4 +40,6 @@ ComfyUI for product/nail imagery · `threejs/gold-particles.js` / Konva / Quiet 
 - Keystatic renames images to its own layout on save. Keep seed paths in that layout (`docs/03`)
 - Forms need `RESEND_API_KEY`: without it, dev logs the email, and production refuses (the customer is pointed to WhatsApp)
 - QA scripts that worked: puppeteer-core + `/usr/bin/chromium` (screenshots, form e2e, axe-core), `npx lighthouse --form-factor=mobile`
+- Lighthouse on localhost: the default *simulated* LCP over-counts JS (everything starts <200 ms locally). Gate on `--throttling-method=devtools` (real slow-4G + 4x CPU) or on the deployed preview
+- Logo: owner lockup is a raster JPG; `public/images/brand/butterfly-mark.png` is the extracted butterfly (transparent). potrace can't keep its pink/gold, so no SVG yet
 - Never `pkill -f "next start"` from a shell whose command line contains that string (it kills itself). Use `fuser -k <port>/tcp`

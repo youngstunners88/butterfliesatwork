@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft, Clock } from "lucide-react";
-import { Price, ProductCard, ServiceAreaBadge, StickyCta } from "@/components/commerce";
+import { FramedImage, Price, ProductCard, ServiceAreaBadge, StickyCta } from "@/components/commerce";
 import { ButtonLink, Container, Eyebrow } from "@/components/ui";
 import { getProduct, getProducts, getSettings } from "@/lib/content";
 import { siteUrl, whatsappHref } from "@/lib/utils";
@@ -47,7 +46,7 @@ export default async function ProductPage({ params }: Props) {
         <div className="grid gap-4">
           {product.images.map((img, i) => (
             <div key={img.src} className="relative aspect-[4/5] overflow-hidden rounded-[var(--radius-card)] bg-surface">
-              <Image src={img.src} alt={img.alt} fill priority={i === 0} sizes="(min-width: 1024px) 45vw, 92vw" className="object-cover" />
+              <FramedImage img={img} priority={i === 0} sizes="(min-width: 1024px) 45vw, 92vw" />
             </div>
           ))}
         </div>

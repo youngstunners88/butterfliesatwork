@@ -39,7 +39,7 @@ export default function HomePage() {
           </div>
           <div className="relative">
             <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] bg-surface shadow-[var(--shadow-lift)]">
-              <Image src={home.heroImage} alt={home.heroImageAlt} fill priority sizes="(min-width: 1024px) 45vw, 92vw" className="object-cover" />
+              <Image src={home.heroImage} alt={home.heroImageAlt} fill priority fetchPriority="high" quality={60} sizes="(min-width: 1024px) 45vw, 92vw" className="object-cover" />
             </div>
             <div className="absolute -bottom-8 -left-4 w-40 rounded-3xl bg-bg/95 p-3 shadow-[var(--shadow-soft)] sm:-left-10 sm:w-52">
               <HeroUnfold />

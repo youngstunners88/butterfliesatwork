@@ -22,7 +22,7 @@
   },
   "verified": {
     "build_lint_tsc": "pass",
-    "lighthouse_mobile": "perf 97-99, LCP 1.7-2.5s, CLS 0, a11y 100",
+    "lighthouse_mobile": "applied throttling (slow 4G + 4x CPU), local prod build: LCP 1.55-1.81s on /, /beaded-crafts, product detail x2, /our-work, /nails, /custom-orders; CLS 0; a11y 100; perf 94-98. (simulated mode reads 2.5-2.9s on localhost - Lantern artifact, see ROUTER.md)",
     "axe": "0 violations on 11 routes",
     "forms_e2e": "booking/order/custom(no-JS)/contact/honeypot pass in dev (emails logged)",
     "keystatic_roundtrip": "product price + nail price + gallery save verified",
@@ -30,7 +30,8 @@
     "gps_strip": "scripts/optimise-images.sh verified",
     "p0_booking_hours": "Sat offers Morning only, Sun offers none + 'closed' message; forged Sat 14:00 and Sun submits rejected by server action (prod build, puppeteer)",
     "p0_keystatic": "settings with new fields loads + saves unchanged in Keystatic dev",
-    "p1_catalogue": "shop/detail/order/home show only R20/R30 real items; order option Colour Pink/White; nails show 'Price on request'; 0 failed requests (prod build)"
+    "p1_catalogue": "shop/detail/order/home show only R20/R30 real items; order option Colour Pink/White; nails show 'Price on request'; 0 failed requests (prod build)",
+    "p2_imagery": "0 placeholder strings in HTML (12 routes); all alts real; 0 failed requests; no-JS + reduced-motion: all .reveal/.polish visible"
   },
   "launch_blockers": [
     "WhatsApp digits not supplied (site uses owner's wa.me/message link meanwhile; prefilled context messages only work with digits). Email is real: info@butterfliesatwork.co.za",
@@ -47,20 +48,25 @@
     "permission to publish 34 Melville Street, Southdale (may be a home address)",
     "consent: Emma photos (JD branding + people)",
     "confirm nails follow shop hours (Sat 09:00-13:00 = morning slot only)",
-    "product + nail photos beyond the 4 catalogue shots",
-    "service-area wording"
+    "service-area wording",
+    "nail photos (none yet; illustrations stand in)",
+    "written consent from Emma for the published work photo"
   ],
   "netlify_notes": "Free plan injects a <head> comment (stripped in layout.tsx to avoid React #418) and a 'Powered by Netlify' badge iframe (HostBadgeOffset lifts FAB/sticky CTA). Deploy: netlify deploy --prod --build (retry on EAI_AGAIN / next/font fetch flakes).",
   "redesign": {
     "prompt": "PROMPT-REDESIGN.md (chunks P0-P7, one per turn, stop at each gate)",
     "P0_facts_schema": "done 2026-11-27: real email, whatsappLink (owner QR), openingHours, hours-aware time slots (client filter + server check), owner story/founders; address field added but EMPTY pending owner OK",
     "P1_catalogue_truth": "done 2026-11-27: 4 real products (Cellphone Charm R20, Phone Charm & Earrings R30, Bible Bookmark R30, Adjustable Bracelet R30 pink/white), owner photos cropped (bars/captions removed) + optimised; 5 invented products + images deleted; nail prices hidden behind priceConfirmed=false ('Price on request'); invented copy (anklets/tumblers/name bracelets) removed; empty custom examples section hidden",
-    "P2_imagery_brand_mark": "todo",
+    "P2_imagery_brand_mark": "done 2026-11-27: owner logo butterfly extracted (header/footer/OG/favicon/apple-icon); hero = Emma-at-work photo cropped to hands + phone case (no face, no handbag, no legible JD logo); gallery rebuilt from 6 real photos (12 placeholders deleted); nail service images = brand illustrations (not photos); landscape product shots shown whole (sizes read at build); reveal/polish moved to CSS scroll-driven (no JS wait, no opacity); AVIF + q60/fetchpriority on LCP images",
     "P3_hero": "todo",
     "P4_home_composition": "todo",
     "P5_inner_pages": "todo",
     "P6_proof_conversion": "todo",
     "P7_qa_deploy": "todo",
-    "P2_notes": "phone-charm-earrings photo is landscape (750x414): 4:5 card crops out the earrings - fix card fit; gallery still has 12 placeholder items incl. 'Bedazzled tumbler'; nail service images are placeholders"
+    "P3_notes": "hero still has the generic CSS HeroUnfold card overlapping the photo: competes with the real logo. CLAUDE.md calls the unfold the 'signature moment' (architecture decision) - ask before removing/replacing it with the real butterfly"
+  },
+  "consent": {
+    "emma-working-bedazzling.jpg": "published 2026-11-27 on the user's instruction ('use the image called Emma Work'), cropped to hands + work surface. Written consent from Emma still to be filed by the owner (brief \u00a74)",
+    "emma-showcase-jd-store.jpg": "NOT published (JD branding + face; needs Emma's consent AND JD permission)"
   }
 }

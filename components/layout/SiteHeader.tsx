@@ -10,7 +10,7 @@ export function SiteHeader({ businessName }: { businessName: string }) {
       </a>
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
         <Link href="/" className="flex items-center gap-2.5 rounded-lg" aria-label={`${businessName}, home`}>
-          <ButterflyMark className="h-9 w-9" />
+          <ButterflyMark className="h-10 w-auto" />
           <span className="text-lg font-semibold tracking-tight">{businessName}</span>
         </Link>
         <DesktopNav />

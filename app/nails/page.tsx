@@ -36,7 +36,7 @@ export default function NailsPage() {
         <Container>
           <h2 id="menu-heading" className="text-3xl font-semibold tracking-tight">Services &amp; prices</h2>
           <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {services.map((s, i) => <ServiceCard key={s.slug} service={s} index={i % 3} />)}
+            {services.map((s, i) => <ServiceCard key={s.slug} service={s} index={i % 3} priority={i === 0} />)}
           </div>
         </Container>
       </section>

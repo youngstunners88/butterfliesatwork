@@ -3,7 +3,7 @@ import Image from "next/image";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export type GalleryCard = { id: string; image: string; alt: string; caption: string; categoryLabel: string };
+export type GalleryCard = { id: string; image: string; alt: string; caption: string; categoryLabel: string; width: number; height: number };
 
 export function GalleryGrid({ items }: { items: GalleryCard[] }) {
   const [index, setIndex] = useState<number | null>(null);
@@ -48,7 +48,7 @@ export function GalleryGrid({ items }: { items: GalleryCard[] }) {
                 className="group block w-full overflow-hidden rounded-[var(--radius-card)] bg-surface shadow-[var(--shadow-soft)]"
                 aria-label={`Open photo: ${item.caption}`}
               >
-                <Image src={item.image} alt={item.alt} width={1200} height={1500} sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 92vw" className="h-auto w-full transition-transform duration-700 group-hover:scale-[1.03]" />
+                <Image src={item.image} alt={item.alt} priority={i === 0} fetchPriority={i === 0 ? "high" : undefined} quality={i === 0 ? 60 : undefined} width={item.width || 1200} height={item.height || 1500} sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 92vw" className="h-auto w-full transition-transform duration-700 group-hover:scale-[1.03]" />
               </button>
               <figcaption className="mt-2.5 flex items-baseline justify-between gap-3 px-1 text-sm">
                 <span>{item.caption}</span>
@@ -78,7 +78,7 @@ export function GalleryGrid({ items }: { items: GalleryCard[] }) {
       >
         {current && (
           <figure className="relative">
-            <Image src={current.image} alt={current.alt} width={1200} height={1500} sizes="94vw" className="mx-auto max-h-[80dvh] w-auto rounded-2xl object-contain" />
+            <Image src={current.image} alt={current.alt} width={current.width || 1200} height={current.height || 1500} sizes="94vw" className="mx-auto max-h-[80dvh] w-auto rounded-2xl object-contain" />
             <figcaption className="mt-3 text-center text-white">
               {current.caption} <span className="text-white/70">· {index! + 1} of {items.length}</span>
             </figcaption>

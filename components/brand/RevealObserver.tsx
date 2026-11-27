@@ -3,13 +3,14 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
 /**
- * One observer for the whole site: adds `.is-in` to .reveal / .bead-divider / .polish when they scroll into view.
+ * One observer for the whole site: adds `.is-in` to .bead-divider when they scroll into view.
+ * (.reveal and .polish are pure CSS now: see globals.css, scroll-driven animation.)
  * Elements are only hidden when <html class="js"> is set, so no-JS visitors see everything.
  */
 export function RevealObserver() {
   const pathname = usePathname();
   useEffect(() => {
-    const els = document.querySelectorAll<HTMLElement | SVGElement>(".reveal:not(.is-in), .bead-divider:not(.is-in), .polish:not(.is-in)");
+    const els = document.querySelectorAll<HTMLElement | SVGElement>(".bead-divider:not(.is-in)");
     if (!("IntersectionObserver" in window)) {
       els.forEach((el) => el.classList.add("is-in"));
       return;

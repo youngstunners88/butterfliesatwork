@@ -44,15 +44,23 @@ body {
 }
 
 /* ---------- Reveal (IntersectionObserver adds .is-in) ---------- */
-.js .reveal {
-  opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
-  transition-delay: calc(var(--i, 0) * 60ms);
+/* Scroll reveal: pure CSS scroll-driven animation (no JS, no hydration wait).
+   Anything already on screen at load is in its final state at first paint (keeps LCP fast);
+   below-the-fold items fade up as they enter. No support / no JS / reduced motion = simply visible. */
+/* Motion only (no opacity): content is never faded, so contrast holds at every frame and nothing is hidden. */
+@keyframes reveal-in {
+  from {
+    transform: translateY(28px);
+  }
 }
-.js .reveal.is-in {
-  opacity: 1;
-  transform: none;
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
 }
 
 /* ---------- Bead divider: beads thread in ---------- */
@@ -143,23 +151,28 @@ body {
 }
 
 /* ---------- Polish swipe (nail images) ---------- */
-.js .polish {
-  clip-path: inset(0 100% 0 0 round 1.25rem);
-  transition: clip-path 0.9s cubic-bezier(0.6, 0, 0.2, 1);
+/* Same approach as .reveal: CSS scroll-driven, so on-screen images are never hidden waiting for JS. */
+@keyframes polish-in {
+  from {
+    clip-path: inset(0 100% 0 0 round 1.25rem);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 1.25rem);
+  }
 }
-.js .polish.is-in {
-  clip-path: inset(0 0 0 0 round 1.25rem);
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .polish {
+      animation: polish-in linear both;
+      animation-timeline: view();
+      animation-range: entry 10% entry 90%;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
-  }
-  .js .reveal,
-  .js .reveal.is-in {
-    opacity: 1;
-    transform: none;
-    transition: none;
   }
   .js .bead-divider circle {
     transform: scale(1);
@@ -178,10 +191,6 @@ body {
   }
   .wing-right {
     transform: rotateY(-12deg);
-  }
-  .js .polish {
-    clip-path: none;
-    transition: none;
   }
   .sparkle::after {
     display: none;

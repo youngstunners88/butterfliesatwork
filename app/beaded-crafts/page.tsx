@@ -21,7 +21,7 @@ export default function BeadedCraftsPage() {
         <ServiceAreaBadge kind="courier" text={settings.courierDetail} className="max-w-2xl" />
         <h2 className="mt-12 text-2xl font-semibold tracking-tight">All beaded pieces</h2>
         <div className="mt-6 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-          {products.map((p, i) => <ProductCard key={p.slug} product={p} index={i % 3} />)}
+          {products.map((p, i) => <ProductCard key={p.slug} product={p} index={i % 3} priority={i === 0} />)}
         </div>
       </Container>
       <BeadDivider className="mt-20" />

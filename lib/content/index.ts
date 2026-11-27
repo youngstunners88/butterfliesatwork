@@ -19,6 +19,9 @@ import {
   type GalleryItem,
   type Product,
 } from "./schema";
+import { imageSize } from "./image-size";
+
+const sized = (src: string) => imageSize(src) ?? { width: 0, height: 0 };
 
 const ROOT = path.join(process.cwd(), "content");
 
@@ -52,7 +55,10 @@ export const getNailServices = cache(() => parse(nailServicesSchema, "nail-servi
 
 export const getProducts = cache((category?: Product["category"]): Product[] =>
   listJson("products")
-    .map((f) => ({ slug: f.replace(/\.json$/, ""), ...parse(productSchema, `products/${f}`) }))
+    .map((f) => {
+      const p = parse(productSchema, `products/${f}`);
+      return { ...p, slug: f.replace(/\.json$/, ""), images: p.images.map((img) => ({ ...img, ...sized(img.src) })) };
+    })
     .filter((p) => !category || p.category === category)
     .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name)),
 );
@@ -62,7 +68,10 @@ export const getProduct = cache((slug: string) => getProducts().find((p) => p.sl
 /** Images without written consent are never returned (brief: permissions rule). */
 export const getGallery = cache((): GalleryItem[] =>
   listJson("gallery")
-    .map((f) => ({ id: f.replace(/\.json$/, ""), ...parse(galleryItemSchema, `gallery/${f}`) }))
+    .map((f) => {
+      const g = parse(galleryItemSchema, `gallery/${f}`);
+      return { ...g, id: f.replace(/\.json$/, ""), ...sized(g.image) };
+    })
     .filter((g) => g.consentOnFile)
     .sort((a, b) => a.sort - b.sort || b.date.localeCompare(a.date)),
 );

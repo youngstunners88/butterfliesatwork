@@ -41,6 +41,6 @@ content/
 - gallery: `public/images/gallery/<id>/image.jpg`
 - nail services: `public/images/nails/services/<n>/image.jpg`
 - home hero: `public/images/brand/heroImage.jpg`
-`scripts/make-placeholders.sh` regenerates the placeholder set in this layout. Real photos go in through `/keystatic`.
+Real photos go in through `/keystatic` (or drop them in this layout and run `scripts/optimise-images.sh`). Product cards show landscape photos whole automatically (sizes are read from the files at build time).
 
 **Rules:** prices are numbers (no "R" in data). Every image needs `alt` (zod-required, min 8 characters). Slugs are kebab-case and unique.

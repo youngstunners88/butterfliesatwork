@@ -8,7 +8,7 @@ import { cn, whatsappHref } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Our Work",
-  description: "A gallery of handmade beadwork, custom bedazzled pieces, nail sets and studio events.",
+  description: "A gallery of handmade beadwork and custom bedazzled pieces from Butterflies @ Work.",
 };
 
 type Props = { searchParams: Promise<{ filter?: string }> };
@@ -19,7 +19,11 @@ export default async function OurWorkPage({ searchParams }: Props) {
   const all = getGallery();
   const items = all.filter((g) => !active || g.category === active);
   const settings = getSettings();
-  const chips: { key: GalleryCategory | null; label: string }[] = [{ key: null, label: "All" }, ...galleryCategories.map((c) => ({ key: c, label: galleryLabels[c] }))];
+  // Only categories that have photos get a chip; empty ones would be dead ends.
+  const chips: { key: GalleryCategory | null; label: string }[] = [
+    { key: null, label: "All" },
+    ...galleryCategories.filter((c) => c === active || all.some((g) => g.category === c)).map((c) => ({ key: c, label: galleryLabels[c] })),
+  ];
 
   return (
     <>
@@ -52,7 +56,7 @@ export default async function OurWorkPage({ searchParams }: Props) {
           </ul>
         </nav>
         <div className="mt-8">
-          <GalleryGrid key={active ?? "all"} items={items.map((g) => ({ id: g.id, image: g.image, alt: g.alt, caption: g.caption, categoryLabel: galleryLabels[g.category] }))} />
+          <GalleryGrid key={active ?? "all"} items={items.map((g) => ({ id: g.id, image: g.image, alt: g.alt, caption: g.caption, categoryLabel: galleryLabels[g.category], width: g.width, height: g.height }))} />
         </div>
         <div className="mt-16 rounded-[2rem] bg-surface p-8 text-center">
           <h2 className="text-2xl font-semibold">Seen something you love?</h2>

@@ -41,6 +41,8 @@ tick **"We have written consent…"** ONLY if everyone and everything identifiab
 
 **Confirm a nail price:** Nail services & prices → open the service → set the price → tick **Price is confirmed** → Save. Until it's ticked, the site shows "Price on request" instead of a number.
 
+**Landscape photos** (wider than tall) are shown whole on product cards, on a soft blurred background, so nothing gets cut off. Portrait photos fill the card.
+
 ## Photo tips
 - Daylight near a window, no flash, plain cream or white background, phone held level.
 - Upload **JPG or PNG**. iPhone "HEIC" photos: set Camera → Formats → **Most Compatible**, or send them to your developer.

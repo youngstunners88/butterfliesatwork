@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { MapPin, Truck } from "lucide-react";
-import type { NailService, Product } from "@/lib/content/schema";
+import type { NailService, Product, SizedImage } from "@/lib/content/schema";
 import { cn, formatPrice } from "@/lib/utils";
 
 export function Price({ amount, from, className }: { amount: number; from?: boolean; className?: string }) {
@@ -19,14 +19,30 @@ export function ServiceAreaBadge({ kind, text, className }: { kind: "jhb" | "cou
   );
 }
 
-export function ProductCard({ product, index = 0 }: { product: Product; index?: number }) {
+/**
+ * Photo in a fixed portrait frame. Portrait shots fill the frame; landscape shots (e.g. a matching set laid flat)
+ * are shown whole on a soft, blurred copy of themselves so nothing in the product gets cropped out.
+ */
+export function FramedImage({ img, sizes, priority, className }: { img: SizedImage; sizes: string; priority?: boolean; className?: string }) {
+  const landscape = img.width > 0 && img.width / img.height > 1.1;
+  if (!landscape) return <Image src={img.src} alt={img.alt} fill priority={priority} fetchPriority={priority ? "high" : undefined} quality={priority ? 60 : undefined} sizes={sizes} className={cn("object-cover", className)} />;
+  return (
+    <>
+      {/* Same src/sizes/quality/priority as the photo below => same URL, one request, no late LCP. */}
+      <Image src={img.src} alt="" aria-hidden="true" fill priority={priority} fetchPriority={priority ? "high" : undefined} quality={priority ? 60 : undefined} sizes={sizes} className="scale-125 object-cover opacity-60 blur-2xl" />
+      <Image src={img.src} alt={img.alt} fill priority={priority} fetchPriority={priority ? "high" : undefined} quality={priority ? 60 : undefined} sizes={sizes} className={cn("object-contain", className)} />
+    </>
+  );
+}
+
+export function ProductCard({ product, index = 0, priority }: { product: Product; index?: number; priority?: boolean }) {
   const img = product.images[0];
   const href = product.category === "beaded" ? `/beaded-crafts/${product.slug}` : `/custom-orders#${product.slug}`;
   return (
     <article className="reveal group" style={{ ["--i" as string]: index }} id={product.category === "custom" ? product.slug : undefined}>
       <Link href={href} className="block rounded-[var(--radius-card)]">
         <div className="sparkle relative aspect-[4/5] overflow-hidden rounded-[var(--radius-card)] bg-surface shadow-[var(--shadow-soft)] transition-shadow group-hover:shadow-[var(--shadow-lift)]">
-          <Image src={img.src} alt={img.alt} fill sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw" className="object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
+          <FramedImage img={img} priority={priority} sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw" className="transition-transform duration-700 group-hover:scale-[1.03]" />
           {!product.available && <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold">Sold out</span>}
         </div>
         <div className="mt-4 flex items-baseline justify-between gap-4">
@@ -39,11 +55,11 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
   );
 }
 
-export function ServiceCard({ service, index = 0 }: { service: NailService; index?: number }) {
+export function ServiceCard({ service, index = 0, priority }: { service: NailService; index?: number; priority?: boolean }) {
   return (
     <article className="reveal flex flex-col overflow-hidden rounded-[var(--radius-card)] bg-white shadow-[var(--shadow-soft)]" style={{ ["--i" as string]: index }}>
       <div className="relative aspect-square">
-        <Image src={service.image} alt={service.imageAlt} fill sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw" className="polish object-cover" />
+        <Image src={service.image} alt={service.imageAlt} fill priority={priority} fetchPriority={priority ? "high" : undefined} quality={priority ? 60 : undefined} sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw" className="polish object-cover" />
       </div>
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-baseline justify-between gap-3">
