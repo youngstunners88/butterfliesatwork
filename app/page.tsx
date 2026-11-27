@@ -2,10 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Truck } from "lucide-react";
 import { HeroUnfold } from "@/components/brand/HeroUnfold";
-import { ProductCard, ServiceAreaBadge } from "@/components/commerce";
+import { ProductCard, ServiceAreaBadge, ServiceList } from "@/components/commerce";
 import { ButtonLink, Container, Eyebrow } from "@/components/ui";
 import { getGallery, getHome, getNailServices, getProducts, getSettings, getTestimonials } from "@/lib/content";
-import { formatPrice, servicePriceLabel, whatsappHref } from "@/lib/utils";
+import { formatPrice, whatsappHref } from "@/lib/utils";
 
 export default function HomePage() {
   const home = getHome();
@@ -105,23 +105,7 @@ export default function HomePage() {
               <ButtonLink href="/nails" variant="secondary">All nail services</ButtonLink>
             </div>
           </div>
-          <ul className="divide-y divide-line self-start rounded-[var(--radius-card)] border border-line bg-white px-5 sm:px-7">
-            {featuredServices.map((s) => (
-              <li key={s.slug}>
-                <Link href={`/nails/book?service=${s.slug}`} className="group flex items-center gap-4 py-5">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold group-hover:text-rose">{s.name}</p>
-                    <p className="mt-0.5 text-sm text-muted">{s.summary}</p>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <p className="text-sm font-semibold">{servicePriceLabel(s)}</p>
-                    <p className="text-sm text-muted">About {s.durationMins} min</p>
-                  </div>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-rose transition-transform group-hover:translate-x-1" aria-hidden="true" />
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <ServiceList services={featuredServices} className="self-start" />
         </Container>
       </section>
 

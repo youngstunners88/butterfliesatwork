@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { MapPin, Truck } from "lucide-react";
 import type { NailService, Product, SizedImage } from "@/lib/content/schema";
-import { cn, formatPrice } from "@/lib/utils";
+import { cn, formatPrice, servicePriceLabel } from "@/lib/utils";
 
 export function Price({ amount, from, className }: { amount: number; from?: boolean; className?: string }) {
   return <span className={cn("font-semibold text-ink tabular-nums", className)}>{formatPrice(amount, from)}</span>;
@@ -56,27 +56,36 @@ export function ProductCard({ product, index = 0, priority, compact }: { product
   );
 }
 
-export function ServiceCard({ service, index = 0, priority }: { service: NailService; index?: number; priority?: boolean }) {
+/**
+ * Nail service menu: one row per service (thumbnail, name, summary, duration, price label, Book).
+ * Used on /nails and the home page. Unconfirmed prices read "Price on request" (servicePriceLabel).
+ */
+export function ServiceList({ services, className }: { services: NailService[]; className?: string }) {
   return (
-    <article className="reveal flex flex-col overflow-hidden rounded-[var(--radius-card)] bg-white shadow-[var(--shadow-soft)]" style={{ ["--i" as string]: index }}>
-      <div className="relative aspect-square">
-        <Image src={service.image} alt={service.imageAlt} fill priority={priority} fetchPriority={priority ? "high" : undefined} quality={priority ? 60 : undefined} sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw" className="polish object-cover" />
-      </div>
-      <div className="flex flex-1 flex-col p-5">
-        <div className="flex items-baseline justify-between gap-3">
-          <h3 className="text-lg font-semibold">{service.name}</h3>
-          {service.priceConfirmed ? <Price amount={service.price} from={service.priceFrom} /> : <span className="shrink-0 text-sm font-semibold text-muted">Price on request</span>}
-        </div>
-        <p className="mt-1 text-sm text-muted">About {service.durationMins} min</p>
-        <p className="mt-3 flex-1 text-muted">{service.summary}</p>
-        <Link
-          href={`/nails/book?service=${service.slug}`}
-          className="mt-5 inline-flex min-h-11 items-center justify-center rounded-full bg-rose px-5 font-semibold text-white hover:bg-rose-dark"
-        >
-          Book {service.name}
-        </Link>
-      </div>
-    </article>
+    <ul className={cn("divide-y divide-line rounded-[var(--radius-card)] border border-line bg-white px-4 sm:px-6", className)}>
+      {services.map((s) => (
+        <li key={s.slug} className="flex items-center gap-4 py-4 sm:py-5">
+          <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-surface sm:h-16 sm:w-16">
+            <Image src={s.image} alt="" fill sizes="64px" className="object-cover" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">{s.name}</p>
+            <p className="mt-0.5 text-sm text-muted">{s.summary}</p>
+            <p className="mt-1 text-sm">
+              <span className="font-semibold">{servicePriceLabel(s)}</span>
+              <span className="text-muted"> · about {s.durationMins} min</span>
+            </p>
+          </div>
+          <Link
+            href={`/nails/book?service=${s.slug}`}
+            className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-rose px-4 text-sm font-semibold text-rose hover:bg-rose hover:text-white"
+            aria-label={`Book ${s.name}`}
+          >
+            Book
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 

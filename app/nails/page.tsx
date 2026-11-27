@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { ServiceCard, StickyCta } from "@/components/commerce";
+import { ServiceList, StickyCta } from "@/components/commerce";
 import { BeadDivider } from "@/components/brand/BeadDivider";
 import { ButtonLink, Container, Eyebrow } from "@/components/ui";
 import { getGallery, getNailServices, getSettings } from "@/lib/content";
 import { MapPin } from "lucide-react";
+import { formatOpeningHours } from "@/lib/hours";
 
 export const metadata: Metadata = {
   title: "Nail Services in Johannesburg",
@@ -26,18 +27,19 @@ export default function NailsPage() {
       </div>
       <Container className="pt-10 pb-6 sm:pt-16">
         <Eyebrow>Creative Studio</Eyebrow>
-        <h1 className="mt-2 max-w-3xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl">Nails, done with care</h1>
+        <h1 className="mt-2 max-w-3xl text-4xl font-semibold text-balance sm:text-5xl">Nails, done with care</h1>
         <p className="mt-4 max-w-2xl text-lg text-muted">Clean, long-lasting sets and detailed nail art. Pick a service, choose a date and time, and we&apos;ll confirm your booking on WhatsApp.</p>
-        <p className="mt-3 text-[15px] text-muted">Hours: {settings.bookingHours}</p>
+        <p className="mt-3 text-[15px] text-muted">Hours: {formatOpeningHours(settings.openingHours)}</p>
         <ButtonLink href="/nails/book" className="mt-7">Book an appointment</ButtonLink>
       </Container>
 
       <section aria-labelledby="menu-heading" className="mt-10">
         <Container>
-          <h2 id="menu-heading" className="text-3xl font-semibold tracking-tight">Services &amp; prices</h2>
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {services.map((s, i) => <ServiceCard key={s.slug} service={s} index={i % 3} priority={i === 0} />)}
-          </div>
+          <h2 id="menu-heading" className="text-3xl font-semibold">Services</h2>
+          {services.some((s) => !s.priceConfirmed) && (
+            <p className="mt-2 text-muted">Prices are confirmed with you on WhatsApp before your appointment.</p>
+          )}
+          <ServiceList services={services} className="mt-6 max-w-3xl" />
         </Container>
       </section>
 
