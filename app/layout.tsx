@@ -44,8 +44,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en-ZA" className={brand.variable} suppressHydrationWarning>
       <head>
-        {/* Enables scroll-reveal hidden states only when JS runs; no-JS visitors see everything. */}
-        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
+        {/* 1) Enables scroll-reveal hidden states only when JS runs; no-JS visitors see everything.
+            2) Netlify's edge injects an HTML comment (plus line breaks) into <head> on *.netlify.app; React then
+               sees text it didn't render and throws hydration error #418. Strip comment/whitespace nodes first. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "document.documentElement.classList.add('js');for(var n=document.head.firstChild;n;){var x=n.nextSibling;if(n.nodeType===8||(n.nodeType===3&&!n.nodeValue.trim()))n.remove();n=x}",
+          }}
+        />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       </head>
       <body className="min-h-dvh">
