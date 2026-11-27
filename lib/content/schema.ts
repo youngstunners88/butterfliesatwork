@@ -48,6 +48,8 @@ export const homeSchema = z.object({
   heroSub: z.string(),
   heroImage: imagePath,
   heroImageAlt: alt,
+  heroCardTitle: z.string().default("Custom & bedazzled"),
+  heroCardText: z.string().default("made one stone at a time."),
   featuredProducts: z.array(z.string()).default([]),
   featuredServices: z.array(z.string()).default([]),
 });

@@ -25,33 +25,33 @@ export default function HomePage() {
 
   return (
     <>
-      {/* Hero */}
+      {/* Hero: ONE composition. The owner's butterfly + headline lead; the work photo supports. */}
       <section className="relative overflow-hidden">
-        <Container className="grid items-center gap-10 pt-10 pb-12 sm:pt-16 lg:grid-cols-[1.1fr_1fr] lg:pb-20">
+        <Container className="grid items-center gap-10 pt-8 pb-12 sm:pt-14 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:pb-20">
           <div>
-            <Eyebrow>Handmade in Johannesburg</Eyebrow>
-            <h1 className="mt-3 text-[2.6rem] leading-[1.05] font-semibold tracking-tight text-balance sm:text-6xl">{home.heroHeadline}</h1>
+            <HeroUnfold className="-ml-2 w-28 sm:w-48" />
+            <Eyebrow className="mt-4">Handmade in Johannesburg</Eyebrow>
+            <h1 className="mt-3 text-[2.6rem] leading-[1.05] font-semibold text-balance sm:text-6xl">{home.heroHeadline}</h1>
             <p className="mt-5 max-w-xl text-lg text-muted text-pretty sm:text-xl">{home.heroSub}</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <ButtonLink href="/beaded-crafts">Shop beadwork</ButtonLink>
               <ButtonLink href="/nails" variant="secondary">Book nails</ButtonLink>
             </div>
+            {/* Service-area rules: early and obvious (brief §6), right under the CTAs */}
+            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+              <ServiceAreaBadge kind="jhb" text={settings.nailArea} />
+              <ServiceAreaBadge kind="courier" text={`${settings.courierRule}. Courier cost is separate, paid by you`} />
+            </div>
           </div>
-          <div className="relative">
+          <Link href="/custom-orders" className="group block">
             <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] bg-surface shadow-[var(--shadow-lift)]">
-              <Image src={home.heroImage} alt={home.heroImageAlt} fill priority fetchPriority="high" quality={60} sizes="(min-width: 1024px) 45vw, 92vw" className="object-cover" />
+              <Image src={home.heroImage} alt={home.heroImageAlt} fill priority fetchPriority="high" quality={60} sizes="(min-width: 1024px) 42vw, 92vw" className="object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
             </div>
-            <div className="absolute -bottom-8 -left-4 w-40 rounded-3xl bg-bg/95 p-3 shadow-[var(--shadow-soft)] sm:-left-10 sm:w-52">
-              <HeroUnfold />
-            </div>
-          </div>
-        </Container>
-        {/* Service-area rules: early and obvious (brief §6) */}
-        <Container className="pb-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <ServiceAreaBadge kind="jhb" text={settings.nailArea} />
-            <ServiceAreaBadge kind="courier" text={`${settings.courierRule}. Courier cost is separate, paid by you`} />
-          </div>
+            <p className="mt-3 flex items-center gap-1.5 px-1 text-[15px] text-muted">
+              <span><span className="font-semibold text-ink">{home.heroCardTitle}:</span> {home.heroCardText}</span>
+              <span className="ml-auto inline-flex items-center gap-1 font-semibold text-rose">Start yours <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" /></span>
+            </p>
+          </Link>
         </Container>
       </section>
 

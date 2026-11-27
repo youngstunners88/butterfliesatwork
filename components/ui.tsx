@@ -22,8 +22,8 @@ export function Container({ className, children }: { className?: string; childre
   return <div className={cn("mx-auto w-full max-w-6xl px-5 sm:px-8", className)}>{children}</div>;
 }
 
-export function Eyebrow({ children }: { children: ReactNode }) {
-  return <p className="text-sm font-semibold uppercase tracking-[0.14em] text-gold-text">{children}</p>;
+export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
+  return <p className={cn("text-sm font-semibold uppercase tracking-[0.14em] text-gold-text", className)}>{children}</p>;
 }
 
 export function PageIntro({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: ReactNode }) {

@@ -73,6 +73,8 @@ export default config({
         heroSub: fields.text({ label: "Sub-headline", multiline: true }),
         heroImage: fields.image({ label: "Hero photo", directory: "public/images/brand", publicPath: "/images/brand/" }),
         heroImageAlt: alt(),
+        heroCardTitle: fields.text({ label: "Photo caption: bold part", defaultValue: "Custom & bedazzled" }),
+        heroCardText: fields.text({ label: "Photo caption: rest", defaultValue: "made one stone at a time." }),
         featuredProducts: fields.array(fields.text({ label: "Product file name (e.g. adjustable-bracelet)" }), { label: "Featured products", itemLabel: (p) => p.value }),
         featuredServices: fields.array(fields.text({ label: "Service code (e.g. gel-overlay)" }), { label: "Featured nail services", itemLabel: (p) => p.value }),
       },

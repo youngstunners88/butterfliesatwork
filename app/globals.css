@@ -19,6 +19,8 @@
   --color-sage-ink: #3b5546; /* text on sage-soft (AA) */
 
   --font-sans: var(--font-brand), ui-sans-serif, system-ui, sans-serif;
+  /* Headings only. ink on bg 14.9:1, ink on surface 13.5:1, white on rose 5.9:1 (AA at any size). */
+  --font-display: var(--font-display-brand), Georgia, "Times New Roman", serif;
 
   --radius-card: 1.25rem;
   --shadow-soft: 0 1px 2px rgb(43 35 32 / 0.04), 0 8px 24px -12px rgb(43 35 32 / 0.18);
@@ -33,6 +35,13 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+}
+@layer base {
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
 }
 :focus-visible {
   outline: 3px solid var(--color-rose);
@@ -84,37 +93,49 @@ body {
 }
 
 /* ---------- Hero butterfly: papercraft hinge unfold ---------- */
-.fold-stage {
-  perspective: 900px;
+/* One transform animation per element (two on one element can't be composited):
+   the outer .wing-* unfolds once, the inner .breathe-* adds a slow 0-14deg flap forever.
+   Fixed angles per side (no var() inside keyframes) so both run on the compositor. */
+.wing,
+.breathe-l,
+.breathe-r {
+  will-change: transform;
 }
-.wing {
-  transform-style: preserve-3d;
-  animation: unfold 1.6s cubic-bezier(0.25, 0.9, 0.3, 1) 0.25s both, breathe 6s ease-in-out 2.2s infinite;
+.wing-left,
+.breathe-l {
+  transform-origin: 100% 50%;
+}
+.wing-right,
+.breathe-r {
+  transform-origin: 0% 50%;
 }
 .wing-left {
-  transform-origin: 100% 50%;
-  --dir: 1;
+  animation: unfold-l 1.6s cubic-bezier(0.25, 0.9, 0.3, 1) 0.25s both;
 }
 .wing-right {
-  transform-origin: 0% 50%;
-  --dir: -1;
+  animation: unfold-r 1.6s cubic-bezier(0.25, 0.9, 0.3, 1) 0.25s both;
 }
-@keyframes unfold {
-  from {
-    transform: rotateY(calc(var(--dir) * 88deg));
-  }
-  to {
-    transform: rotateY(calc(var(--dir) * 12deg));
-  }
+.breathe-l {
+  animation: breathe-l 6s ease-in-out 2.2s infinite;
 }
-@keyframes breathe {
-  0%,
-  100% {
-    transform: rotateY(calc(var(--dir) * 12deg));
-  }
-  50% {
-    transform: rotateY(calc(var(--dir) * 26deg));
-  }
+.breathe-r {
+  animation: breathe-r 6s ease-in-out 2.2s infinite;
+}
+@keyframes unfold-l {
+  from { transform: perspective(900px) rotateY(88deg); }
+  to { transform: perspective(900px) rotateY(12deg); }
+}
+@keyframes unfold-r {
+  from { transform: perspective(900px) rotateY(-88deg); }
+  to { transform: perspective(900px) rotateY(-12deg); }
+}
+@keyframes breathe-l {
+  0%, 100% { transform: rotateY(0deg); }
+  50% { transform: rotateY(14deg); }
+}
+@keyframes breathe-r {
+  0%, 100% { transform: rotateY(0deg); }
+  50% { transform: rotateY(-14deg); }
 }
 .wing-shadow {
   animation: shadow-in 1.6s ease 0.25s both;
@@ -182,15 +203,18 @@ body {
     stroke-dashoffset: 0;
     transition: none;
   }
-  .wing,
+  .wing-left,
+  .wing-right,
+  .breathe-l,
+  .breathe-r,
   .wing-shadow {
     animation: none;
   }
   .wing-left {
-    transform: rotateY(12deg);
+    transform: perspective(900px) rotateY(12deg);
   }
   .wing-right {
-    transform: rotateY(-12deg);
+    transform: perspective(900px) rotateY(-12deg);
   }
   .sparkle::after {
     display: none;

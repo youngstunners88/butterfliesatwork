@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Outfit } from "next/font/google";
+import { Outfit, Playfair_Display } from "next/font/google";
 import { RevealObserver } from "@/components/brand/RevealObserver";
 import { HostBadgeOffset } from "@/components/layout/HostBadgeOffset";
 import { SiteFooter } from "@/components/layout/SiteFooter";
@@ -12,6 +12,8 @@ import "./globals.css";
 
 // One typeface across the whole site (brief §7). Hierarchy comes from weight + size.
 const brand = Outfit({ subsets: ["latin"], variable: "--font-brand", display: "swap" });
+/** Display serif for h1/h2 only: echoes the high-contrast serif of the owner's wordmark. Body stays Outfit. */
+const display = Playfair_Display({ subsets: ["latin"], variable: "--font-display-brand", display: "swap" });
 
 export async function generateMetadata(): Promise<Metadata> {
   const s = getSettings();
@@ -51,7 +53,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     priceRange: "R",
   };
   return (
-    <html lang="en-ZA" className={brand.variable} suppressHydrationWarning>
+    <html lang="en-ZA" className={`${brand.variable} ${display.variable}`} suppressHydrationWarning>
       <head>
         {/* 1) Enables scroll-reveal hidden states only when JS runs; no-JS visitors see everything.
             2) Netlify's edge injects an HTML comment (plus line breaks) into <head> on *.netlify.app; React then

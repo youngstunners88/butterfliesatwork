@@ -17,8 +17,9 @@
     "owner_cms": "Keystatic (local now; GitHub mode for production)",
     "form_email": "Resend REST via server actions",
     "gallery_filters": "Beaded / Custom / Nails / Events & Collabs",
-    "typeface": "Outfit (single family)",
-    "hosting": "Netlify: https://butterflies-at-work.netlify.app (team youngstunners88, project 34ee5255-d423-4557-9a76-8f03f8cddf01), NEXT_PUBLIC_NOINDEX=1 preview"
+    "typeface": "Outfit (body/UI) + Playfair Display (h1/h2 only, echoes the wordmark serif)",
+    "hosting": "Netlify: https://butterflies-at-work.netlify.app (team youngstunners88, project 34ee5255-d423-4557-9a76-8f03f8cddf01), NEXT_PUBLIC_NOINDEX=1 preview",
+    "signature": "Hero unfold kept, rebuilt from the owner's real butterfly (user said 'continue with all the chunks' after the recommendation)"
   },
   "verified": {
     "build_lint_tsc": "pass",
@@ -58,12 +59,11 @@
     "P0_facts_schema": "done 2026-11-27: real email, whatsappLink (owner QR), openingHours, hours-aware time slots (client filter + server check), owner story/founders; address field added but EMPTY pending owner OK",
     "P1_catalogue_truth": "done 2026-11-27: 4 real products (Cellphone Charm R20, Phone Charm & Earrings R30, Bible Bookmark R30, Adjustable Bracelet R30 pink/white), owner photos cropped (bars/captions removed) + optimised; 5 invented products + images deleted; nail prices hidden behind priceConfirmed=false ('Price on request'); invented copy (anklets/tumblers/name bracelets) removed; empty custom examples section hidden",
     "P2_imagery_brand_mark": "done 2026-11-27: owner logo butterfly extracted (header/footer/OG/favicon/apple-icon); hero = Emma-at-work photo cropped to hands + phone case (no face, no handbag, no legible JD logo); gallery rebuilt from 6 real photos (12 placeholders deleted); nail service images = brand illustrations (not photos); landscape product shots shown whole (sizes read at build); reveal/polish moved to CSS scroll-driven (no JS wait, no opacity); AVIF + q60/fetchpriority on LCP images",
-    "P3_hero": "todo",
+    "P3_hero": "done 2026-11-27: hero = one composition (owner's butterfly unfolds in CSS from the real logo, split at the body; headline; 2 CTAs; service-area badges under CTAs); Emma photo is the single supporting card -> /custom-orders (caption in home.json); Playfair Display for h1/h2 only; wing animations composited (TBT 1410->190ms)",
     "P4_home_composition": "todo",
     "P5_inner_pages": "todo",
     "P6_proof_conversion": "todo",
-    "P7_qa_deploy": "todo",
-    "P3_notes": "hero still has the generic CSS HeroUnfold card overlapping the photo: competes with the real logo. CLAUDE.md calls the unfold the 'signature moment' (architecture decision) - ask before removing/replacing it with the real butterfly"
+    "P7_qa_deploy": "todo"
   },
   "consent": {
     "emma-working-bedazzling.jpg": "published 2026-11-27 on the user's instruction ('use the image called Emma Work'), cropped to hands + work surface. Written consent from Emma still to be filed by the owner (brief \u00a74)",
