@@ -114,6 +114,11 @@ export const testimonialsSchema = z.object({
   items: z.array(z.object({ quote: z.string(), name: z.string(), context: z.string().default("") })).default([]),
 });
 
+export const customOrdersSchema = z.object({
+  intro: z.string(),
+  steps: z.array(z.object({ title: z.string(), text: z.string() })).min(1).max(4),
+});
+
 export const aboutSchema = z.object({
   headline: z.string(),
   story: z.array(z.string()).min(1),

@@ -22,9 +22,21 @@ export default config({
   storage: isProd ? { kind: "github", repo: { owner: "OWNER", name: "butterflies-at-work" } } : { kind: "local" },
   ui: {
     brand: { name: "Butterflies @ Work" },
-    navigation: { Shop: ["products"], Nails: ["nailServices"], Gallery: ["gallery"], "Site text": ["settings", "home", "about", "testimonials"] },
+    navigation: { Shop: ["products"], Nails: ["nailServices"], Gallery: ["gallery"], "Site text": ["settings", "home", "customOrders", "about", "testimonials"] },
   },
   singletons: {
+    customOrders: singleton({
+      label: "Custom orders page",
+      path: "content/custom-orders",
+      format: { data: "json" },
+      schema: {
+        intro: fields.text({ label: "Intro", multiline: true }),
+        steps: fields.array(
+          fields.object({ title: fields.text({ label: "Step title" }), text: fields.text({ label: "Step text", multiline: true }) }),
+          { label: "How it works: steps (up to 4)", itemLabel: (p) => p.fields.title.value, validation: { length: { min: 1, max: 4 } } },
+        ),
+      },
+    }),
     settings: singleton({
       label: "Contact & service areas",
       path: "content/settings",

@@ -10,6 +10,7 @@ import { cache } from "react";
 import type { z } from "zod";
 import {
   aboutSchema,
+  customOrdersSchema,
   galleryItemSchema,
   homeSchema,
   nailServicesSchema,
@@ -50,6 +51,7 @@ function listJson(dir: string) {
 export const getSettings = cache(() => parse(settingsSchema, "settings.json"));
 export const getHome = cache(() => parse(homeSchema, "home.json"));
 export const getAbout = cache(() => parse(aboutSchema, "about.json"));
+export const getCustomOrders = cache(() => parse(customOrdersSchema, "custom-orders.json"));
 export const getTestimonials = cache(() => parse(testimonialsSchema, "testimonials.json").items);
 export const getNailServices = cache(() => parse(nailServicesSchema, "nail-services.json").services);
 
