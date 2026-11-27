@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Outfit } from "next/font/google";
 import { RevealObserver } from "@/components/brand/RevealObserver";
+import { HostBadgeOffset } from "@/components/layout/HostBadgeOffset";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { WhatsAppFab } from "@/components/layout/WhatsAppFab";
@@ -61,6 +62,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteFooter settings={settings} />
         <WhatsAppFab number={settings.whatsapp} />
         <RevealObserver />
+        <HostBadgeOffset />
       </body>
     </html>
   );

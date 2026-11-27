@@ -66,7 +66,11 @@ export function ServiceCard({ service, index = 0 }: { service: NailService; inde
 /** Mobile-only sticky action bar (sits left of the WhatsApp button). */
 export function StickyCta({ href, label }: { href: string; label: string }) {
   return (
-    <aside aria-label="Quick action" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+    <aside
+      aria-label="Quick action"
+      style={{ paddingBottom: "calc(max(0.75rem, env(safe-area-inset-bottom)) + var(--badge-h, 0px))" }}
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 px-4 pt-3 backdrop-blur md:hidden"
+    >
       <Link href={href} className="mr-16 flex min-h-12 items-center justify-center rounded-full bg-rose font-semibold text-white">
         {label}
       </Link>
