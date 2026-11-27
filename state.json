@@ -32,7 +32,8 @@
     "p0_booking_hours": "Sat offers Morning only, Sun offers none + 'closed' message; forged Sat 14:00 and Sun submits rejected by server action (prod build, puppeteer)",
     "p0_keystatic": "settings with new fields loads + saves unchanged in Keystatic dev",
     "p1_catalogue": "shop/detail/order/home show only R20/R30 real items; order option Colour Pink/White; nails show 'Price on request'; 0 failed requests (prod build)",
-    "p2_imagery": "0 placeholder strings in HTML (12 routes); all alts real; 0 failed requests; no-JS + reduced-motion: all .reveal/.polish visible"
+    "p2_imagery": "0 placeholder strings in HTML (12 routes); all alts real; 0 failed requests; no-JS + reduced-motion: all .reveal/.polish visible",
+    "p5_keyboard": "booking/order/contact completed keyboard-only (Tab/Arrow/Space/Enter), focus ring visible; consentOnFile:false item absent from /our-work (+?filter), /, /custom-orders, /nails"
   },
   "launch_blockers": [
     "WhatsApp digits not supplied (site uses owner's wa.me/message link meanwhile; prefilled context messages only work with digits). Email is real: info@butterfliesatwork.co.za",
@@ -61,7 +62,7 @@
     "P2_imagery_brand_mark": "done 2026-11-27: owner logo butterfly extracted (header/footer/OG/favicon/apple-icon); hero = Emma-at-work photo cropped to hands + phone case (no face, no handbag, no legible JD logo); gallery rebuilt from 6 real photos (12 placeholders deleted); nail service images = brand illustrations (not photos); landscape product shots shown whole (sizes read at build); reveal/polish moved to CSS scroll-driven (no JS wait, no opacity); AVIF + q60/fetchpriority on LCP images",
     "P3_hero": "done 2026-11-27: hero = one composition (owner's butterfly unfolds in CSS from the real logo, split at the body; headline; 2 CTAs; service-area badges under CTAs); Emma photo is the single supporting card -> /custom-orders (caption in home.json); Playfair Display for h1/h2 only; wing animations composited (TBT 1410->190ms)",
     "P4_home_composition": "done 2026-11-27: hero (loud) -> 4 products with prices + 'from R20' computed (dense) -> How ordering works (home.json) -> nails editorial split with service list (no repeated illustrations) -> 6-image gallery strip (quiet) -> 'Flutter-By' closing CTA. 'What we make' cards removed. Footer: 2 columns + inline nav, shared ContactBlock, opening hours. All section copy in home.json + Keystatic",
-    "P5_inner_pages": "todo",
+    "P5_inner_pages": "done 2026-11-27 (5 commits): shop from-price + 4-up grid + colour chips; nails ServiceList (no repeated illustration cards); custom orders real example + content/custom-orders.json; gallery 2-col mobile; about founders line + shared ContactBlock + hours + 'Johannesburg South'",
     "P6_proof_conversion": "todo",
     "P7_qa_deploy": "todo"
   },
