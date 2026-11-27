@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getNailService, getProduct, getSettings } from "@/lib/content";
+import { dayKind, windowFits } from "@/lib/hours";
 import { sendEmail } from "./email";
 
 export type FormState = { ok: false; message?: string; errors?: Record<string, string>; values?: Record<string, string> } | null;
@@ -146,6 +147,13 @@ export async function submitBooking(_prev: FormState, fd: FormData): Promise<For
   if (d.date <= today) return { ok: false, errors: { date: "Please choose a date from tomorrow onwards" }, values: toValues(fd) };
 
   const s = getSettings();
+  const kind = dayKind(d.date)!;
+  if (s.openingHours[kind].closed) return { ok: false, errors: { date: "We're closed that day. Please choose another date." }, values: toValues(fd) };
+  const slot = s.timeWindows.find((w) => w.label === d.timeWindow);
+  if (!slot) return { ok: false, errors: { timeWindow: "Please choose one of the listed times" }, values: toValues(fd) };
+  if (!windowFits(slot, s.openingHours[kind])) {
+    return { ok: false, errors: { timeWindow: `That time is outside our hours on that day (${s.bookingHours}). Please choose another.` }, values: toValues(fd) };
+  }
   const service = getNailService(d.service);
   const label = service ? `${service.name} (R${service.price}${service.priceFrom ? "+" : ""}, ~${service.durationMins} min)` : d.service;
 

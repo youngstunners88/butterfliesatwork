@@ -4,7 +4,7 @@ import { OrderRequestForm } from "@/components/forms/OrderRequestForm";
 import { Price } from "@/components/commerce";
 import { Container, PageIntro } from "@/components/ui";
 import { getProducts, getSettings } from "@/lib/content";
-import { formatPrice, whatsappLink } from "@/lib/utils";
+import { formatPrice, whatsappHref } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Order Request",
@@ -50,7 +50,7 @@ export default async function OrderPage({ searchParams }: Props) {
               <li>We reply within 1 business day with the total + courier quote.</li>
               <li>Once you confirm, we make and send your piece.</li>
             </ol>
-            <a className="mt-4 inline-block font-semibold text-rose underline-offset-4 hover:underline" href={whatsappLink(settings.whatsapp, selected ? `Hi! I'd like to order the ${selected.name}.` : "Hi! I'd like to place an order.")} target="_blank" rel="noopener noreferrer">
+            <a className="mt-4 inline-block font-semibold text-rose underline-offset-4 hover:underline" href={whatsappHref(settings, selected ? `Hi! I'd like to order the ${selected.name}.` : "Hi! I'd like to place an order.")} target="_blank" rel="noopener noreferrer">
               Prefer WhatsApp? Order there
             </a>
           </div>

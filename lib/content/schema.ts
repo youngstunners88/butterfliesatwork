@@ -3,12 +3,31 @@ import { z } from "zod";
 const imagePath = z.string().regex(/^\/images\/.+\.(jpe?g|png|webp|avif)$/i, "must be a path like /images/products/name.jpg");
 const alt = z.string().min(8, "alt text must describe the image (8+ characters)");
 
-export const settingsSchema = z.object({
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "24-hour time like 09:00");
+const dayHours = z
+  .object({ closed: z.boolean().default(false), open: time, close: time })
+  .refine((d) => d.closed || d.open < d.close, "closing time must be after opening time");
+
+export const settingsSchema = z
+  .object({
   businessName: z.string(),
   tagline: z.string(),
-  whatsapp: z.string().regex(/^\d{10,15}$/, "digits only, international format e.g. 27821234567"),
+  /** Digits only. Empty until the owner supplies the number; whatsappLink is used meanwhile. */
+  whatsapp: z
+    .string()
+    .regex(/^(\d{10,15})?$/, "digits only, international format e.g. 27821234567")
+    .nullish()
+    .transform((v) => v ?? ""),
+  /** The owner's own wa.me/message/... link (from their QR). Preferred over the digits when set. */
+  whatsappLink: z
+    .union([z.literal(""), z.url().regex(/^https:\/\/(wa\.me|api\.whatsapp\.com)\//, "must be a wa.me link")])
+    .nullish()
+    .transform((v) => v ?? ""),
   whatsappIsPlaceholder: z.boolean().default(false),
   email: z.email(),
+  /** Street address. Leave empty until the owner confirms it is a business (not home) address. */
+  address: z.string().nullish().transform((v) => v ?? ""),
+  openingHours: z.object({ weekdays: dayHours, saturday: dayHours, sunday: dayHours }),
   instagram: z.string().nullish().transform((v) => v ?? ""),
   facebook: z.string().nullish().transform((v) => v ?? ""),
   tiktok: z.string().nullish().transform((v) => v ?? ""),
@@ -18,8 +37,11 @@ export const settingsSchema = z.object({
   courierDetail: z.string(),
   responsePromise: z.string(),
   bookingHours: z.string(),
-  timeWindows: z.array(z.string()).min(1),
-});
+  timeWindows: z
+    .array(z.object({ label: z.string().min(2), start: time, end: time }).refine((w) => w.start < w.end, "slot must end after it starts"))
+    .min(1),
+  })
+  .refine((s) => s.whatsapp || s.whatsappLink, { message: "add a WhatsApp number or a WhatsApp link", path: ["whatsapp"] });
 
 export const homeSchema = z.object({
   heroHeadline: z.string(),

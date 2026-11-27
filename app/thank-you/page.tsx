@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { HeroUnfold } from "@/components/brand/HeroUnfold";
 import { ButtonLink, Container } from "@/components/ui";
 import { getSettings } from "@/lib/content";
-import { whatsappLink } from "@/lib/utils";
+import { whatsappHref } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Thank you", robots: { index: false } };
 
@@ -43,7 +43,7 @@ export default async function ThankYouPage({ searchParams }: Props) {
       <p className="mt-3 font-medium">{s.responsePromise}</p>
       <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
         <ButtonLink href={c.next.href}>{c.next.label}</ButtonLink>
-        <ButtonLink href={whatsappLink(s.whatsapp, "Hi! I just sent a request on your website.")} variant="secondary" target="_blank" rel="noopener noreferrer">
+        <ButtonLink href={whatsappHref(s, "Hi! I just sent a request on your website.")} variant="secondary" target="_blank" rel="noopener noreferrer">
           Message us on WhatsApp
         </ButtonLink>
       </div>

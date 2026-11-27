@@ -2,7 +2,7 @@ import Link from "next/link";
 import { MapPin, Mail, Truck } from "lucide-react";
 import { ButterflyMark } from "@/components/brand/ButterflyMark";
 import type { Settings } from "@/lib/content/schema";
-import { whatsappLink } from "@/lib/utils";
+import { whatsappHref } from "@/lib/utils";
 import { NAV } from "./nav";
 
 export function SiteFooter({ settings }: { settings: Settings }) {
@@ -42,7 +42,7 @@ export function SiteFooter({ settings }: { settings: Settings }) {
         <div>
           <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-gold-text">Get in touch</h2>
           <ul className="mt-4 space-y-2.5">
-            <li><a className="text-muted hover:text-rose" href={whatsappLink(settings.whatsapp)} target="_blank" rel="noopener noreferrer">WhatsApp us</a></li>
+            <li><a className="text-muted hover:text-rose" href={whatsappHref(settings)} target="_blank" rel="noopener noreferrer">WhatsApp us</a></li>
             <li><a className="inline-flex items-center gap-2 text-muted hover:text-rose" href={`mailto:${settings.email}`}><Mail className="h-4 w-4" aria-hidden="true" />{settings.email}</a></li>
             {socials.map(([label, url]) => (
               <li key={label}><a className="text-muted hover:text-rose" href={url} target="_blank" rel="noopener noreferrer">{label}</a></li>

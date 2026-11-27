@@ -1,20 +1,23 @@
 "use client";
 import { MapPin } from "lucide-react";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { submitBooking, type FormState } from "@/lib/forms/actions";
+import { type OpeningHours, type TimeWindow, windowsForDate } from "@/lib/hours";
 import { Check, ErrorSummary, Field, FormMessage, Honeypot, Select, Submit, TextArea } from "./fields";
 
 export function NailBookingForm({
   services,
   initialService,
   timeWindows,
+  openingHours,
   minDate,
   nailAreaDetail,
   bookingHours,
 }: {
   services: { value: string; label: string }[];
   initialService?: string;
-  timeWindows: string[];
+  timeWindows: TimeWindow[];
+  openingHours: OpeningHours;
   minDate: string;
   nailAreaDetail: string;
   bookingHours: string;
@@ -22,6 +25,11 @@ export function NailBookingForm({
   const [state, action] = useActionState<FormState, FormData>(submitBooking, null);
   const v = state?.values ?? {};
   const e = state?.errors ?? {};
+  // Only offer slots that fit the chosen day's opening hours (Sat closes 13:00, Sun closed).
+  // Without JS every slot shows and the server action enforces the same rule.
+  const [date, setDate] = useState(v.date ?? "");
+  const slots = windowsForDate(date, openingHours, timeWindows);
+  const closedDay = !!date && slots.length === 0;
 
   return (
     <form action={action} className="relative space-y-8" noValidate>
@@ -38,8 +46,16 @@ export function NailBookingForm({
         <legend className="text-xl font-semibold">Your appointment</legend>
         <Select name="service" label="Service" required defaultValue={v.service ?? initialService ?? ""} error={e.service} placeholder="Choose a service" options={services} />
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field name="date" label="Preferred date" type="date" min={minDate} required defaultValue={v.date} error={e.date} hint={bookingHours} />
-          <Select name="timeWindow" label="Preferred time" required defaultValue={v.timeWindow ?? ""} error={e.timeWindow} placeholder="Choose a time" options={timeWindows.map((t) => ({ value: t, label: t }))} />
+          <Field name="date" label="Preferred date" type="date" min={minDate} required defaultValue={v.date} onChange={(ev) => setDate(ev.currentTarget.value)} error={e.date} hint={bookingHours} />
+          <Select
+            name="timeWindow"
+            label="Preferred time"
+            required
+            defaultValue={v.timeWindow ?? ""}
+            error={e.timeWindow ?? (closedDay && !e.date ? "We're closed that day. Please choose another date." : undefined)}
+            placeholder="Choose a time"
+            options={slots.map((t) => ({ value: t.label, label: t.label }))}
+          />
         </div>
         <Field name="altDate" label="Alternative date" type="date" min={minDate} defaultValue={v.altDate} className="sm:max-w-[calc(50%-0.625rem)]" />
         <Field name="suburb" label="Your suburb / area" autoComplete="address-level3" required defaultValue={v.suburb} error={e.suburb} placeholder="e.g. Randburg" />

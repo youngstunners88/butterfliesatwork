@@ -6,7 +6,7 @@ All content lives in `content/` (JSON) and `public/images/` (photos). Components
 
 ```
 content/
-  settings.json        # business name, tagline, whatsapp (E.164, e.g. 27XXXXXXXXX), email, socials, service-area copy, courier copy, response-time promise
+  settings.json        # business name, tagline, whatsapp (digits, may be empty) + whatsappLink (wa.me/message link, preferred; one of the two required), email, address (empty until owner approves publishing it), openingHours {weekdays,saturday,sunday: {closed,open,close}}, timeWindows [{label,start,end}] (a slot is offered only on days it fits inside openingHours), socials, service-area copy, courier copy, response-time promise
   home.json            # hero headline/sub, hero image, featured product slugs, featured service slugs, gallery picks
   products/*.json      # one file per beaded/custom item
   nail-services.json   # ordered list of services

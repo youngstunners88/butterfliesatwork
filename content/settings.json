@@ -1,9 +1,16 @@
 {
   "businessName": "Butterflies @ Work",
-  "tagline": "Handmade, personalised and beautifully finished.",
-  "whatsapp": "27000000000",
+  "tagline": "Handmade with integrity, passion and purpose.",
+  "whatsapp": "",
+  "whatsappLink": "https://wa.me/message/FKVDVCCVMXW6C1",
   "whatsappIsPlaceholder": true,
-  "email": "orders@example.com",
+  "email": "info@butterfliesatwork.co.za",
+  "address": "",
+  "openingHours": {
+    "weekdays": { "closed": false, "open": "09:00", "close": "17:00" },
+    "saturday": { "closed": false, "open": "09:00", "close": "13:00" },
+    "sunday": { "closed": true, "open": "09:00", "close": "13:00" }
+  },
   "instagram": "",
   "facebook": "",
   "tiktok": "",
@@ -12,6 +19,10 @@
   "courierRule": "Products ship anywhere in South Africa by courier",
   "courierDetail": "Handmade pieces ship anywhere in South Africa by courier. The courier cost is quoted separately and paid by you. We confirm the amount before anything is sent.",
   "responsePromise": "We reply within 1 business day, usually on WhatsApp.",
-  "bookingHours": "Tuesday to Saturday, 9:00 to 17:00",
-  "timeWindows": ["Morning (9:00 to 12:00)", "Midday (12:00 to 14:00)", "Afternoon (14:00 to 17:00)"]
+  "bookingHours": "Monday to Friday 9:00 to 17:00, Saturday 9:00 to 13:00, closed on Sunday",
+  "timeWindows": [
+    { "label": "Morning (9:00 to 12:00)", "start": "09:00", "end": "12:00" },
+    { "label": "Midday (12:00 to 14:00)", "start": "12:00", "end": "14:00" },
+    { "label": "Afternoon (14:00 to 17:00)", "start": "14:00", "end": "17:00" }
+  ]
 }

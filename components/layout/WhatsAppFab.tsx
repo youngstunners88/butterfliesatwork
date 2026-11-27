@@ -1,7 +1,9 @@
 "use client";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import { whatsappLink } from "@/lib/utils";
+import { whatsappHref } from "@/lib/utils";
+
+type Contact = { whatsapp: string; whatsappLink: string };
 
 const PAGE_CONTEXT: [string, string][] = [
   ["/nails/book", "booking a nail appointment"],
@@ -16,7 +18,7 @@ function titleFromSlug(slug: string) {
   return slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-function Fab({ number }: { number: string }) {
+function Fab({ contact }: { contact: Contact }) {
   const pathname = usePathname();
   const params = useSearchParams();
   const productSlug = pathname.match(/^\/beaded-crafts\/([^/]+)/)?.[1] ?? params.get("item");
@@ -26,7 +28,7 @@ function Fab({ number }: { number: string }) {
     : service
       ? `a ${titleFromSlug(service)} appointment`
       : (PAGE_CONTEXT.find(([p]) => pathname.startsWith(p))?.[1] ?? "your handmade pieces and nail services");
-  const href = whatsappLink(number, `Hi Butterflies @ Work! I'm interested in ${topic}.`);
+  const href = whatsappHref(contact, `Hi Butterflies @ Work! I'm interested in ${topic}.`);
 
   return (
     <aside aria-label="Quick contact">
@@ -47,10 +49,10 @@ function Fab({ number }: { number: string }) {
   );
 }
 
-export function WhatsAppFab({ number }: { number: string }) {
+export function WhatsAppFab({ contact }: { contact: Contact }) {
   return (
     <Suspense fallback={null}>
-      <Fab number={number} />
+      <Fab contact={contact} />
     </Suspense>
   );
 }

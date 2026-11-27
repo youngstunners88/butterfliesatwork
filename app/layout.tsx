@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { WhatsAppFab } from "@/components/layout/WhatsAppFab";
 import { getSettings } from "@/lib/content";
+import { openingHoursSpec } from "@/lib/hours";
 import { noIndex, siteUrl } from "@/lib/utils";
 import "./globals.css";
 
@@ -34,12 +35,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     description: settings.tagline,
     url: siteUrl,
     email: settings.email,
-    telephone: `+${settings.whatsapp}`,
+    ...(settings.whatsapp ? { telephone: `+${settings.whatsapp}` } : {}),
     areaServed: [
       { "@type": "City", name: "Johannesburg" },
       { "@type": "Country", name: "South Africa" },
     ],
-    address: { "@type": "PostalAddress", addressLocality: "Johannesburg", addressCountry: "ZA" },
+    // Street address only once the owner confirms it is a business address (settings.address).
+    address: {
+      "@type": "PostalAddress",
+      ...(settings.address ? { streetAddress: settings.address } : {}),
+      addressLocality: "Johannesburg",
+      addressCountry: "ZA",
+    },
+    openingHoursSpecification: openingHoursSpec(settings.openingHours),
     priceRange: "R",
   };
   return (
@@ -60,7 +68,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteHeader businessName={settings.businessName} />
         <main id="main">{children}</main>
         <SiteFooter settings={settings} />
-        <WhatsAppFab number={settings.whatsapp} />
+        <WhatsAppFab contact={{ whatsapp: settings.whatsapp, whatsappLink: settings.whatsappLink }} />
         <RevealObserver />
         <HostBadgeOffset />
       </body>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { NailBookingForm } from "@/components/forms/NailBookingForm";
 import { Container, PageIntro } from "@/components/ui";
 import { getNailServices, getSettings } from "@/lib/content";
-import { formatPrice, whatsappLink } from "@/lib/utils";
+import { formatPrice, whatsappHref } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Book a Nail Appointment",
@@ -29,6 +29,7 @@ export default async function BookPage({ searchParams }: Props) {
             services={services.map((s) => ({ value: s.slug, label: `${s.name} (${formatPrice(s.price, s.priceFrom)}, ~${s.durationMins} min)` }))}
             initialService={valid}
             timeWindows={settings.timeWindows}
+            openingHours={settings.openingHours}
             minDate={tomorrow}
             nailAreaDetail={settings.nailAreaDetail}
             bookingHours={settings.bookingHours}
@@ -36,7 +37,7 @@ export default async function BookPage({ searchParams }: Props) {
         </div>
         <p className="mt-6 text-center text-muted">
           Prefer to chat?{" "}
-          <a className="font-semibold text-rose underline-offset-4 hover:underline" href={whatsappLink(settings.whatsapp, "Hi! I'd like to book a nail appointment.")} target="_blank" rel="noopener noreferrer">
+          <a className="font-semibold text-rose underline-offset-4 hover:underline" href={whatsappHref(settings, "Hi! I'd like to book a nail appointment.")} target="_blank" rel="noopener noreferrer">
             Book on WhatsApp
           </a>
         </p>

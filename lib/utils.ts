@@ -16,6 +16,15 @@ export function whatsappLink(number: string, message?: string) {
   return `https://wa.me/${digits}${message ? `?text=${encodeURIComponent(message)}` : ""}`;
 }
 
+/**
+ * The one way to build a WhatsApp href. Prefers the owner's own wa.me/message link (their QR code),
+ * which carries its own greeting, so `message` is only used with the digits fallback.
+ */
+export function whatsappHref(contact: { whatsapp: string; whatsappLink: string }, message?: string) {
+  if (contact.whatsappLink) return contact.whatsappLink;
+  return whatsappLink(contact.whatsapp, message);
+}
+
 export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 /** Preview deploys (placeholder content) stay out of search engines until launch. Set NEXT_PUBLIC_NOINDEX=1. */

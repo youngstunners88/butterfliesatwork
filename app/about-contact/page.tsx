@@ -4,7 +4,7 @@ import { BeadDivider } from "@/components/brand/BeadDivider";
 import { ContactForm } from "@/components/forms/ContactForm";
 import { Container, Eyebrow } from "@/components/ui";
 import { getAbout, getSettings } from "@/lib/content";
-import { whatsappLink } from "@/lib/utils";
+import { whatsappHref } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "About & Contact",
@@ -46,7 +46,7 @@ export default function AboutContactPage() {
           <p className="mt-3 text-muted">{s.responsePromise}</p>
           <ul className="mt-8 space-y-4">
             <li>
-              <a href={whatsappLink(s.whatsapp, "Hi Butterflies @ Work!")} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-[var(--shadow-soft)] hover:text-rose">
+              <a href={whatsappHref(s, "Hi Butterflies @ Work!")} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-[var(--shadow-soft)] hover:text-rose">
                 <MessageCircle className="h-5 w-5 text-[#1F7A4D]" aria-hidden="true" /> <span className="font-semibold">WhatsApp us</span>
               </a>
             </li>

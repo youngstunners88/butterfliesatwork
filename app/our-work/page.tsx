@@ -4,7 +4,7 @@ import { GalleryGrid } from "@/components/gallery/GalleryGrid";
 import { Container, PageIntro } from "@/components/ui";
 import { getGallery, getSettings } from "@/lib/content";
 import { galleryCategories, galleryLabels, type GalleryCategory } from "@/lib/content/schema";
-import { cn, whatsappLink } from "@/lib/utils";
+import { cn, whatsappHref } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Our Work",
@@ -57,7 +57,7 @@ export default async function OurWorkPage({ searchParams }: Props) {
         <div className="mt-16 rounded-[2rem] bg-surface p-8 text-center">
           <h2 className="text-2xl font-semibold">Seen something you love?</h2>
           <p className="mt-2 text-muted">Send us a message and we&apos;ll make one for you.</p>
-          <a href={whatsappLink(settings.whatsapp, "Hi! I saw something in your gallery I'd love to order.")} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex min-h-12 items-center rounded-full bg-rose px-6 font-semibold text-white hover:bg-rose-dark">
+          <a href={whatsappHref(settings, "Hi! I saw something in your gallery I'd love to order.")} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex min-h-12 items-center rounded-full bg-rose px-6 font-semibold text-white hover:bg-rose-dark">
             Enquire on WhatsApp
           </a>
         </div>

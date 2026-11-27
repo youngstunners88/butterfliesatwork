@@ -8,6 +8,15 @@ import { collection, config, fields, singleton } from "@keystatic/core";
 const isProd = process.env.NODE_ENV === "production" && !!process.env.NEXT_PUBLIC_KEYSTATIC_GITHUB_APP_SLUG;
 const alt = (label = "Describe the photo (for screen readers + Google)") =>
   fields.text({ label, validation: { length: { min: 8 } } });
+const hoursField = (label: string) =>
+  fields.object(
+    {
+      closed: fields.checkbox({ label: "Closed all day", defaultValue: false }),
+      open: fields.text({ label: "Opens (24-hour, e.g. 09:00)", defaultValue: "09:00" }),
+      close: fields.text({ label: "Closes (24-hour, e.g. 17:00)", defaultValue: "17:00" }),
+    },
+    { label },
+  );
 
 export default config({
   storage: isProd ? { kind: "github", repo: { owner: "OWNER", name: "butterflies-at-work" } } : { kind: "local" },
@@ -23,9 +32,19 @@ export default config({
       schema: {
         businessName: fields.text({ label: "Business name" }),
         tagline: fields.text({ label: "Tagline" }),
-        whatsapp: fields.text({ label: "WhatsApp number", description: "Digits only, starting with 27, e.g. 27821234567", validation: { length: { min: 10, max: 15 } } }),
-        whatsappIsPlaceholder: fields.checkbox({ label: "Number above is still a placeholder", defaultValue: false }),
+        whatsapp: fields.text({ label: "WhatsApp number", description: "Digits only, starting with 27, e.g. 27821234567. Leave empty if you only use the WhatsApp link below.", validation: { length: { min: 0, max: 15 } } }),
+        whatsappLink: fields.text({ label: "WhatsApp link", description: "Your own wa.me link, e.g. https://wa.me/message/ABC123 (the one in your QR code). Used instead of the number when filled in." }),
+        whatsappIsPlaceholder: fields.checkbox({ label: "WhatsApp number is still missing or a placeholder", defaultValue: false }),
         email: fields.text({ label: "Email that receives orders & bookings" }),
+        address: fields.text({ label: "Street address (optional)", description: "Only fill this in if it is a business address you're happy to show publicly. Leave empty to show 'Johannesburg South' only." }),
+        openingHours: fields.object(
+          {
+            weekdays: hoursField("Monday to Friday"),
+            saturday: hoursField("Saturday"),
+            sunday: hoursField("Sunday"),
+          },
+          { label: "Opening hours", description: "Booking time slots are only offered when they fit inside these hours." },
+        ),
         instagram: fields.url({ label: "Instagram link" }),
         facebook: fields.url({ label: "Facebook link" }),
         tiktok: fields.url({ label: "TikTok link" }),
@@ -35,7 +54,14 @@ export default config({
         courierDetail: fields.text({ label: "Courier: full explanation", multiline: true }),
         responsePromise: fields.text({ label: "How fast you reply" }),
         bookingHours: fields.text({ label: "Booking hours" }),
-        timeWindows: fields.array(fields.text({ label: "Time slot" }), { label: "Time slots customers can choose", itemLabel: (p) => p.value }),
+        timeWindows: fields.array(
+          fields.object({
+            label: fields.text({ label: "What customers see", description: "e.g. Morning (9:00 to 12:00)" }),
+            start: fields.text({ label: "Starts (24-hour, e.g. 09:00)" }),
+            end: fields.text({ label: "Ends (24-hour, e.g. 12:00)" }),
+          }),
+          { label: "Time slots customers can choose", itemLabel: (p) => p.fields.label.value },
+        ),
       },
     }),
     home: singleton({

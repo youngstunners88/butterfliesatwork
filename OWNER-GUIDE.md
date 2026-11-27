@@ -11,7 +11,7 @@ The menu on the left has:
 | **Products (beaded + custom)** | Every bracelet, anklet, tumbler and custom piece: name, price, photos, sizes |
 | **Nail services & prices** | Your nail menu: name, price, how long it takes, photo |
 | **Gallery photos** | The "Our Work" page |
-| **Contact & service areas** | WhatsApp number, email, Johannesburg/courier wording, booking hours, time slots |
+| **Contact & service areas** | WhatsApp number or link, email, street address (optional), opening hours, Johannesburg/courier wording, time slots |
 | **Home page** | Big headline, hero photo, which products/services are featured |
 | **About page** | Your story and the one-line founders mention |
 | **Testimonials** | Kind words from customers (the section stays hidden until you add one) |
@@ -33,7 +33,11 @@ The first photo is the main one. Drag the ⋮⋮ handle to reorder.
 **Add a gallery photo:** Gallery photos → **Add** → upload, write a short caption, choose the filter (Beaded / Custom / Nails / Events & Collabs) →
 tick **"We have written consent…"** ONLY if everyone and everything identifiable in the photo agreed in writing. **Unticked photos never appear on the site.**
 
-**Change your WhatsApp number:** Contact & service areas → WhatsApp number → digits only, starting with 27 (e.g. 0821234567 becomes **27821234567**) → untick "still a placeholder" → Save.
+**Change your WhatsApp number:** Contact & service areas → WhatsApp number → digits only, starting with 27 (e.g. 0821234567 becomes **27821234567**) → untick "still missing or a placeholder" → Save. While the **WhatsApp link** box is filled in, every WhatsApp button uses that link (the one in your QR code) instead of the number.
+
+**Change your opening hours:** Contact & service areas → Opening hours. Use 24-hour times (09:00, 13:00) or tick "Closed all day". Customers are only offered booking time slots that fit inside that day's hours, so if Saturday closes at 13:00, the afternoon slot disappears on Saturdays. Also update the "Booking hours" sentence so the wording matches.
+
+**Show your street address:** only if it's a business address you're happy to make public. Contact & service areas → Street address. Leave it empty to show "Johannesburg South" only.
 
 ## Photo tips
 - Daylight near a window, no flash, plain cream or white background, phone held level.

@@ -6,7 +6,7 @@ import { ChevronLeft, Clock } from "lucide-react";
 import { Price, ProductCard, ServiceAreaBadge, StickyCta } from "@/components/commerce";
 import { ButtonLink, Container, Eyebrow } from "@/components/ui";
 import { getProduct, getProducts, getSettings } from "@/lib/content";
-import { siteUrl, whatsappLink } from "@/lib/utils";
+import { siteUrl, whatsappHref } from "@/lib/utils";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -66,7 +66,7 @@ export default async function ProductPage({ params }: Props) {
           )}
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             {product.available ? <ButtonLink href={orderHref}>Order this</ButtonLink> : <span className="inline-flex min-h-12 items-center rounded-full bg-surface px-6 font-semibold text-muted">Sold out for now</span>}
-            <ButtonLink href={whatsappLink(settings.whatsapp, `Hi! I have a question about the ${product.name}.`)} variant="secondary" target="_blank" rel="noopener noreferrer">
+            <ButtonLink href={whatsappHref(settings, `Hi! I have a question about the ${product.name}.`)} variant="secondary" target="_blank" rel="noopener noreferrer">
               Ask on WhatsApp
             </ButtonLink>
           </div>
