@@ -36,9 +36,9 @@ export default async function ThankYouPage({ searchParams }: Props) {
   const c = COPY[(type as keyof typeof COPY) in COPY ? (type as keyof typeof COPY) : "contact"];
   const s = getSettings();
   return (
-    <Container className="max-w-2xl py-16 text-center sm:py-24">
-      <div className="mx-auto w-44"><HeroUnfold /></div>
-      <h1 className="mt-8 text-4xl font-semibold tracking-tight text-balance">{c.title}</h1>
+    <Container className="max-w-2xl pt-8 pb-28 text-center sm:py-24">
+      <HeroUnfold className="mx-auto w-28 sm:w-44" />
+      <h1 className="mt-5 text-3xl font-semibold text-balance sm:mt-8 sm:text-4xl">{c.title}</h1>
       <p className="mt-4 text-lg text-muted">{c.body}</p>
       <p className="mt-3 font-medium">{s.responsePromise}</p>
       <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
