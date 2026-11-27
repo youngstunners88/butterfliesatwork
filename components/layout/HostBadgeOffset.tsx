@@ -11,15 +11,28 @@ export function HostBadgeOffset() {
     const root = document.documentElement;
     const update = () => {
       const f = document.getElementById("nl-badge-frame");
-      const h = f && f.offsetParent !== null ? Math.ceil(f.getBoundingClientRect().height) : 0;
+      // offsetParent is always null for position:fixed, so check rendered size + visibility instead.
+      const r = f?.getBoundingClientRect();
+      const visible = !!f && !!r && r.height > 0 && getComputedStyle(f).visibility !== "hidden";
+      const h = visible ? Math.ceil(r.height) : 0;
       root.style.setProperty("--badge-h", `${h}px`);
     };
     update();
     const mo = new MutationObserver(update);
-    mo.observe(document.body, { childList: true });
+    mo.observe(document.body, { childList: true, subtree: false });
+    const ro = new ResizeObserver(update);
+    const watch = () => {
+      const f = document.getElementById("nl-badge-frame");
+      if (f) ro.observe(f);
+    };
+    watch();
+    const mo2 = new MutationObserver(watch);
+    mo2.observe(document.body, { childList: true });
     window.addEventListener("resize", update);
     return () => {
       mo.disconnect();
+      mo2.disconnect();
+      ro.disconnect();
       window.removeEventListener("resize", update);
     };
   }, []);
