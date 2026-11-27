@@ -18,7 +18,7 @@
     "form_email": "Resend REST via server actions",
     "gallery_filters": "Beaded / Custom / Nails / Events & Collabs",
     "typeface": "Outfit (single family)",
-    "hosting": "Vercel-ready, not deployed"
+    "hosting": "Netlify: https://butterflies-at-work.netlify.app (team youngstunners88, project 34ee5255-d423-4557-9a76-8f03f8cddf01), NEXT_PUBLIC_NOINDEX=1 preview"
   },
   "verified": {
     "build_lint_tsc": "pass",
@@ -33,8 +33,9 @@
     "Real WhatsApp number + order email in Content & service areas",
     "Resend account: RESEND_API_KEY + FROM_EMAIL on a verified domain",
     "Real photos + prices (docs/04-owner-content-checklist.md)",
-    "Deploy (Vercel) + Keystatic GitHub app: set storage repo owner in keystatic.config.ts",
-    "Owner to confirm gallery filters + nail area wording"
+    "Owner to confirm gallery filters + nail area wording",
+    "Keystatic GitHub mode: push repo to GitHub, create Keystatic GitHub app, set storage.repo.owner + KEYSTATIC_* env on Netlify",
+    "At launch: remove NEXT_PUBLIC_NOINDEX on Netlify, set NEXT_PUBLIC_SITE_URL to the real domain, redeploy"
   ],
   "blocked_on_owner": [
     "WhatsApp number",
@@ -43,5 +44,6 @@
     "product + nail photos",
     "price lists",
     "service-area wording"
-  ]
+  ],
+  "netlify_notes": "Free plan injects a <head> comment (stripped in layout.tsx to avoid React #418) and a 'Powered by Netlify' badge iframe (HostBadgeOffset lifts FAB/sticky CTA). Deploy: netlify deploy --prod --build (retry on EAI_AGAIN / next/font fetch flakes)."
 }
