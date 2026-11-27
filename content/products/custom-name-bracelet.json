@@ -1,0 +1,33 @@
+{
+  "name": "Custom Name Bracelet",
+  "category": "custom",
+  "price": 140,
+  "priceFrom": true,
+  "summary": "Your name, word or date in letter beads, in colours you choose.",
+  "details": "Perfect for bridesmaids, birthdays and matching sets. Bulk orders welcome. Ask us about event pricing.",
+  "images": [
+    {
+      "src": "/images/products/custom-name-bracelet/images/0/src.jpg",
+      "alt": "Placeholder for a custom name bracelet photo"
+    },
+    {
+      "src": "/images/products/custom-name-bracelet/images/1/src.jpg",
+      "alt": "Placeholder for a custom name bracelet detail"
+    }
+  ],
+  "options": [
+    {
+      "name": "Size",
+      "values": [
+        "Child",
+        "Small",
+        "Medium",
+        "Large"
+      ]
+    }
+  ],
+  "leadTime": "4 to 7 days",
+  "available": true,
+  "featured": false,
+  "sort": 20
+}

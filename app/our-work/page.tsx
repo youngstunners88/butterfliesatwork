@@ -1,0 +1,67 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { GalleryGrid } from "@/components/gallery/GalleryGrid";
+import { Container, PageIntro } from "@/components/ui";
+import { getGallery, getSettings } from "@/lib/content";
+import { galleryCategories, galleryLabels, type GalleryCategory } from "@/lib/content/schema";
+import { cn, whatsappLink } from "@/lib/utils";
+
+export const metadata: Metadata = {
+  title: "Our Work",
+  description: "A gallery of handmade beadwork, custom bedazzled pieces, nail sets and studio events.",
+};
+
+type Props = { searchParams: Promise<{ filter?: string }> };
+
+export default async function OurWorkPage({ searchParams }: Props) {
+  const { filter } = await searchParams;
+  const active = galleryCategories.includes(filter as GalleryCategory) ? (filter as GalleryCategory) : null;
+  const all = getGallery();
+  const items = all.filter((g) => !active || g.category === active);
+  const settings = getSettings();
+  const chips: { key: GalleryCategory | null; label: string }[] = [{ key: null, label: "All" }, ...galleryCategories.map((c) => ({ key: c, label: galleryLabels[c] }))];
+
+  return (
+    <>
+      <PageIntro eyebrow="Gallery" title="Our work">
+        <p>The pieces, the sets and the moments. Tap any photo to see it larger.</p>
+      </PageIntro>
+      <Container>
+        {/* Filter = shareable URL (?filter=nails), works without JS */}
+        <nav aria-label="Filter gallery" className="-mx-5 overflow-x-auto px-5 pb-2">
+          <ul className="flex gap-2">
+            {chips.map((c) => {
+              const isOn = c.key === active;
+              const count = c.key ? all.filter((g) => g.category === c.key).length : all.length;
+              return (
+                <li key={c.label}>
+                  <Link
+                    href={c.key ? `/our-work?filter=${c.key}` : "/our-work"}
+                    scroll={false}
+                    aria-current={isOn ? "page" : undefined}
+                    className={cn(
+                      "inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-[15px] font-medium transition-colors",
+                      isOn ? "border-rose bg-rose text-white" : "border-line bg-white text-ink hover:border-rose",
+                    )}
+                  >
+                    {c.label} <span className={isOn ? "text-white" : "text-muted"}>{count}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        <div className="mt-8">
+          <GalleryGrid key={active ?? "all"} items={items.map((g) => ({ id: g.id, image: g.image, alt: g.alt, caption: g.caption, categoryLabel: galleryLabels[g.category] }))} />
+        </div>
+        <div className="mt-16 rounded-[2rem] bg-surface p-8 text-center">
+          <h2 className="text-2xl font-semibold">Seen something you love?</h2>
+          <p className="mt-2 text-muted">Send us a message and we&apos;ll make one for you.</p>
+          <a href={whatsappLink(settings.whatsapp, "Hi! I saw something in your gallery I'd love to order.")} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex min-h-12 items-center rounded-full bg-rose px-6 font-semibold text-white hover:bg-rose-dark">
+            Enquire on WhatsApp
+          </a>
+        </div>
+      </Container>
+    </>
+  );
+}

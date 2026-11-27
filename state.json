@@ -1,0 +1,47 @@
+{
+  "project": "butterflies-at-work (Creative Studio only)",
+  "updated": "2026-11-27",
+  "phase": 7,
+  "phases": {
+    "0_scaffold": "done",
+    "1_plan_design_system": "done (plan approval skipped: user said execute fully)",
+    "2_content_shell": "done",
+    "3_pages": "done",
+    "4_signature_motion": "done",
+    "5_forms_gallery": "done",
+    "6_owner_editing_qa": "done",
+    "7_handover": "done",
+    "8_optional": "todo"
+  },
+  "decisions": {
+    "owner_cms": "Keystatic (local now; GitHub mode for production)",
+    "form_email": "Resend REST via server actions",
+    "gallery_filters": "Beaded / Custom / Nails / Events & Collabs",
+    "typeface": "Outfit (single family)",
+    "hosting": "Vercel-ready, not deployed"
+  },
+  "verified": {
+    "build_lint_tsc": "pass",
+    "lighthouse_mobile": "perf 97-99, LCP 1.7-2.5s, CLS 0, a11y 100",
+    "axe": "0 violations on 11 routes",
+    "forms_e2e": "booking/order/custom(no-JS)/contact/honeypot pass in dev (emails logged)",
+    "keystatic_roundtrip": "product price + nail price + gallery save verified",
+    "consent_filter": "consentOnFile:false excluded from HTML",
+    "gps_strip": "scripts/optimise-images.sh verified"
+  },
+  "launch_blockers": [
+    "Real WhatsApp number + order email in Content & service areas",
+    "Resend account: RESEND_API_KEY + FROM_EMAIL on a verified domain",
+    "Real photos + prices (docs/04-owner-content-checklist.md)",
+    "Deploy (Vercel) + Keystatic GitHub app: set storage repo owner in keystatic.config.ts",
+    "Owner to confirm gallery filters + nail area wording"
+  ],
+  "blocked_on_owner": [
+    "WhatsApp number",
+    "order email",
+    "logo",
+    "product + nail photos",
+    "price lists",
+    "service-area wording"
+  ]
+}

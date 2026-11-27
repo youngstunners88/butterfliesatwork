@@ -1,0 +1,88 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ChevronLeft, Clock } from "lucide-react";
+import { Price, ProductCard, ServiceAreaBadge, StickyCta } from "@/components/commerce";
+import { ButtonLink, Container, Eyebrow } from "@/components/ui";
+import { getProduct, getProducts, getSettings } from "@/lib/content";
+import { siteUrl, whatsappLink } from "@/lib/utils";
+
+type Props = { params: Promise<{ slug: string }> };
+
+export function generateStaticParams() {
+  return getProducts("beaded").map((p) => ({ slug: p.slug }));
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const p = getProduct((await params).slug);
+  if (!p) return {};
+  return { title: p.name, description: p.summary, openGraph: { images: [{ url: p.images[0].src, alt: p.images[0].alt }] } };
+}
+
+export default async function ProductPage({ params }: Props) {
+  const product = getProduct((await params).slug);
+  if (!product || product.category !== "beaded") notFound();
+  const settings = getSettings();
+  const others = getProducts("beaded").filter((p) => p.slug !== product.slug).slice(0, 3);
+  const orderHref = `/order?item=${product.slug}`;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    description: product.summary,
+    image: product.images.map((i) => `${siteUrl}${i.src}`),
+    offers: { "@type": "Offer", priceCurrency: "ZAR", price: product.price, availability: product.available ? "https://schema.org/InStock" : "https://schema.org/OutOfStock", areaServed: "ZA" },
+  };
+
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <Container className="pt-6">
+        <Link href="/beaded-crafts" className="inline-flex items-center gap-1 rounded-lg py-2 text-muted hover:text-rose">
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" /> All beaded crafts
+        </Link>
+      </Container>
+      <Container className="grid gap-10 pt-4 lg:grid-cols-2 lg:gap-16">
+        <div className="grid gap-4">
+          {product.images.map((img, i) => (
+            <div key={img.src} className="relative aspect-[4/5] overflow-hidden rounded-[var(--radius-card)] bg-surface">
+              <Image src={img.src} alt={img.alt} fill priority={i === 0} sizes="(min-width: 1024px) 45vw, 92vw" className="object-cover" />
+            </div>
+          ))}
+        </div>
+        <div className="lg:sticky lg:top-24 lg:self-start">
+          <Eyebrow>Beaded Crafts</Eyebrow>
+          <h1 className="mt-2 text-4xl font-semibold tracking-tight text-balance">{product.name}</h1>
+          <Price amount={product.price} from={product.priceFrom} className="mt-3 block text-2xl" />
+          <p className="mt-1 text-sm text-muted">Excludes courier. Quoted separately, paid by you.</p>
+          <p className="mt-6 text-lg">{product.summary}</p>
+          {product.details && <p className="mt-3 text-muted">{product.details}</p>}
+          {product.options.map((o) => (
+            <p key={o.name} className="mt-4 text-[15px]"><span className="font-semibold">{o.name}:</span> <span className="text-muted">{o.values.join(" · ")}</span></p>
+          ))}
+          {product.leadTime && (
+            <p className="mt-4 inline-flex items-center gap-2 text-[15px] text-muted"><Clock className="h-4 w-4" aria-hidden="true" /> {product.leadTime}</p>
+          )}
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            {product.available ? <ButtonLink href={orderHref}>Order this</ButtonLink> : <span className="inline-flex min-h-12 items-center rounded-full bg-surface px-6 font-semibold text-muted">Sold out for now</span>}
+            <ButtonLink href={whatsappLink(settings.whatsapp, `Hi! I have a question about the ${product.name}.`)} variant="secondary" target="_blank" rel="noopener noreferrer">
+              Ask on WhatsApp
+            </ButtonLink>
+          </div>
+          <ServiceAreaBadge kind="courier" text={settings.courierDetail} className="mt-8" />
+        </div>
+      </Container>
+
+      {others.length > 0 && (
+        <Container className="mt-24">
+          <h2 className="text-2xl font-semibold">You might also love</h2>
+          <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            {others.map((p, i) => <ProductCard key={p.slug} product={p} index={i} />)}
+          </div>
+        </Container>
+      )}
+      {product.available && <StickyCta href={orderHref} label={`Order this · R${product.price}${product.priceFrom ? "+" : ""}`} />}
+    </>
+  );
+}

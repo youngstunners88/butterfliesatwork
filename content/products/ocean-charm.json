@@ -1,0 +1,32 @@
+{
+  "name": "Ocean Charm Bracelet",
+  "category": "beaded",
+  "price": 150,
+  "priceFrom": false,
+  "summary": "Cool blues with a tiny gold-tone butterfly charm.",
+  "details": "Hand-strung glass beads with a gold-tone butterfly charm. A lovely gift.",
+  "images": [
+    {
+      "src": "/images/products/ocean-charm/images/0/src.jpg",
+      "alt": "Placeholder for the Ocean Charm bracelet photo"
+    },
+    {
+      "src": "/images/products/ocean-charm/images/1/src.jpg",
+      "alt": "Placeholder for the Ocean Charm bracelet detail"
+    }
+  ],
+  "options": [
+    {
+      "name": "Size",
+      "values": [
+        "Small",
+        "Medium",
+        "Large"
+      ]
+    }
+  ],
+  "leadTime": "Made to order in 3 to 5 days",
+  "available": true,
+  "featured": true,
+  "sort": 20
+}

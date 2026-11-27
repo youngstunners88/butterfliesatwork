@@ -1,0 +1,32 @@
+{
+  "name": "Sunset Stack Bracelets",
+  "category": "beaded",
+  "price": 180,
+  "priceFrom": false,
+  "summary": "Three hand-strung bracelets in warm sunset tones.",
+  "details": "Glass seed beads on durable stretch cord, made to wear together or apart. Gentle on the wrist and easy to stack.",
+  "images": [
+    {
+      "src": "/images/products/sunset-stack/images/0/src.jpg",
+      "alt": "Placeholder for the Sunset Stack bracelets photo"
+    },
+    {
+      "src": "/images/products/sunset-stack/images/1/src.jpg",
+      "alt": "Placeholder for a second Sunset Stack angle"
+    }
+  ],
+  "options": [
+    {
+      "name": "Size",
+      "values": [
+        "Small (16cm)",
+        "Medium (17.5cm)",
+        "Large (19cm)"
+      ]
+    }
+  ],
+  "leadTime": "Made to order in 3 to 5 days",
+  "available": true,
+  "featured": true,
+  "sort": 10
+}

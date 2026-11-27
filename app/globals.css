@@ -1,0 +1,189 @@
+@import "tailwindcss";
+
+/* Design tokens: the ONLY place colours/type/radius live.
+   Contrast (WCAG AA, checked 2026-11-27): ink/bg 14.9, muted/bg 6.1, white/rose 5.9,
+   rose/bg 5.8, gold-text/bg 5.2, white/sage 5.0+, ink/gold 6.9 */
+@theme {
+  --color-bg: #fffbf7;
+  --color-surface: #f6ede6;
+  --color-line: #eadcd2;
+  --color-ink: #2b2320;
+  --color-muted: #6b5d57;
+  --color-rose: #a3445c;
+  --color-rose-dark: #8a3549;
+  --color-rose-soft: #f3dfe3;
+  --color-gold: #d9a441;
+  --color-gold-text: #8a6418;
+  --color-sage: #52705f;
+  --color-sage-soft: #e3ebe5;
+  --color-sage-ink: #3b5546; /* text on sage-soft (AA) */
+
+  --font-sans: var(--font-brand), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 1.25rem;
+  --shadow-soft: 0 1px 2px rgb(43 35 32 / 0.04), 0 8px 24px -12px rgb(43 35 32 / 0.18);
+  --shadow-lift: 0 2px 4px rgb(43 35 32 / 0.05), 0 18px 40px -16px rgb(43 35 32 / 0.28);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible {
+  outline: 3px solid var(--color-rose);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+::selection {
+  background: var(--color-rose-soft);
+}
+
+/* ---------- Reveal (IntersectionObserver adds .is-in) ---------- */
+.js .reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: calc(var(--i, 0) * 60ms);
+}
+.js .reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- Bead divider: beads thread in ---------- */
+.js .bead-divider circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0);
+  transition: transform 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+  transition-delay: calc(var(--b, 0) * 35ms);
+}
+.js .bead-divider.is-in circle {
+  transform: scale(1);
+}
+.js .bead-divider path {
+  stroke-dasharray: 1200;
+  stroke-dashoffset: 1200;
+  transition: stroke-dashoffset 1.2s ease;
+}
+.js .bead-divider.is-in path {
+  stroke-dashoffset: 0;
+}
+
+/* ---------- Hero butterfly: papercraft hinge unfold ---------- */
+.fold-stage {
+  perspective: 900px;
+}
+.wing {
+  transform-style: preserve-3d;
+  animation: unfold 1.6s cubic-bezier(0.25, 0.9, 0.3, 1) 0.25s both, breathe 6s ease-in-out 2.2s infinite;
+}
+.wing-left {
+  transform-origin: 100% 50%;
+  --dir: 1;
+}
+.wing-right {
+  transform-origin: 0% 50%;
+  --dir: -1;
+}
+@keyframes unfold {
+  from {
+    transform: rotateY(calc(var(--dir) * 88deg));
+  }
+  to {
+    transform: rotateY(calc(var(--dir) * 12deg));
+  }
+}
+@keyframes breathe {
+  0%,
+  100% {
+    transform: rotateY(calc(var(--dir) * 12deg));
+  }
+  50% {
+    transform: rotateY(calc(var(--dir) * 26deg));
+  }
+}
+.wing-shadow {
+  animation: shadow-in 1.6s ease 0.25s both;
+}
+@keyframes shadow-in {
+  from {
+    opacity: 0;
+    transform: scaleX(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Sparkle sweep on hover (pointer devices only) ---------- */
+@media (hover: hover) {
+  .sparkle {
+    position: relative;
+    overflow: hidden;
+  }
+  .sparkle::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.45) 50%, transparent 65%);
+    transform: translateX(-120%);
+    transition: transform 0.9s ease;
+    pointer-events: none;
+  }
+  .sparkle:hover::after {
+    transform: translateX(120%);
+  }
+}
+
+/* ---------- Polish swipe (nail images) ---------- */
+.js .polish {
+  clip-path: inset(0 100% 0 0 round 1.25rem);
+  transition: clip-path 0.9s cubic-bezier(0.6, 0, 0.2, 1);
+}
+.js .polish.is-in {
+  clip-path: inset(0 0 0 0 round 1.25rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .js .reveal,
+  .js .reveal.is-in {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .js .bead-divider circle {
+    transform: scale(1);
+    transition: none;
+  }
+  .js .bead-divider path {
+    stroke-dashoffset: 0;
+    transition: none;
+  }
+  .wing,
+  .wing-shadow {
+    animation: none;
+  }
+  .wing-left {
+    transform: rotateY(12deg);
+  }
+  .wing-right {
+    transform: rotateY(-12deg);
+  }
+  .js .polish {
+    clip-path: none;
+    transition: none;
+  }
+  .sparkle::after {
+    display: none;
+  }
+}

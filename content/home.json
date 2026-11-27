@@ -1,0 +1,16 @@
+{
+  "heroHeadline": "Little details, made to take flight.",
+  "heroSub": "Handmade beadwork, personalised pieces and beautiful nails, made with care in Johannesburg.",
+  "heroImage": "/images/brand/heroImage.jpg",
+  "heroImageAlt": "Placeholder for the studio hero photo of beadwork and finished nails",
+  "featuredProducts": [
+    "sunset-stack",
+    "ocean-charm",
+    "bedazzled-tumbler"
+  ],
+  "featuredServices": [
+    "gel-overlay",
+    "acrylic-full-set",
+    "nail-art-add-on"
+  ]
+}

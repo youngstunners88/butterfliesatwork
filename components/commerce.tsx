@@ -1,0 +1,75 @@
+import Image from "next/image";
+import Link from "next/link";
+import { MapPin, Truck } from "lucide-react";
+import type { NailService, Product } from "@/lib/content/schema";
+import { cn, formatPrice } from "@/lib/utils";
+
+export function Price({ amount, from, className }: { amount: number; from?: boolean; className?: string }) {
+  return <span className={cn("font-semibold text-ink tabular-nums", className)}>{formatPrice(amount, from)}</span>;
+}
+
+/** Service-area rule chip. `jhb` = nails, `courier` = physical products. */
+export function ServiceAreaBadge({ kind, text, className }: { kind: "jhb" | "courier"; text: string; className?: string }) {
+  const Icon = kind === "jhb" ? MapPin : Truck;
+  return (
+    <p className={cn("inline-flex items-start gap-2 rounded-2xl bg-sage-soft px-4 py-2.5 text-sm font-medium text-sage-ink", className)}>
+      <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+      <span>{text}</span>
+    </p>
+  );
+}
+
+export function ProductCard({ product, index = 0 }: { product: Product; index?: number }) {
+  const img = product.images[0];
+  const href = product.category === "beaded" ? `/beaded-crafts/${product.slug}` : `/custom-orders#${product.slug}`;
+  return (
+    <article className="reveal group" style={{ ["--i" as string]: index }} id={product.category === "custom" ? product.slug : undefined}>
+      <Link href={href} className="block rounded-[var(--radius-card)]">
+        <div className="sparkle relative aspect-[4/5] overflow-hidden rounded-[var(--radius-card)] bg-surface shadow-[var(--shadow-soft)] transition-shadow group-hover:shadow-[var(--shadow-lift)]">
+          <Image src={img.src} alt={img.alt} fill sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw" className="object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
+          {!product.available && <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold">Sold out</span>}
+        </div>
+        <div className="mt-4 flex items-baseline justify-between gap-4">
+          <h3 className="text-lg font-semibold group-hover:text-rose">{product.name}</h3>
+          <Price amount={product.price} from={product.priceFrom} />
+        </div>
+        <p className="mt-1 text-muted">{product.summary}</p>
+      </Link>
+    </article>
+  );
+}
+
+export function ServiceCard({ service, index = 0 }: { service: NailService; index?: number }) {
+  return (
+    <article className="reveal flex flex-col overflow-hidden rounded-[var(--radius-card)] bg-white shadow-[var(--shadow-soft)]" style={{ ["--i" as string]: index }}>
+      <div className="relative aspect-square">
+        <Image src={service.image} alt={service.imageAlt} fill sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw" className="polish object-cover" />
+      </div>
+      <div className="flex flex-1 flex-col p-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="text-lg font-semibold">{service.name}</h3>
+          <Price amount={service.price} from={service.priceFrom} />
+        </div>
+        <p className="mt-1 text-sm text-muted">About {service.durationMins} min</p>
+        <p className="mt-3 flex-1 text-muted">{service.summary}</p>
+        <Link
+          href={`/nails/book?service=${service.slug}`}
+          className="mt-5 inline-flex min-h-11 items-center justify-center rounded-full bg-rose px-5 font-semibold text-white hover:bg-rose-dark"
+        >
+          Book {service.name}
+        </Link>
+      </div>
+    </article>
+  );
+}
+
+/** Mobile-only sticky action bar (sits left of the WhatsApp button). */
+export function StickyCta({ href, label }: { href: string; label: string }) {
+  return (
+    <aside aria-label="Quick action" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+      <Link href={href} className="mr-16 flex min-h-12 items-center justify-center rounded-full bg-rose font-semibold text-white">
+        {label}
+      </Link>
+    </aside>
+  );
+}

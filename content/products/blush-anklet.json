@@ -1,0 +1,23 @@
+{
+  "name": "Blush Beaded Anklet",
+  "category": "beaded",
+  "price": 120,
+  "priceFrom": false,
+  "summary": "A soft blush anklet for sandals and summer.",
+  "details": "Adjustable clasp with an extension chain, made with fine glass beads.",
+  "images": [
+    {
+      "src": "/images/products/blush-anklet/images/0/src.jpg",
+      "alt": "Placeholder for the Blush anklet photo"
+    },
+    {
+      "src": "/images/products/blush-anklet/images/1/src.jpg",
+      "alt": "Placeholder for the Blush anklet detail"
+    }
+  ],
+  "options": [],
+  "leadTime": "Ready in 2 to 4 days",
+  "available": true,
+  "featured": false,
+  "sort": 30
+}
