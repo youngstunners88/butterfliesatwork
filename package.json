@@ -11,6 +11,7 @@
     "ingest-images": "node scripts/ingest-flow-images.mjs"
   },
   "dependencies": {
+    "@ai-sdk/openai-compatible": "^3.0.96",
     "@keystatic/core": "^0.6.10",
     "@keystatic/next": "^5.0.5",
     "@netlify/blobs": "^11.1.12",
