@@ -1,15 +1,30 @@
 import type { Metadata, Viewport } from "next";
-import { Outfit, Playfair_Display } from "next/font/google";
+import localFont from "next/font/local";
 import { CartProvider } from "@/components/shop/CartProvider";
 import { getHome, getProducts, getSettings } from "@/lib/content";
 import { openingHoursSpec } from "@/lib/hours";
 import { noIndex, siteUrl } from "@/lib/utils";
 import "./globals.css";
 
+// Self-hosted, so a Google Fonts outage can never fail our build or slow a first paint.
 // One typeface across the whole site (brief §7). Hierarchy comes from weight + size.
-const brand = Outfit({ subsets: ["latin"], variable: "--font-brand", display: "swap" });
+const brand = localFont({
+  src: [
+    { path: "./fonts/outfit-latin.woff2", weight: "100 900", style: "normal" },
+    { path: "./fonts/outfit-latin-ext.woff2", weight: "100 900", style: "normal" },
+  ],
+  variable: "--font-brand",
+  display: "swap",
+});
 /** Display serif for h1/h2 only: echoes the high-contrast serif of the owner's wordmark. Body stays Outfit. */
-const display = Playfair_Display({ subsets: ["latin"], variable: "--font-display-brand", display: "swap" });
+const display = localFont({
+  src: [
+    { path: "./fonts/playfair-latin.woff2", weight: "400 900", style: "normal" },
+    { path: "./fonts/playfair-latin-ext.woff2", weight: "400 900", style: "normal" },
+  ],
+  variable: "--font-display-brand",
+  display: "swap",
+});
 
 export async function generateMetadata(): Promise<Metadata> {
   const s = (await getSettings());

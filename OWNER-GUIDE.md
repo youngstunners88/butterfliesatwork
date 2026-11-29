@@ -118,3 +118,52 @@ Click any order to see:
   money in your normal bank account, and you confirm it yourself.
 - If you later open a SnapScan / Yoco / PayFast account, tell your developer: the pay page is
   built to swap over without changing anything else.
+
+---
+
+# The rest of your dashboard
+
+## Visitors (`/admin/analytics`)
+
+How many people came, what they looked at, where they came from (Instagram, WhatsApp, straight to the site) and
+whether they were on a phone. The bottom row shows where people drop off: if a lot reach the basket but not
+checkout, check your courier wording.
+
+It is counted on your own server. **No cookies**, no Google Analytics, no third-party script — so it needs no
+consent banner, and it can't follow anyone around the internet. A visitor is a salted one-way hash of IP +
+browser + the day, deleted at the end of that day. Do Not Track is honoured.
+
+Numbers start from the day this was switched on. Nothing before that exists, and we don't invent it.
+
+## Customers (`/admin/crm`)
+
+Everyone who has actually ordered, grouped by email. You get lifetime value, how many times they came back,
+their last order and whether they agreed to marketing. Open a customer to see their whole order history, add
+notes ("prefers pink", "allergic to cheap hooks") and tags ("vip", "gift", "church") so you can find them later.
+
+Nobody appears here who hasn't bought — it's built from real orders, not a mailing list you have to maintain.
+
+## Pricing tools (`/admin/tools`)
+
+- **What should I charge?** Beads + packaging + your hours at your own rate, plus overhead and the profit you
+  want. It tells you the lowest honest price and what you actually keep.
+- **Bulk & gifting quote** — per piece, quantity, discount, courier, deposit. Good for bridesmaids and church groups.
+- **Break-even** — how many pieces cover your fixed costs this month.
+
+Nothing is saved; it just does the sums.
+
+## Connectors (`/admin/connectors`)
+
+Every outside service in one place, each with a **Send a test** button so you find out here — not when a customer
+is waiting.
+
+- **Order emails** (Resend) — receipts to customers, alerts to you.
+- **EFT payments** — shows which bank account is connected (masked) and whether it's set.
+- **WhatsApp** — the link every button uses.
+- **Accounting** — two CSVs: everything, or a bank-statement shape for your bookkeeper.
+- **Google Sheets** — mirror every new order into a spreadsheet you own. Two-minute setup, instructions on the page.
+
+## A note on editing
+
+`/admin/content` is the real editor: prices, photos, wording, hours. Changes are live the moment you save, and
+"Reset this piece to the last published version" puts it back.
