@@ -66,11 +66,16 @@ export function ButterflyAssistant({ contact }: { contact: Contact }) {
   const ask = (text: string) => {
     const q = text.trim();
     if (!q) return;
+    // give the model the last few turns so follow-ups ("and in white?") make sense
+    const history = messages.slice(-6).map((m) => ({
+      role: (m.from === "you" ? "user" : "assistant") as "user" | "assistant",
+      content: m.text.join(" "),
+    }));
     push("you", [q]);
     setInput("");
     start(async () => {
       try {
-        const reply = await askFlutter(q);
+        const reply = await askFlutter(q, history);
         push("bot", reply.text, reply.products, reply.chips);
         if (reply.askFor === "order") setMode("lookup");
       } catch {

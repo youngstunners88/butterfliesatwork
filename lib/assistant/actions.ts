@@ -1,6 +1,7 @@
 "use server";
 
 import { research } from "./research";
+import { askWithModel, type Turn } from "./model";
 import { GREETING } from "./kb";
 import { lookupOrder } from "@/lib/orders/actions";
 
@@ -30,7 +31,7 @@ const money = (n: number) => `R${n}`;
  * If it doesn't know, it says so and offers a human — it never invents a delivery date,
  * a price, or a promise the owner hasn't made.
  */
-export async function askFlutter(message: string): Promise<Reply> {
+export async function askFlutter(message: string, history: Turn[] = []): Promise<Reply> {
   const q = message.trim();
   if (!q) return { text: [GREETING], chips: ["How do I pay?", "Delivery & courier", "Where's my order?"] };
 
@@ -47,6 +48,10 @@ export async function askFlutter(message: string): Promise<Reply> {
       };
     }
   }
+
+  // 1b. the real brain, grounded in the shop. Falls back if the gateway is unavailable.
+  const modelled = await askWithModel(q, history);
+  if (modelled) return modelled;
 
   // 2. retrieve against the actual catalogue
   const { topic, hits, budget } = await research(q);
@@ -86,6 +91,19 @@ export async function askFlutter(message: string): Promise<Reply> {
   // 3. known topic
   if (topic) {
     return { text: topic.answer, chips: ["Where's my order?", "How do I pay?", "Delivery & courier"] };
+  }
+
+  // 3b. "something for a guy", "a gift for my sister" — no exact match, but obviously shopping.
+  const shoppingIntent = /\b(gift|present|him|her|guy|man|boy|girl|woman|sister|brother|friend|mom|dad|mum|mother|father|birthday|christmas|anniversary|wedding|bridesmaid)\b/i.test(q);
+  if (shoppingIntent) {
+    const all = await research("");
+    return {
+      text: [
+        "I haven't got an exact match for that, but here's what people usually pick — tell me a little more and I'll narrow it down (budget, colour, or who it's for).",
+      ],
+      products: all.hits.slice(0, 3),
+      chips: ["Gift under R20", "Personalised", "Bulk & gifting", "Talk to a person"],
+    };
   }
 
   // 4. honest unknown
