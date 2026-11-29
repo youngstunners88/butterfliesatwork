@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSession, destroySession, isSignedIn, verifyPassword } from "@/lib/auth";
-import { advanceOrder, getOrder, updateOrder } from "@/lib/orders";
+import { advanceOrder, deleteOrder, getOrder, updateOrder } from "@/lib/orders";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/orders/types";
 
 export type LoginState = { ok: false; message?: string } | null;
@@ -65,4 +65,14 @@ export async function saveNote(fd: FormData) {
   if (!order) return;
   await updateOrder(id, { customer: { ...order.customer, notes: note } });
   revalidatePath(`/admin/orders/${id}`);
+}
+
+/** For spam and test orders. Requires the confirm field so a stray click can't wipe a real order. */
+export async function removeOrder(fd: FormData) {
+  await requireAdmin();
+  if (String(fd.get("confirm") ?? "") !== "delete") return;
+  const id = String(fd.get("id") ?? "");
+  await deleteOrder(id);
+  revalidatePath("/admin");
+  redirect("/admin");
 }

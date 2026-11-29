@@ -107,7 +107,18 @@ export async function placeOrder(_prev: CheckoutState, fd: FormData): Promise<Ch
 
   const s = getSettings();
   const subtotal = items.reduce((n, i) => n + i.price * i.quantity, 0);
-  const order = await createOrder({ items, customer: parsed.data, subtotal });
+
+  let order;
+  try {
+    order = await createOrder({ items, customer: parsed.data, subtotal });
+  } catch (e) {
+    console.error("[orders] could not save the order", e);
+    return {
+      ok: false,
+      message: `We couldn't save your order just now. Please try again, or send it to us on WhatsApp and we'll take it down by hand.`,
+      values,
+    };
+  }
 
   // 3. tell the owner and the customer. Never block the order on email.
   await sendEmail({

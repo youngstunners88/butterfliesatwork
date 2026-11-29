@@ -6,7 +6,7 @@ import { Container } from "@/components/ui";
 import { isSignedIn } from "@/lib/auth";
 import { getOrder } from "@/lib/orders";
 import { ORDER_STATUSES, orderTotal, statusLabel, statusTone } from "@/lib/orders/types";
-import { changeStatus, quoteCourier, saveNote } from "@/lib/admin/actions";
+import { changeStatus, quoteCourier, removeOrder, saveNote } from "@/lib/admin/actions";
 import { cn, formatPrice, whatsappLink } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Order", robots: { index: false, follow: false } };
@@ -209,6 +209,24 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
                 />
                 <button className="mt-2 inline-flex min-h-10 items-center rounded-full border border-line px-4 text-sm font-semibold hover:border-rose hover:text-rose">
                   Save note
+                </button>
+              </form>
+            </section>
+
+            <section className="rounded-[var(--radius-card)] border border-rose/20 p-5">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-rose-dark">Delete this order</h2>
+              <p className="mt-1 text-xs text-muted">
+                For spam and test orders only. The customer’s page stops working and this cannot be undone.
+              </p>
+              <form action={removeOrder} className="mt-3 flex flex-wrap items-center gap-2">
+                <input type="hidden" name="id" value={order.id} />
+                <input type="hidden" name="confirm" value="delete" />
+                <label className="flex items-center gap-2 text-xs">
+                  <input type="checkbox" required className="h-4 w-4 accent-[var(--color-rose)]" />
+                  I’m sure
+                </label>
+                <button className="inline-flex min-h-9 items-center rounded-full border border-rose px-4 text-xs font-semibold text-rose hover:bg-rose hover:text-white">
+                  Delete order
                 </button>
               </form>
             </section>

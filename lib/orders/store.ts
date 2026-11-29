@@ -25,8 +25,21 @@ export type StoreDriver = {
 const STORE_NAME = "baw-orders";
 const DATA_DIR = path.join(process.cwd(), ".data");
 
-/** Netlify sets NETLIFY=true inside its runtime. Anything else uses the filesystem. */
-export const onNetlify = process.env.NETLIFY === "true" || !!process.env.NETLIFY_BLOBS_SITE_ID;
+/**
+ * Are we inside a Netlify function?
+ *
+ * `NETLIFY=true` is NOT reliably set for functions, so we also look for the Blobs context and
+ * the Lambda markers Netlify's runtime sets. Getting this wrong is expensive: the filesystem
+ * driver writes to a read-only layer in a function, which turns every checkout into a 500.
+ */
+export const onNetlify = Boolean(
+  process.env.NETLIFY_BLOBS_CONTEXT ||
+    process.env.NETLIFY_BLOBS_SITE_ID ||
+    process.env.SITE_ID ||
+    process.env.NETLIFY === "true" ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME ||
+    process.env.LAMBDA_TASK_ROOT,
+);
 
 /* ------------------------------------------------------------------ blobs */
 

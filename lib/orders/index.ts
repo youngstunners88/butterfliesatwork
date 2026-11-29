@@ -74,6 +74,16 @@ export async function updateOrder(id: string, patch: Partial<Pick<Order, "courie
   return saveOrder(next);
 }
 
+/** Removes the order record. Used for spam and test orders; there is no undo. */
+export async function deleteOrder(id: string): Promise<boolean> {
+  const order = await getOrder(id);
+  if (!order) return false;
+  const s = await store();
+  if (order.payment.proof) await s.del(order.payment.proof.storedKey);
+  await s.del(keyFor(order.id));
+  return true;
+}
+
 export async function attachProof(
   id: string,
   file: { filename: string; contentType: string; bytes: Uint8Array },
