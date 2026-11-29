@@ -179,3 +179,32 @@ public layout is what makes that possible; do not remove it or edits will go sta
 - Uploaded photos go to blob storage and are served from `/api/media/...`; the `imagePath`
   schema accepts both that and `/images/...`.
 - To wipe every owner edit at once: `netlify` → Blobs → delete `content/overrides.json`.
+
+---
+
+## 9. Hosting on Vercel (current)
+
+The site is deployed on **Vercel** at <https://butterfliesatwork.vercel.app> (noindex until you add a domain).
+
+| Piece | Where it lives |
+|---|---|
+| Orders, owner edits, analytics, reviews | **Vercel Blob**, private store `baw-store`. Auto-injected as `BLOB_READ_WRITE_TOKEN` |
+| Secrets (bank details, admin hash, session secret) | Vercel project environment variables |
+| Images | `public/` for shipped photos, Blob for anything uploaded in `/admin` |
+
+`lib/orders/store.ts` picks the driver at runtime: Vercel Blob when `BLOB_READ_WRITE_TOKEN` exists,
+Netlify Blobs on the old host, plain files under `.data/` locally. Nothing else in the app cares.
+
+```bash
+pnpm secrets --push     # detects Vercel from .vercel/ and writes the env vars
+npx vercel@latest deploy --prod
+```
+
+Vercel applies new environment values on the next deploy, so always deploy after pushing secrets.
+
+**Node version** is pinned to 22.x in both `package.json` (`engines`) and the project settings;
+the project originally defaulted to 26.x, which Next 15 does not support.
+
+**Framework preset must be `nextjs`.** It was empty when the project was created, which made every
+route 404 even though the build succeeded. If that ever happens again:
+`vercel api /v9/projects/butterfliesatwork -X PATCH -f framework=nextjs`.

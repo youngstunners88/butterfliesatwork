@@ -295,7 +295,16 @@ async function main() {
   console.log(C.green(`\n  ✓ Saved to ${path.relative(ROOT, ENV_FILE)} (permissions 600, gitignored)`));
 
   if (PUSH) {
-    console.log(C.bold("\n  Pushing to Netlify (production)\n"));
+    const onVercel = fs.existsSync(path.join(ROOT, ".vercel", "project.json"));
+    const onNetlify = fs.existsSync(path.join(ROOT, ".netlify", "state.json"));
+    const where = onVercel ? "Vercel" : onNetlify ? "Netlify" : null;
+
+    if (!where) {
+      console.log(C.yellow("\n  ! This folder isn't linked to a host. Run 'vercel link' or 'netlify link' first.\n"));
+      return;
+    }
+
+    console.log(C.bold(`\n  Pushing to ${where} (production)\n`));
     const keys = [
       "BAW_BANK_ACCOUNT_NAME",
       "BAW_BANK_NAME",
@@ -315,14 +324,23 @@ async function main() {
       if (!value) continue;
       try {
         // The value goes in on stdin, never on the command line.
-        execFileSync("netlify", ["env:set", key, "--force"], { input: value, stdio: ["pipe", "ignore", "pipe"], encoding: "utf8" });
+        if (onVercel) {
+          execFileSync(
+            "npx",
+            ["--yes", "vercel@latest", "env", "add", key, "--environment", "production", "--environment", "preview", "--force"],
+            { input: value, stdio: ["pipe", "ignore", "pipe"], encoding: "utf8" },
+          );
+        } else {
+          execFileSync("netlify", ["env:set", key, "--force"], { input: value, stdio: ["pipe", "ignore", "pipe"], encoding: "utf8" });
+        }
         console.log(`  ✓ ${key}`);
         pushed++;
       } catch {
-        console.log(C.yellow(`  ! ${key} failed — run 'netlify link' first`));
+        console.log(C.yellow(`  ! ${key} failed — is the project linked?`));
       }
     }
     console.log(C.dim(`\n  ${pushed} value(s) pushed.`));
+    if (onVercel) console.log(C.yellow("  ! Vercel needs one more deploy for new values to apply: npx vercel --prod"));
   }
 
   console.log(C.dim("\n  Next: restart the dev server so it picks the values up, then open /admin.\n"));
