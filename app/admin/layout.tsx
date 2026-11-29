@@ -27,6 +27,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <Link href="/admin/crm" className="rounded-full px-3 py-2 font-medium text-muted hover:bg-surface hover:text-ink">
               Customers
             </Link>
+            <Link href="/admin/testimonials" className="rounded-full px-3 py-2 font-medium text-muted hover:bg-surface hover:text-ink">
+              Reviews
+            </Link>
             <Link href="/admin/content" className="rounded-full px-3 py-2 font-medium text-muted hover:bg-surface hover:text-ink">
               Website
             </Link>

@@ -173,6 +173,18 @@ export default async function PayPage({ params }: { params: Promise<{ ref: strin
               </div>
             </section>
 
+            {order.shipping?.tracking && (
+              <section className="mt-4 rounded-[var(--radius-card)] bg-sage-soft p-5">
+                <h2 className="text-sm font-bold uppercase tracking-wider text-sage-ink">On its way</h2>
+                <p className="mt-1 text-sm text-sage-ink">
+                  {order.shipping.courier || "Courier"} · waybill <span className="font-mono font-semibold">{order.shipping.tracking}</span>
+                </p>
+                <p className="mt-2 text-xs text-sage-ink/80">
+                  Bring this number to the courier’s site if you need to change the delivery address.
+                </p>
+              </section>
+            )}
+
             <section className="mt-4 rounded-[var(--radius-card)] bg-white p-5 ring-1 ring-line">
               <h2 className="text-sm font-bold uppercase tracking-wider text-gold-ink">Progress</h2>
               <ol className="mt-3 space-y-3 text-sm">

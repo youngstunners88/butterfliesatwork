@@ -67,7 +67,7 @@ export async function setStatus(id: string, status: OrderStatus, note = "", by =
   return saveOrder(next);
 }
 
-export async function updateOrder(id: string, patch: Partial<Pick<Order, "courier" | "customer">>): Promise<Order | null> {
+export async function updateOrder(id: string, patch: Partial<Pick<Order, "courier" | "customer" | "shipping">>): Promise<Order | null> {
   const order = await getOrder(id);
   if (!order) return null;
   const next: Order = { ...order, ...patch, updatedAt: new Date().toISOString() };
@@ -135,6 +135,7 @@ export async function createOrder(input: {
     customer: input.customer,
     subtotal: input.subtotal,
     courier: null,
+    shipping: { courier: "", tracking: "", sentAt: null },
     payment: { method: "eft", paidAt: null, confirmedBy: null, proof: null },
     timeline: [{ at: now, status: "new", note: "Order placed" }],
   });

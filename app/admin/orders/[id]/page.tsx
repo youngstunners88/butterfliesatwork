@@ -7,10 +7,17 @@ import { isSignedIn } from "@/lib/auth";
 import { getOrder } from "@/lib/orders";
 import { ORDER_STATUSES, orderTotal, statusLabel, statusTone } from "@/lib/orders/types";
 import { changeStatus, quoteCourier, removeOrder, saveNote } from "@/lib/admin/actions";
+import { saveTracking } from "@/lib/admin/crm-actions";
+import { getProducts } from "@/lib/content";
 import { cn, formatPrice, whatsappLink } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Order", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
+
+async function loadTrackingTemplate() {
+  const { readConnectorSettings } = await import("@/lib/admin/crm-actions");
+  return (await readConnectorSettings()).trackingTemplate;
+}
 
 export default async function AdminOrderPage({ params }: { params: Promise<{ id: string }> }) {
   if (!(await isSignedIn())) redirect("/admin");
@@ -19,6 +26,16 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   if (!order) notFound();
 
   const total = orderTotal(order);
+
+  // Can this go out today? A piece with stock at 0 has to be made first.
+  const products = await getProducts();
+  const stockNotes = order.items.map((i) => {
+    const p = products.find((x) => x.slug === i.slug);
+    return { name: i.name, stock: p?.stock ?? null };
+  });
+  const needsMaking = stockNotes.some((s) => s.stock === 0);
+  const template = await loadTrackingTemplate();
+  const trackingUrl = order.shipping?.tracking && template ? template.replace("{tracking}", encodeURIComponent(order.shipping.tracking)) : "";
 
   return (
     <div className="bg-bg">
@@ -136,6 +153,63 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
                   Update
                 </button>
               </form>
+            </section>
+
+            {/* fulfilment */}
+            <section className="rounded-[var(--radius-card)] bg-white p-5 ring-1 ring-line">
+              <h2 className="text-lg font-semibold">Get it out the door</h2>
+              <p className={cn("mt-2 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold", needsMaking ? "bg-gold-soft text-gold-ink" : "bg-sage-soft text-sage-ink")}>
+                {needsMaking ? "Needs making first" : "Ready to ship"}
+              </p>
+              <ul className="mt-2 text-xs text-muted">
+                {stockNotes.map((s) => (
+                  <li key={s.name}>
+                    {s.name} — {s.stock === null ? "made to order" : s.stock === 0 ? "out of stock" : `${s.stock} in stock`}
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-4 flex flex-wrap gap-2">
+                {[
+                  ["paid", "Payment received", order.status === "paid"],
+                  ["making", "Making", order.status === "making"],
+                  ["shipped", "Handed to courier", order.status === "shipped"],
+                  ["delivered", "Delivered", order.status === "delivered"],
+                ].map(([status, label, on]) => (
+                  <form action={changeStatus} key={status as string}>
+                    <input type="hidden" name="id" value={order.id} />
+                    <input type="hidden" name="status" value={status as string} />
+                    <button
+                      className={cn(
+                        "inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold transition-colors",
+                        on ? "bg-sage text-white" : "border border-line text-muted hover:border-rose hover:text-rose",
+                      )}
+                    >
+                      {on ? "✓ " : ""}
+                      {label as string}
+                    </button>
+                  </form>
+                ))}
+              </div>
+
+              <form action={saveTracking} className="mt-4 grid gap-2 border-t border-line pt-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                <input type="hidden" name="id" value={order.id} />
+                <label className="text-sm">
+                  <span className="text-muted">Courier</span>
+                  <input name="courier" defaultValue={order.shipping?.courier ?? ""} placeholder="The Courier Guy" className="mt-1 block w-full rounded-xl border border-line px-3 py-2 text-sm focus:border-rose focus:outline-none" />
+                </label>
+                <label className="text-sm">
+                  <span className="text-muted">Waybill number</span>
+                  <input name="tracking" defaultValue={order.shipping?.tracking ?? ""} className="mt-1 block w-full rounded-xl border border-line px-3 py-2 text-sm focus:border-rose focus:outline-none" />
+                </label>
+                <button className="inline-flex min-h-10 items-center rounded-full bg-ink px-4 text-sm font-semibold text-white">Save</button>
+              </form>
+
+              {trackingUrl && (
+                <a href={trackingUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex text-sm font-semibold text-rose hover:underline">
+                  Track this parcel ↗
+                </a>
+              )}
             </section>
 
             {/* timeline */}

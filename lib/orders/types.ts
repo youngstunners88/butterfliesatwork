@@ -71,6 +71,14 @@ export const orderSchema = z.object({
   subtotal: z.number().nonnegative(),
   /** null until the owner has quoted it. */
   courier: z.number().nonnegative().nullable().default(null),
+  /** Courier + waybill, filled in when the parcel goes out. */
+  shipping: z
+    .object({
+      courier: z.string().default(""),
+      tracking: z.string().default(""),
+      sentAt: z.string().nullable().default(null),
+    })
+    .default({ courier: "", tracking: "", sentAt: null }),
   payment: z
     .object({
       method: z.enum(["eft", "whatsapp"]),

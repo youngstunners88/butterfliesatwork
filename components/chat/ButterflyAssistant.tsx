@@ -1,13 +1,14 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { MessageCircle, Send, X } from "lucide-react";
-import { findTopic, GREETING, TOPICS } from "@/lib/assistant/kb";
-import { lookupOrder } from "@/lib/orders/actions";
+import { ArrowRight, MessageCircle, Send, X } from "lucide-react";
+import { GREETING } from "@/lib/assistant/kb";
+import { askFlutter, findOrder, type Reply } from "@/lib/assistant/actions";
 import { cn, formatPrice, whatsappHref } from "@/lib/utils";
 
-type Msg = { id: number; from: "bot" | "you"; text: string[] };
+type Msg = { id: number; from: "bot" | "you"; text: string[]; products?: Reply["products"]; chips?: string[] };
 
 type Contact = { whatsapp: string; whatsappLink: string };
 
@@ -21,11 +22,20 @@ const STATUS_TEXT: Record<string, string> = {
   cancelled: "cancelled",
 };
 
+const OPENERS = ["What do you sell?", "Gift under R20", "How do I pay?", "Where's my order?", "Delivery & courier"];
+
 export function ButterflyAssistant({ contact }: { contact: Contact }) {
   const [open, setOpen] = useState(false);
   const [nudge, setNudge] = useState(false);
   const [input, setInput] = useState("");
-  const [messages, setMessages] = useState<Msg[]>([{ id: 0, from: "bot", text: [GREETING] }]);
+  const [messages, setMessages] = useState<Msg[]>([
+    {
+      id: 0,
+      from: "bot",
+      text: [GREETING, "I can search the shop, tell you what's in stock, or find your order."],
+      chips: OPENERS,
+    },
+  ]);
   const [mode, setMode] = useState<"chat" | "lookup">("chat");
   const [ref, setRef] = useState("");
   const [email, setEmail] = useState("");
@@ -33,7 +43,6 @@ export function ButterflyAssistant({ contact }: { contact: Contact }) {
   const scroller = useRef<HTMLDivElement>(null);
   const nextId = useRef(1);
 
-  // One gentle nudge per session, never while the user is mid-task.
   useEffect(() => {
     if (sessionStorage.getItem("baw.nudged")) return;
     const t = window.setTimeout(() => setNudge(true), 9000);
@@ -51,33 +60,29 @@ export function ButterflyAssistant({ contact }: { contact: Contact }) {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
   }, [messages, pending, mode]);
 
-  const push = (from: Msg["from"], text: string[]) =>
-    setMessages((m) => [...m, { id: nextId.current++, from, text }]);
+  const push = (from: Msg["from"], text: string[], products?: Reply["products"], chips?: string[]) =>
+    setMessages((m) => [...m, { id: nextId.current++, from, text, products, chips }]);
 
   const ask = (text: string) => {
     const q = text.trim();
     if (!q) return;
     push("you", [q]);
     setInput("");
-    const topic = findTopic(q);
-    if (topic?.id === "order-status") {
-      setMode("lookup");
-      return;
-    }
-    if (topic) {
-      push("bot", topic.answer);
-      return;
-    }
-    push("bot", [
-      "I'm not sure about that one — and I'd rather not guess about your order.",
-      "The quickest way to a real answer is a WhatsApp message; someone replies within a business day.",
-    ]);
+    start(async () => {
+      try {
+        const reply = await askFlutter(q);
+        push("bot", reply.text, reply.products, reply.chips);
+        if (reply.askFor === "order") setMode("lookup");
+      } catch {
+        push("bot", ["My brain just skipped a beat. Try again, or message us on WhatsApp and a person will help."]);
+      }
+    });
   };
 
   const checkOrder = () => {
     if (!ref.trim() || !email.trim()) return;
     start(async () => {
-      const found = await lookupOrder(ref, email);
+      const found = await findOrder(ref, email);
       if (!found) {
         push("bot", [
           "I couldn't match that order number with that email. Check the reference from your confirmation email (it looks like BAW-261129-A7F3).",
@@ -85,14 +90,19 @@ export function ButterflyAssistant({ contact }: { contact: Contact }) {
         ]);
         return;
       }
-      push("bot", [
-        `Found it — ${found.reference}, ${found.itemCount} item${found.itemCount === 1 ? "" : "s"}.`,
-        `Status: ${STATUS_TEXT[found.status] ?? found.status}.`,
-        `Total ${formatPrice(found.total)}${found.courierQuoted ? "" : " (courier still to be quoted)"}.`,
-        found.hasProof
-          ? "Your proof of payment is with us. We'll confirm as soon as it clears."
-          : "We haven't seen a proof of payment yet — you can upload one on your order page.",
-      ]);
+      push(
+        "bot",
+        [
+          `Found it — ${found.reference}, ${found.itemCount} item${found.itemCount === 1 ? "" : "s"}.`,
+          `Status: ${STATUS_TEXT[found.status] ?? found.status}.`,
+          `Total ${formatPrice(found.total)}${found.courierQuoted ? "" : " (courier still to be quoted)"}.`,
+          found.hasProof
+            ? "Your proof of payment is with us. We'll confirm as soon as it clears."
+            : "We haven't seen a proof of payment yet — you can upload one on your order page.",
+        ],
+        undefined,
+        ["How long will it take?", "Talk to a person"],
+      );
       setMode("chat");
     });
   };
@@ -109,7 +119,7 @@ export function ButterflyAssistant({ contact }: { contact: Contact }) {
             onClick={() => setOpen(true)}
             className="max-w-[15rem] rounded-2xl rounded-bl-sm bg-white px-3.5 py-2.5 text-left text-sm font-medium shadow-[var(--shadow-lift)] ring-1 ring-line"
           >
-            Need a hand? Ask me about paying or delivery.
+            Need a hand? I can search the shop for you.
           </button>
         )}
         <button
@@ -136,7 +146,7 @@ export function ButterflyAssistant({ contact }: { contact: Contact }) {
           id="butterfly-assistant"
           role="dialog"
           aria-label="Shop assistant"
-          className="fixed bottom-[calc(max(1rem,env(safe-area-inset-bottom))+var(--badge-h,0px)+4.25rem)] left-4 right-4 z-40 flex max-h-[min(34rem,72vh)] flex-col overflow-hidden rounded-[1.5rem] bg-white shadow-[var(--shadow-lift)] ring-1 ring-line sm:left-6 sm:right-auto sm:w-[23rem]"
+          className="fixed bottom-[calc(max(1rem,env(safe-area-inset-bottom))+var(--badge-h,0px)+4.25rem)] left-4 right-4 z-40 flex max-h-[min(38rem,76vh)] flex-col overflow-hidden rounded-[1.5rem] bg-white shadow-[var(--shadow-lift)] ring-1 ring-line sm:left-6 sm:right-auto sm:w-[23.5rem]"
         >
           <header className="flex items-center gap-3 bg-gradient-to-r from-rose-soft via-lilac-soft to-sky-soft px-4 py-3">
             <span className="flex items-center" aria-hidden="true">
@@ -147,7 +157,7 @@ export function ButterflyAssistant({ contact }: { contact: Contact }) {
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold leading-tight">Flutter</p>
-              <p className="text-xs text-muted">Shop assistant · replies instantly</p>
+              <p className="text-xs text-muted">Knows every piece, price and order</p>
             </div>
             <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full hover:bg-white/70">
               <X className="h-4 w-4" aria-hidden="true" />
@@ -157,20 +167,69 @@ export function ButterflyAssistant({ contact }: { contact: Contact }) {
           <div ref={scroller} className="flex-1 space-y-3 overflow-y-auto bg-bg px-4 py-4" aria-live="polite">
             {messages.map((m) => (
               <div key={m.id} className={cn("flex", m.from === "you" ? "justify-end" : "justify-start")}>
-                <div
-                  className={cn(
-                    "max-w-[85%] space-y-1.5 rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed",
-                    m.from === "you" ? "rounded-br-sm bg-rose text-white" : "rounded-bl-sm bg-white ring-1 ring-line",
+                <div className={cn("max-w-[88%] space-y-2", m.from === "you" && "max-w-[80%]")}>
+                  <div
+                    className={cn(
+                      "space-y-1.5 rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed",
+                      m.from === "you" ? "rounded-br-sm bg-rose text-white" : "rounded-bl-sm bg-white ring-1 ring-line",
+                    )}
+                  >
+                    {m.text.map((t, i) => (
+                      <p key={i}>{t}</p>
+                    ))}
+                  </div>
+
+                  {m.products && m.products.length > 0 && (
+                    <ul className="space-y-2">
+                      {m.products.map((p) => (
+                        <li key={p.slug}>
+                          <Link
+                            href={`/shop/${p.slug}`}
+                            onClick={() => setOpen(false)}
+                            className="flex items-center gap-3 rounded-2xl bg-white p-2 ring-1 ring-line transition-colors hover:ring-rose"
+                          >
+                            <span className="relative h-14 w-12 shrink-0 overflow-hidden rounded-xl bg-surface">
+                              {p.image ? <Image src={p.image} alt="" fill sizes="48px" className="object-cover" /> : null}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-semibold">{p.name}</span>
+                              <span className="block text-xs text-muted">
+                                {p.priceConfirmed ? formatPrice(p.price) : "Price on request"}
+                                {p.stock === 0 ? " · made to order" : ""}
+                              </span>
+                            </span>
+                            <ArrowRight className="h-4 w-4 shrink-0 text-rose" aria-hidden="true" />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
                   )}
-                >
-                  {m.text.map((t, i) => (
-                    <p key={i}>{t}</p>
-                  ))}
+
+                  {m.chips && m.chips.length > 0 && m.id !== 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {m.chips.map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => ask(c)}
+                          className="rounded-full border border-line bg-white px-2.5 py-1.5 text-xs font-semibold text-muted hover:border-rose hover:text-rose"
+                        >
+                          {c}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
 
-            {pending && <p className="text-sm text-muted">Flutter is checking…</p>}
+            {pending && (
+              <div className="flex gap-1.5 pl-1" aria-label="Flutter is thinking">
+                {[0, 1, 2].map((i) => (
+                  <span key={i} className="h-2 w-2 animate-bounce rounded-full bg-rose/40" style={{ animationDelay: `${i * 120}ms` }} />
+                ))}
+              </div>
+            )}
 
             {mode === "lookup" && (
               <div className="rounded-2xl bg-white p-3 ring-1 ring-line">
@@ -211,16 +270,16 @@ export function ButterflyAssistant({ contact }: { contact: Contact }) {
               </div>
             )}
 
-            {mode === "chat" && (
+            {mode === "chat" && messages.length === 1 && (
               <div className="flex flex-wrap gap-1.5 pt-1">
-                {TOPICS.slice(0, 6).map((t) => (
+                {OPENERS.map((t) => (
                   <button
-                    key={t.id}
+                    key={t}
                     type="button"
-                    onClick={() => (t.id === "order-status" ? (push("you", [t.chip]), setMode("lookup")) : ask(t.chip))}
+                    onClick={() => ask(t)}
                     className="rounded-full border border-line bg-white px-2.5 py-1.5 text-xs font-semibold text-muted hover:border-rose hover:text-rose"
                   >
-                    {t.chip}
+                    {t}
                   </button>
                 ))}
               </div>
@@ -242,7 +301,7 @@ export function ButterflyAssistant({ contact }: { contact: Contact }) {
                 id="bf-input"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask about paying, delivery, sizing…"
+                placeholder="Search pieces, ask about delivery…"
                 className="min-h-11 flex-1 rounded-full border border-line px-4 text-sm focus:border-rose focus:outline-none"
               />
               <button type="submit" aria-label="Send" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-rose text-white hover:bg-rose-dark">

@@ -1,0 +1,104 @@
+"use server";
+
+import { research } from "./research";
+import { GREETING } from "./kb";
+import { lookupOrder } from "@/lib/orders/actions";
+
+export type Reply = {
+  text: string[];
+  products?: {
+    slug: string;
+    name: string;
+    price: number;
+    priceConfirmed: boolean;
+    summary: string;
+    image: string;
+    stock: number | null;
+    available: boolean;
+  }[];
+  chips?: string[];
+  /** Set when Flutter needs the reference + email before it can answer. */
+  askFor?: "order";
+};
+
+const money = (n: number) => `R${n}`;
+
+/**
+ * One question in, one grounded answer out.
+ *
+ * Everything here is derived from the shop: real prices, real stock, real order records.
+ * If it doesn't know, it says so and offers a human — it never invents a delivery date,
+ * a price, or a promise the owner hasn't made.
+ */
+export async function askFlutter(message: string): Promise<Reply> {
+  const q = message.trim();
+  if (!q) return { text: [GREETING], chips: ["How do I pay?", "Delivery & courier", "Where's my order?"] };
+
+  const lower = q.toLowerCase();
+
+  // 1. order status needs two facts before anything useful can be said
+  if (/order|track|where.*(parcel|stuff)|status|reference|baw-/.test(lower) && !/how (do|to) (i )?pay/.test(lower)) {
+    if (!/baw-|@/.test(lower)) {
+      return {
+        text: [
+          "I can look that up properly. I need two things: the order number from your confirmation email (it looks like BAW-261129-A7F3), and the email you used.",
+        ],
+        askFor: "order",
+      };
+    }
+  }
+
+  // 2. retrieve against the actual catalogue
+  const { topic, hits, budget } = await research(q);
+
+  if (hits.length > 0) {
+    const cheapest = hits[0];
+    const lead =
+      budget !== null
+        ? `Under ${money(budget)} — here's what fits:`
+        : hits.length === 1
+          ? "This is the one you're after:"
+          : "These are the closest matches:";
+    return {
+      text: [
+        lead,
+        cheapest.stock === 0 ? "Heads up: one of these is out of stock at the moment, so it'd be made to order." : "",
+      ].filter(Boolean),
+      products: hits,
+      chips: ["How do I pay?", "Delivery & courier", "Can you make it custom?"],
+    };
+  }
+
+  if (budget !== null) {
+    const products = await research(""); // all products, unfiltered
+    const affordable = products.hits.filter((h) => h.price <= budget);
+    return {
+      text: [
+        affordable.length
+          ? `Nothing matched that exactly, but these are all under ${money(budget)}:`
+          : `Nothing in the shop is under ${money(budget)} yet — the smallest pieces start at R${Math.min(...products.hits.map((h) => h.price)) || 15}.`,
+      ],
+      products: affordable.slice(0, 3),
+      chips: ["What's new?", "Bulk & gifting", "Talk to a person"],
+    };
+  }
+
+  // 3. known topic
+  if (topic) {
+    return { text: topic.answer, chips: ["Where's my order?", "How do I pay?", "Delivery & courier"] };
+  }
+
+  // 4. honest unknown
+  return {
+    text: [
+      "I don't want to guess about that one — I'd rather be useful than wrong.",
+      "Ask me about a piece (I can search the whole shop), paying, delivery, sizing, bulk orders or where your order is. Anything else, a real person is one tap away on WhatsApp.",
+    ],
+    chips: ["What do you sell?", "How do I pay?", "Delivery & courier", "Talk to a person"],
+  };
+}
+
+/** Order lookup, exposed to the client. */
+export async function findOrder(reference: string, email: string) {
+  return lookupOrder(reference, email);
+}

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { TestButton } from "@/components/admin/TestButton";
+import { ShareHelper } from "@/components/admin/ShareHelper";
 import { EditorForm, T } from "@/components/admin/Editor";
 import { Container } from "@/components/ui";
 import { isSignedIn } from "@/lib/auth";
@@ -154,6 +155,84 @@ export default async function ConnectorsPage() {
         </EditorForm>
         <div className="mt-3">
           <TestButton kind="sheets" />
+        </div>
+      </section>
+
+      {/* courier */}
+      <section className="mt-6 rounded-[var(--radius-card)] bg-white p-5 ring-1 ring-line">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">Courier &amp; delivery</h2>
+            <p className="mt-1 max-w-2xl text-sm text-muted">
+              Set your courier and the tracking link shape once. Then on any order you just type the waybill number and the
+              customer gets a working “track my parcel” button.
+            </p>
+          </div>
+          <Status ok={!!connectors.trackingTemplate}>{connectors.trackingTemplate ? "Ready" : "Optional"}</Status>
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <T name="courierName" label="Courier you use" defaultValue={connectors.courierName} placeholder="The Courier Guy / Pargo / PostNet" hint="Shown to the customer." />
+          <T
+            name="trackingTemplate"
+            label="Tracking link, with {tracking} where the waybill goes"
+            defaultValue={connectors.trackingTemplate}
+            placeholder="https://www.thecourierguy.co.za/track/{tracking}"
+            hint="We swap {tracking} for the number you type on the order."
+          />
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2 text-xs">
+          {[
+            ["The Courier Guy", "https://www.thecourierguy.co.za/track/{tracking}"],
+            ["Pargo", "https://pargo.co.za/track/{tracking}"],
+            ["PostNet", "https://www.postnet.co.za/track/{tracking}"],
+          ].map(([name, url]) => (
+            <span key={name} className="rounded-full bg-surface px-3 py-1.5 text-muted">
+              {name}: <code className="text-[11px]">{url}</code>
+            </span>
+          ))}
+        </div>
+      </section>
+
+      {/* socials */}
+      <section className="mt-6 rounded-[var(--radius-card)] bg-white p-5 ring-1 ring-line">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">Social media</h2>
+            <p className="mt-1 text-sm text-muted">Your handles, and a ready-made caption for each piece.</p>
+          </div>
+          <Status ok={!!(settings.instagram || settings.facebook || settings.tiktok)}>
+            {[settings.instagram, settings.facebook, settings.tiktok].filter(Boolean).length} connected
+          </Status>
+        </div>
+
+        <ul className="mt-4 grid gap-2 sm:grid-cols-3">
+          {[
+            ["Instagram", settings.instagram],
+            ["Facebook", settings.facebook],
+            ["TikTok", settings.tiktok],
+          ].map(([label, url]) => (
+            <li key={label} className="rounded-xl bg-bg p-3">
+              <p className="text-xs font-bold uppercase tracking-wider text-muted">{label}</p>
+              {url ? (
+                <a href={url} target="_blank" rel="noopener noreferrer" className="mt-1 block truncate text-sm font-semibold text-rose hover:underline">
+                  {url.replace(/^https?:\/\/(www\.)?/, "")}
+                </a>
+              ) : (
+                <Link href="/admin/content/settings" className="mt-1 block text-sm font-semibold text-muted hover:text-rose">
+                  Add a link
+                </Link>
+              )}
+            </li>
+          ))}
+        </ul>
+
+        <div className="mt-4 rounded-2xl bg-bg p-4">
+          <p className="text-sm font-semibold">Post-a-piece helper</p>
+          <p className="mt-1 text-xs text-muted">
+            Copy a caption with the price and a link to the piece — paste it straight into Instagram, TikTok or Facebook.
+          </p>
+          <ShareHelper />
         </div>
       </section>
 
