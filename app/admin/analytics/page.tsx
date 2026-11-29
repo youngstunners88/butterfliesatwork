@@ -13,7 +13,12 @@ export const dynamic = "force-dynamic";
 
 const pretty = (p: string) => {
   if (p === "/") return "Home";
-  return p.replace(/^\//, "").replace(/\/$/, "").replace(/-/g, " ");
+  return p
+    .split("/")
+    .filter(Boolean)
+    .map((seg) => seg.replace(/-/g, " "))
+    .join(" › ")
+    .replace(/^./, (c) => c.toUpperCase());
 };
 
 export default async function AnalyticsPage() {
@@ -21,7 +26,16 @@ export default async function AnalyticsPage() {
   const { days, totals } = await readAnalytics(30);
   const orders = await listOrders();
 
-  const max = Math.max(1, ...days.map((d) => d.views));
+  // Always show the last 14 calendar days, including quiet ones, so the chart reads as a trend.
+  const window14 = Array.from({ length: 14 }, (_, i) => {
+    const d = new Date();
+    d.setUTCDate(d.getUTCDate() - (13 - i));
+    const date = d.toISOString().slice(0, 10);
+    const found = days.find((x) => x.date === date);
+    return found ?? { date, views: 0, visitors: 0, pages: {}, refs: {}, devices: { mobile: 0, desktop: 0 } };
+  });
+  const anyViews = window14.some((d) => d.views > 0);
+  const max = Math.max(1, ...window14.map((d) => d.views));
   const paid = orders.filter((o) => o.payment.paidAt);
   const revenue = paid.reduce((n, o) => n + orderTotal(o), 0);
   const visits = totals.views || 1;
@@ -62,14 +76,14 @@ export default async function AnalyticsPage() {
           <h2 className="text-lg font-semibold">Last 14 days</h2>
           <p className="text-sm text-muted">{totals.views} views</p>
         </div>
-        {days.length === 0 ? (
+        {!anyViews ? (
           <p className="mt-6 rounded-2xl bg-bg p-6 text-center text-muted">
             No visits recorded yet. Open the shop on your phone and this graph will start filling in.
           </p>
         ) : (
           <div className="mt-5 flex h-40 items-end gap-1.5">
-            {days.slice(-14).map((d) => (
-              <div key={d.date} className="group flex flex-1 flex-col items-center justify-end gap-1">
+            {window14.map((d) => (
+              <div key={d.date} className="group flex h-full flex-1 flex-col items-center justify-end gap-1">
                 <span className="text-[10px] tabular-nums text-muted opacity-0 transition-opacity group-hover:opacity-100">{d.views}</span>
                 <div
                   className="w-full rounded-t-md bg-gradient-to-t from-rose to-lilac transition-all"
