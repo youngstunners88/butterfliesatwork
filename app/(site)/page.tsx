@@ -5,7 +5,7 @@ import { HeroUnfold } from "@/components/brand/HeroUnfold";
 import { ProductCard, ServiceAreaBadge, ServiceList } from "@/components/commerce";
 import { ButtonLink, Container, Eyebrow } from "@/components/ui";
 import { getGallery, getHome, getNailServices, getProducts, getSettings, getTestimonials } from "@/lib/content";
-import { formatPrice, whatsappHref } from "@/lib/utils";
+import { cn, formatPrice, whatsappHref } from "@/lib/utils";
 
 export default function HomePage() {
   const home = getHome();
@@ -79,12 +79,12 @@ export default function HomePage() {
       </section>
 
       {/* How ordering works (owner-editable steps) */}
-      <section aria-labelledby="how-heading" className="bg-surface py-14 sm:py-16">
-        <Container>
+      <section aria-labelledby="how-heading" className="wash-cool grain relative py-14 sm:py-16">
+        <Container className="relative">
           <h2 id="how-heading" className="text-3xl font-semibold sm:text-4xl">{home.howItWorksHeading}</h2>
-          <ol className="mt-8 grid gap-6 md:grid-cols-3">
+          <ol className="mt-8 grid gap-5 md:grid-cols-3">
             {home.howItWorks.map((step, i) => (
-              <li key={step.title} className="reveal flex gap-4">
+              <li key={step.title} className={cn("reveal flex gap-4 rounded-[var(--radius-card)] p-5 ring-1 ring-white/60", ["bg-blush/70", "bg-gold-soft/80", "bg-mint/80"][i % 3])}>
                 <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white font-semibold text-gold-text shadow-[var(--shadow-soft)]" aria-hidden="true">{i + 1}</span>
                 <div>
                   <h3 className="text-lg font-semibold">{step.title}</h3>
@@ -117,8 +117,8 @@ export default function HomePage() {
 
       {/* QUIET: gallery strip */}
       {gallery.length > 0 && (
-        <section aria-labelledby="work-heading" className="pb-14 sm:pb-20">
-          <Container>
+        <section aria-labelledby="work-heading" className="wash-festive grain relative py-14 sm:py-20">
+          <Container className="relative">
             <div className="flex items-end justify-between gap-4">
               <h2 id="work-heading" className="text-2xl font-semibold sm:text-3xl">Our work</h2>
               <Link href="/our-work" className="inline-flex min-h-11 items-center font-semibold text-rose hover:underline">View gallery</Link>

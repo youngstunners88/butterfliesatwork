@@ -50,7 +50,9 @@
     "admin_guards": "2026-11-29: anonymous /admin/orders/* redirects to /admin; /api/admin/orders.csv and /api/admin/proof/* return 401; proof images only served to a signed-in owner",
     "secrets_cmd": "2026-11-29: pnpm secrets writes .env.local at 0600, gitignored, values never echoed; scrypt hash uses ':' not '$' because dotenv-expand eats $word; --show prints set/missing only; --push pipes values to netlify env:set on stdin",
     "route_sweep": "2026-11-29: 16 routes x 1440 and 390, 0 JS errors, no horizontal overflow, no empty mains; /pay/<unknown> now shows a friendly lookup panel instead of a bare 404",
-    "cursor_verified": "2026-11-29: wings render (max-width:none needed - Tailwind preflight collapsed them in a zero-size parent), body sits on the pointer, 11 sparkles per click, native cursor only hidden after a real mouse move"
+    "cursor_verified": "2026-11-29: wings render (max-width:none needed - Tailwind preflight collapsed them in a zero-size parent), body sits on the pointer, 11 sparkles per click, native cursor only hidden after a real mouse move",
+    "live_catalogue": "2026-11-29 13:20: deployed to https://butterflies-at-work.netlify.app (noindex). Live order BAW-* created, persisted in Netlify Blobs, and re-rendered in a fresh browser. 9 key routes 200. /admin shows the setup panel until `pnpm secrets --push`. /api/admin/* return 401 anonymously.",
+    "colour_pass": "2026-11-29: hero + how-it-works + gallery bands carry gradient washes with grain; card chips in blush/gold/mint; every text colour pair re-checked AA (lilac 5.10, sky 5.38, gold-ink 6.83, peach-ink 6.03, mint-ink 4.96)"
   },
   "launch_blockers": [
     "Nail service menu + prices confirmed by owner (site shows 'Price on request')",
