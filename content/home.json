@@ -22,15 +22,15 @@
   "howItWorks": [
     {
       "title": "Choose your piece",
-      "text": "Pick a piece and a colour, then send an order request. Nothing is paid on this website."
+      "text": "Pick a piece and your colours, then add it to your basket. Prices are exactly what you see."
     },
     {
-      "title": "Confirm on WhatsApp",
-      "text": "We reply to confirm the details, the total and the courier cost, which is paid by you."
+      "title": "Pay by EFT",
+      "text": "Check out and you'll get an order number, our banking details and a QR code to open the payment page on your phone."
     },
     {
       "title": "Made by hand, then couriered",
-      "text": "Once you're happy, we make your piece and send it anywhere in South Africa."
+      "text": "We confirm the courier cost, make your piece and send it anywhere in South Africa. You can follow every step from your order page."
     }
   ],
   "nailsHeading": "Nails, done with care",

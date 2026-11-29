@@ -1,7 +1,10 @@
 {
   "name": "Phone Charm & Earrings",
   "category": "beaded",
+  "collection": "sets",
+  "sku": "BAW-SET-30",
   "price": 30,
+  "priceConfirmed": true,
   "priceFrom": false,
   "summary": "A matching set: a beaded phone charm and a pair of drop earrings.",
   "details": "Both pieces are made from the same beads, so they match.",
@@ -11,8 +14,11 @@
       "alt": "Matching lime-green and black beaded phone charm with a silver butterfly bead, beside a pair of drop earrings"
     }
   ],
+  "styledOn": [],
   "options": [],
   "leadTime": "Made to order",
+  "stock": null,
+  "badge": "",
   "available": true,
   "featured": true,
   "sort": 20

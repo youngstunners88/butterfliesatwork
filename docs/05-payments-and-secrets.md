@@ -1,0 +1,156 @@
+# Payments, the QR code, and keeping secrets safe
+
+Everything in this file is about money and passwords. Read it once, then keep it.
+
+---
+
+## 1. One command
+
+```bash
+pnpm secrets
+```
+
+That's it. It asks for your banking details and a dashboard password, then writes them to
+`.env.local` — a file only your user account can read (`chmod 600`) and which git refuses to
+add to the repo (`/.env*` is in `.gitignore`).
+
+What it does and does not do:
+
+| It does | It does not |
+|---|---|
+| Store the password as a one-way scrypt hash | Store the password itself, anywhere |
+| Generate a random 32-byte session signing secret | Print any secret back to the screen |
+| Write the bank details the pay page must show a customer | Put anything in the code, the build, or git |
+| Quote every value so `.env` parsing can't corrupt it | Send anything over the network (unless you pass `--push`) |
+
+Useful flags:
+
+```bash
+pnpm secrets --show     # which secrets are set (never the values)
+pnpm secrets --force    # change an existing value
+pnpm secrets --push     # also set them on Netlify, encrypted, ready for production
+```
+
+`--push` sends each value to `netlify env:set` **on stdin**, so it never appears in your shell
+history or in a process listing.
+
+> **Restart the dev server after running it.** Next.js reads `.env.local` once at boot.
+
+---
+
+## 2. What each secret is for
+
+| Variable | What it is | Shown to customers? |
+|---|---|---|
+| `BAW_BANK_ACCOUNT_NAME` | Account holder, exactly as the bank has it | Yes, on their own pay page |
+| `BAW_BANK_NAME` | Bank name | Yes |
+| `BAW_BANK_ACCOUNT_NUMBER` | Account number | Yes |
+| `BAW_BANK_BRANCH_CODE` | Branch code | Yes |
+| `BAW_BANK_ACCOUNT_TYPE` | Savings / Cheque / Transmission | Yes |
+| `BAW_PAYSHAP_ID` | Optional PayShap ID, shown as "or pay to PayShap" | Yes |
+| `ADMIN_PASSWORD_HASH` | `scrypt:<salt>:<hash>` of your dashboard password | No |
+| `ADMIN_SESSION_SECRET` | Signs the admin cookie | No |
+| `RESEND_API_KEY` | Email delivery (order receipts) | No |
+| `OWNER_EMAIL` | Where order notifications land | No |
+| `FROM_EMAIL` | Sender on your verified domain | No |
+
+The bank details are the one exception to "never stored": a customer cannot pay you without
+seeing them. They are read on the server at request time and rendered only on that customer's
+own pay page — never in a client bundle, never on the catalogue, never in search results
+(`/pay/*` is `noindex`).
+
+If the bank variables are missing, the site does **not** break: the pay page swaps to
+"message us on WhatsApp and we'll send the details", so an order is never lost.
+
+---
+
+## 3. How a customer pays
+
+1. They build a basket and check out.
+2. An order is created with a reference like `BAW-261129-A7F3`.
+3. They land on `/pay/BAW-261129-A7F3`, which shows:
+   - the amount due (subtotal; courier is quoted separately),
+   - your account name, bank, account number, branch code, account type,
+   - **Copy** buttons next to every field,
+   - a **QR code**,
+   - a **proof-of-payment upload**.
+4. The QR encodes the URL of that same pay page. Scanning it with a phone camera opens the
+   page on their phone, where the copy buttons put the details straight into their banking app.
+   This is honest: it is not a card transaction, and no third party is involved.
+5. They upload a screenshot or PDF. You see it on the dashboard under the order.
+6. You check your bank statement, then set the order to **Paid**. They see it immediately on
+   their pay page.
+
+### Upgrading the QR to real card/app payments later
+
+The pay page is provider-agnostic. When you open a merchant account:
+
+- **SnapScan / Yoco / Zapper**: put the merchant QR image at `public/images/brand/merchant-qr.png`
+  and set `BAW_MERCHANT_QR=/images/brand/merchant-qr.png`. The pay page shows it alongside the EFT
+  details.
+- **PayFast / Ozow / Peach**: they give you a checkout URL per transaction. Add a `provider`
+  branch in `app/pay/[ref]/page.tsx` that renders their button instead of the EFT block, and a
+  webhook route to flip the order to `paid`.
+
+Nothing else in the site has to change: orders, the dashboard and the emails all stay the same.
+
+---
+
+## 4. The owner dashboard
+
+- `/admin` — set your password with `pnpm secrets`, then sign in.
+- Sessions last 12 hours and are signed with `ADMIN_SESSION_SECRET`. The cookie is
+  `httpOnly`, `SameSite=Lax`, and `Secure` in production.
+- Passwords are compared with `crypto.timingSafeEqual`, and a wrong attempt sleeps 600 ms.
+- Every order shows the customer's contact details, delivery address, items, courier quote,
+  proof of payment, and a full status history you can add notes to.
+- **Export CSV** gives you every order with SKUs and totals for your bookkeeping.
+- Proof-of-payment images are only served to a signed-in owner (`401` otherwise).
+
+### Order statuses
+
+`New → Awaiting payment → Paid → Being made → Shipped → Delivered` (or `Cancelled`).
+Changing the status is what updates the customer's pay page, so it's worth keeping current.
+
+---
+
+## 5. Where orders live
+
+- **Production (Netlify):** Netlify Blobs, a store named `baw-orders`, in your own Netlify
+  account. Survives deploys. No database bill.
+- **Local development:** plain JSON files under `.data/orders/`. Safe to delete.
+
+Neither is in git. Back up by exporting the CSV from `/admin` now and then.
+
+---
+
+## 6. If something goes wrong
+
+**I typed my bank details wrong.** Run `pnpm secrets --force`, then `--push` if you're live.
+
+**I forgot the dashboard password.** There is no reset link by design (there is no email
+account tied to it). Run `pnpm secrets --force` and set a new one.
+
+**A secret leaked** (pasted in a chat, committed, screenshotted):
+
+1. `pnpm secrets --force` → new password, new session secret. That signs out every existing
+   admin session immediately.
+2. If the bank account number leaked, call the bank. A visible account number is not enough to
+   take money out, but it is enough to send you a fake "proof of payment".
+3. `netlify env:unset KEY` then `pnpm secrets --push` to replace it in production.
+4. If a key reached git: `git rm --cached .env.local`, rotate the key, and consider the old one
+   burned. Deleting a commit is not enough — assume it is public.
+
+**Someone is placing junk orders.** The checkout has a honeypot field and a per-IP throttle.
+If it persists, the cheapest fix is a Cloudflare Turnstile key on the checkout form.
+
+---
+
+## 7. POPIA, in one paragraph
+
+You are collecting names, phone numbers, emails and delivery addresses. That is personal
+information under POPIA. Tell people why (to fulfil and deliver their order), keep it only as
+long as you need it, don't sell it, and delete an order's details on request. The marketing
+checkbox is unticked by default and the CSV records who opted in, so you can honour it.
+The privacy page at `/privacy` already covers the basics — check it still matches how you
+actually work.

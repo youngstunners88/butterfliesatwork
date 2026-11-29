@@ -1,7 +1,10 @@
 {
   "name": "Adjustable Bracelet",
   "category": "beaded",
+  "collection": "bracelets",
+  "sku": "BAW-BRA-30",
   "price": 30,
+  "priceConfirmed": true,
   "priceFrom": false,
   "summary": "A braided cord bracelet with a butterfly charm that adjusts to fit any wrist.",
   "details": "Shown in pink and in white. The sliding knot lets you tighten or loosen it.",
@@ -15,6 +18,7 @@
       "alt": "White braided cord bracelet with a white enamel butterfly charm and green and white beads"
     }
   ],
+  "styledOn": [],
   "options": [
     {
       "name": "Colour",
@@ -25,6 +29,8 @@
     }
   ],
   "leadTime": "Made to order",
+  "stock": null,
+  "badge": "",
   "available": true,
   "featured": true,
   "sort": 40

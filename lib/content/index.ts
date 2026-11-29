@@ -59,7 +59,12 @@ export const getProducts = cache((category?: Product["category"]): Product[] =>
   listJson("products")
     .map((f) => {
       const p = parse(productSchema, `products/${f}`);
-      return { ...p, slug: f.replace(/\.json$/, ""), images: p.images.map((img) => ({ ...img, ...sized(img.src) })) };
+      return {
+        ...p,
+        slug: f.replace(/\.json$/, ""),
+        images: p.images.map((img) => ({ ...img, ...sized(img.src) })),
+        styledOn: p.styledOn.filter((img) => fs.existsSync(path.join(process.cwd(), "public", img.src))).map((img) => ({ ...img, ...sized(img.src) })),
+      };
     })
     .filter((p) => !category || p.category === category)
     .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name)),

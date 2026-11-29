@@ -1,8 +1,8 @@
 export const NAV = [
   { href: "/", label: "Home" },
-  { href: "/beaded-crafts", label: "Beaded Crafts" },
-  { href: "/custom-orders", label: "Custom Orders" },
+  { href: "/shop", label: "Shop" },
+  { href: "/custom-orders", label: "Custom" },
   { href: "/nails", label: "Nails" },
   { href: "/our-work", label: "Our Work" },
-  { href: "/about-contact", label: "About & Contact" },
+  { href: "/about-contact", label: "About" },
 ] as const;

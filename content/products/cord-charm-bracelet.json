@@ -1,0 +1,30 @@
+{
+  "name": "Smiley Cord Bracelet",
+  "category": "beaded",
+  "collection": "bracelets",
+  "sku": "BAW-BRA-30",
+  "price": 30,
+  "priceConfirmed": true,
+  "priceFrom": false,
+  "summary": "A hand-knotted black cord bracelet with a glossy red smiley charm and an adjustable slider.",
+  "details": "Knotted by hand, knot by knot, from waxed black cord. The slider lets it sit snug on any wrist, and the red enamel smiley is a small, cheerful thing to look down at.",
+  "images": [
+    {
+      "src": "/images/products/cord-charm-bracelet/images/0/src.jpg",
+      "alt": "Hand-knotted black macrame cord bracelet with an adjustable slider and a glossy red smiley face charm, on a woven surface"
+    }
+  ],
+  "styledOn": [],
+  "options": [
+    {
+      "name": "Charm",
+      "values": ["Red smiley", "Ask for another charm"]
+    }
+  ],
+  "leadTime": "Made to order",
+  "stock": null,
+  "badge": "New",
+  "available": true,
+  "featured": true,
+  "sort": 55
+}

@@ -1,0 +1,30 @@
+{
+  "name": "Beaded Drop Earrings",
+  "category": "beaded",
+  "collection": "earrings",
+  "sku": "BAW-EAR-15",
+  "price": 15,
+  "priceConfirmed": true,
+  "priceFrom": false,
+  "summary": "Light-as-air drop earrings, hand-strung in two styles: a blue-and-gold bead stack, or a marbled pink cube.",
+  "details": "Hand-strung on hypoallergenic hooks. Each pair weighs almost nothing, so they're comfortable enough for a full day. Because they're made by hand, tiny variations in the beads make every pair one of a kind.",
+  "images": [
+    {
+      "src": "/images/products/beaded-earrings/images/0/src.jpg",
+      "alt": "Two pairs of handmade beaded drop earrings hanging on a wooden rail: one with blue and gold beads and red accents, one with marbled pink cube beads"
+    }
+  ],
+  "styledOn": [],
+  "options": [
+    {
+      "name": "Style",
+      "values": ["Blue & gold beads", "Marbled pink cube", "Surprise me"]
+    }
+  ],
+  "leadTime": "Made to order",
+  "stock": null,
+  "badge": "New",
+  "available": true,
+  "featured": true,
+  "sort": 50
+}

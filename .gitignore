@@ -43,3 +43,9 @@ next-env.d.ts
 
 # Local Netlify folder
 .netlify
+
+# local order store (dev only)
+/.data
+# owner photo drops and render scratch
+/assets/flow-in
+/assets/generated

@@ -1,7 +1,10 @@
 {
   "name": "Bible Bookmark",
   "category": "beaded",
+  "collection": "bookmarks",
+  "sku": "BAW-BMK-30",
   "price": 30,
+  "priceConfirmed": true,
   "priceFrom": false,
   "summary": "A beaded and braided cord bookmark for your Bible.",
   "details": "Available in a variety of colours and designs, including letter beads.",
@@ -9,8 +12,13 @@
     {
       "src": "/images/products/bible-bookmark/images/0/src.jpg",
       "alt": "Colourful braided-cord Bible bookmarks, two with letter beads spelling YAHWEH and ELOHIM"
+    },
+    {
+      "src": "/images/products/bible-bookmark/images/1/src.jpg",
+      "alt": "Close-up of a braided beaded Bible bookmark with blue and purple letter beads spelling YAHWEH and ELOHIM"
     }
   ],
+  "styledOn": [],
   "options": [
     {
       "name": "Colours & design",
@@ -21,6 +29,8 @@
     }
   ],
   "leadTime": "Made to order",
+  "stock": null,
+  "badge": "",
   "available": true,
   "featured": true,
   "sort": 30

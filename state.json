@@ -1,7 +1,7 @@
 {
   "project": "butterflies-at-work (Creative Studio only)",
-  "updated": "2026-11-27",
-  "phase": 7,
+  "updated": "2026-11-29",
+  "phase": 9,
   "phases": {
     "0_scaffold": "done",
     "1_plan_design_system": "done (plan approval skipped: user said execute fully)",
@@ -11,7 +11,8 @@
     "5_forms_gallery": "done",
     "6_owner_editing_qa": "done",
     "7_handover": "done",
-    "8_optional": "todo"
+    "8_optional": "done (commerce)",
+    "9_catalogue_commerce": "done"
   },
   "decisions": {
     "owner_cms": "Keystatic (local now; GitHub mode for production)",
@@ -19,7 +20,12 @@
     "gallery_filters": "Beaded / Custom / Nails / Events & Collabs",
     "typeface": "Outfit (body/UI) + Playfair Display (h1/h2 only, echoes the wordmark serif)",
     "hosting": "Netlify: https://butterflies-at-work.netlify.app (team youngstunners88, project 34ee5255-d423-4557-9a76-8f03f8cddf01), NEXT_PUBLIC_NOINDEX=1 preview",
-    "signature": "Hero unfold kept, rebuilt from the owner's real butterfly (user said 'continue with all the chunks' after the recommendation)"
+    "signature": "Hero unfold kept, rebuilt from the owner's real butterfly (user said 'continue with all the chunks' after the recommendation)",
+    "commerce": "Real online ordering: cart (localStorage) -> /checkout server action -> EFT pay page with QR + proof-of-payment upload -> owner marks paid. No payment SDK, no card data on the site.",
+    "order_storage": "Netlify Blobs store 'baw-orders' in production; JSON files under .data/ in dev. Adapter in lib/orders/store.ts",
+    "admin_auth": "One owner password, stored only as scrypt hash (ADMIN_PASSWORD_HASH). 12h HMAC-signed httpOnly cookie (ADMIN_SESSION_SECRET). Set with `pnpm secrets`.",
+    "cursor": "The owner's own butterfly (assets IMG_3916, split at the body) follows the pointer as the cursor, wings flap with velocity, sparkles on click. Disabled on touch-first devices and prefers-reduced-motion.",
+    "routes": "Public pages live in the app/(site) route group so /admin gets a clean tool shell with no shop chrome."
   },
   "verified": {
     "build_lint_tsc": "pass (2026-11-27, after P7)",
@@ -38,7 +44,13 @@
     "p7_mobile": "17 routes x 390x844 + 360x740: no horizontal scroll, all tap targets >=44px (inline text links exempt), FAB never overlaps a CTA, 0 page errors, 0 failed requests",
     "acceptance_greps": "source + rendered HTML of 15 routes: 0 example.com / 27000000000 / Placeholder / Remote Ready / Business Support / Melville",
     "p7_live": "2026-11-27 live (noindex preview): 23 routes correct status (removed product 404s), robots Disallow + meta noindex, 0 placeholder strings, mobile sweep 17 routes x 2 widths clean incl. Netlify badge, 0 console/hydration errors",
-    "lighthouse_live": "NOT VERIFIED: machine load avg 54 (4 ffmpeg jobs from another session) inflated TBT to 5-18s; PSI API keyless quota exhausted. Last trustworthy numbers = local applied throttling before the load: LCP 1.6-1.8s, CLS 0, TBT 190ms, perf 96. Re-run: pagespeed.web.dev on the preview URL"
+    "lighthouse_live": "NOT VERIFIED: machine load avg 54 (4 ffmpeg jobs from another session) inflated TBT to 5-18s; PSI API keyless quota exhausted. Last trustworthy numbers = local applied throttling before the load: LCP 1.6-1.8s, CLS 0, TBT 190ms, perf 96. Re-run: pagespeed.web.dev on the preview URL",
+    "catalogue_build": "2026-11-29: 7 products (4 original + earrings R15, stretch bracelet R15, smiley cord bracelet R30), collection filters, landscape photos shown whole, AI-styled slot wired but empty until Flow images are ingested",
+    "commerce_e2e": "2026-11-29 (prod build, puppeteer/chromium): add to basket -> cart -> checkout -> order BAW-* -> pay page with bank details + QR svg -> proof upload accepted -> admin login -> order detail with customer/notes -> mark paid -> customer pay page says paid -> CSV export contains the order",
+    "admin_guards": "2026-11-29: anonymous /admin/orders/* redirects to /admin; /api/admin/orders.csv and /api/admin/proof/* return 401; proof images only served to a signed-in owner",
+    "secrets_cmd": "2026-11-29: pnpm secrets writes .env.local at 0600, gitignored, values never echoed; scrypt hash uses ':' not '$' because dotenv-expand eats $word; --show prints set/missing only; --push pipes values to netlify env:set on stdin",
+    "route_sweep": "2026-11-29: 16 routes x 1440 and 390, 0 JS errors, no horizontal overflow, no empty mains; /pay/<unknown> now shows a friendly lookup panel instead of a bare 404",
+    "cursor_verified": "2026-11-29: wings render (max-width:none needed - Tailwind preflight collapsed them in a zero-size parent), body sits on the pointer, 11 sparkles per click, native cursor only hidden after a real mouse move"
   },
   "launch_blockers": [
     "Nail service menu + prices confirmed by owner (site shows 'Price on request')",
@@ -72,7 +84,13 @@
     "P7_qa_deploy": "QA done 2026-11-27 (see verified.p7_*); deployed to the noindex preview site. Public launch NOT done: see launch_blockers"
   },
   "consent": {
-    "emma-working-bedazzling.jpg": "published 2026-11-27 on the user's instruction ('use the image called Emma Work'), cropped to hands + work surface. Written consent from Emma still to be filed by the owner (brief \u00a74)",
+    "emma-working-bedazzling.jpg": "published 2026-11-27 on the user's instruction ('use the image called Emma Work'), cropped to hands + work surface. Written consent from Emma still to be filed by the owner (brief §4)",
     "emma-showcase-jd-store.jpg": "NOT published (JD branding + face; needs Emma's consent AND JD permission)"
-  }
+  },
+  "known_limits": [
+    "No generative imagery yet: the AI 'styled on' frames need the owner to run docs/06-flow-imagery-pack.md in Google Flow, then `pnpm ingest-images`. Slots are built and labelled.",
+    "Blender hero plate not produced: Cycles ground for 30+ min on this CPU and EEVEE exits without a file in headless. The catalogue hero uses a montage of real product photos instead; scripts/render-bead-plate.py is kept for a machine with a GPU.",
+    "Payments are manual EFT + QR to the pay page. A real PSP (SnapScan/PayFast/PayShap) needs the owner's merchant account; the pay page is provider-agnostic and BAW_MERCHANT_QR is the hook.",
+    "Resend key still missing: order emails log in dev and fail in production, so customers are not emailed a receipt until RESEND_API_KEY is set."
+  ]
 }

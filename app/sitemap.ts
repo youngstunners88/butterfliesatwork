@@ -3,9 +3,30 @@ import { getProducts } from "@/lib/content";
 import { siteUrl } from "@/lib/utils";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const pages = ["", "/beaded-crafts", "/custom-orders", "/nails", "/nails/book", "/our-work", "/about-contact", "/privacy"];
+  const pages = [
+    "",
+    "/shop",
+    "/beaded-crafts",
+    "/custom-orders",
+    "/nails",
+    "/nails/book",
+    "/our-work",
+    "/about-contact",
+    "/privacy",
+  ];
+  const now = new Date();
   return [
-    ...pages.map((p) => ({ url: `${siteUrl}${p}`, changeFrequency: "weekly" as const, priority: p === "" ? 1 : 0.7 })),
-    ...getProducts("beaded").map((p) => ({ url: `${siteUrl}/beaded-crafts/${p.slug}`, changeFrequency: "weekly" as const, priority: 0.6 })),
+    ...pages.map((p) => ({
+      url: `${siteUrl}${p}`,
+      lastModified: now,
+      changeFrequency: "weekly" as const,
+      priority: p === "" || p === "/shop" ? 1 : 0.7,
+    })),
+    ...getProducts("beaded").map((p) => ({
+      url: `${siteUrl}/shop/${p.slug}`,
+      lastModified: now,
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    })),
   ];
 }

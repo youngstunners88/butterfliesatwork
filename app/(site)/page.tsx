@@ -18,19 +18,25 @@ export default function HomePage() {
   const testimonials = getTestimonials();
   const prices = products.filter((p) => p.available).map((p) => p.price);
   const fromPrice = prices.length ? Math.min(...prices) : null;
+  // Last two words get the rose->lilac->sky gradient; the rest stays ink for contrast.
+  const heroWords = home.heroHeadline.trim().split(/\s+/);
+  const headlineTail = heroWords.slice(-2).join(" ");
+  const headlineHead = heroWords.slice(0, -2).join(" ");
 
   return (
     <>
       {/* Hero: ONE composition. The owner's butterfly + headline lead; the work photo supports. */}
-      <section className="relative overflow-hidden">
-        <Container className="grid items-center gap-10 pt-8 pb-12 sm:pt-14 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:pb-20">
+      <section className="wash-warm grain relative overflow-hidden">
+        <Container className="relative grid items-center gap-10 pt-8 pb-12 sm:pt-14 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:pb-20">
           <div>
             <HeroUnfold className="-ml-2 w-28 sm:w-48" />
             <Eyebrow className="mt-4">Handmade in Johannesburg</Eyebrow>
-            <h1 className="mt-3 text-[2.6rem] leading-[1.05] font-semibold text-balance sm:text-6xl">{home.heroHeadline}</h1>
+            <h1 className="mt-3 text-[2.6rem] leading-[1.05] font-semibold text-balance sm:text-6xl">
+              {headlineHead} <span className="text-flight">{headlineTail}</span>
+            </h1>
             <p className="mt-5 max-w-xl text-lg text-muted text-pretty sm:text-xl">{home.heroSub}</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <ButtonLink href="/beaded-crafts">Shop beadwork</ButtonLink>
+              <ButtonLink href="/shop">Shop the pieces</ButtonLink>
               <ButtonLink href="/nails" variant="secondary">Book nails</ButtonLink>
             </div>
             {/* Service-area rules: early and obvious (brief §6), right under the CTAs */}
@@ -62,8 +68,8 @@ export default function HomePage() {
               </h2>
               <p className="mt-3 text-muted">{home.productsIntro}</p>
             </div>
-            <Link href="/beaded-crafts" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-rose hover:underline">
-              Shop all beadwork <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <Link href="/shop" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-rose hover:underline">
+              Shop the whole catalogue <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
           <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-4">

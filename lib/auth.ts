@@ -1,0 +1,79 @@
+import "server-only";
+import crypto from "node:crypto";
+import { cookies } from "next/headers";
+
+/**
+ * Admin sessions.
+ *
+ * There is no user table: the owner has one password. We store only a scrypt hash of it
+ * (ADMIN_PASSWORD_HASH) plus a signing secret (ADMIN_SESSION_SECRET), both set by
+ * `pnpm secrets` - never committed, never rendered into a page.
+ *
+ * The cookie holds "expiry.signature"; the signature is HMAC-SHA256 over the expiry,
+ * so it cannot be forged or extended without the secret.
+ */
+
+const COOKIE = "baw_admin";
+const MAX_AGE_S = 60 * 60 * 12; // 12 hours, then log in again
+
+const scrypt = (password: string, salt: Buffer, len = 64) =>
+  new Promise<Buffer>((resolve, reject) =>
+    crypto.scrypt(password.normalize("NFKC"), salt, len, { N: 16384, r: 8, p: 1 }, (err, key) => (err ? reject(err) : resolve(key))),
+  );
+
+/** Returns "scrypt:<saltHex>:<hashHex>" - a one-way value that is safe to put in an env var.
+ *  Colons, not dollar signs: dotenv-expand treats `$word` as a variable and silently empties it. */
+export async function hashPassword(password: string) {
+  const salt = crypto.randomBytes(16);
+  const hash = await scrypt(password, salt);
+  return `scrypt:${salt.toString("hex")}:${hash.toString("hex")}`;
+}
+
+export async function verifyPassword(password: string, stored: string | undefined) {
+  if (!stored) return false;
+  // "scrypt:salt:hash" is current; "scrypt$salt$hash" is the older shape, still accepted.
+  const parts = stored.includes("$") ? stored.split("$") : stored.split(":");
+  const [scheme, saltHex, hashHex] = parts;
+  if (scheme !== "scrypt" || !saltHex || !hashHex) return false;
+  const expected = Buffer.from(hashHex, "hex");
+  if (expected.length === 0) return false;
+  const actual = await scrypt(password, Buffer.from(saltHex, "hex"), expected.length);
+  return crypto.timingSafeEqual(expected, actual);
+}
+
+export const adminConfigured = () => !!process.env.ADMIN_PASSWORD_HASH && !!process.env.ADMIN_SESSION_SECRET;
+
+function sign(payload: string) {
+  const secret = process.env.ADMIN_SESSION_SECRET;
+  if (!secret) return "";
+  return crypto.createHmac("sha256", secret).update(payload).digest("base64url");
+}
+
+export async function createSession() {
+  const expires = String(Date.now() + MAX_AGE_S * 1000);
+  const jar = await cookies();
+  jar.set(COOKIE, `${expires}.${sign(expires)}`, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: MAX_AGE_S,
+  });
+}
+
+export async function destroySession() {
+  (await cookies()).delete(COOKIE);
+}
+
+/** True only for a cookie this server signed and that hasn't expired. */
+export async function isSignedIn() {
+  if (!adminConfigured()) return false;
+  const raw = (await cookies()).get(COOKIE)?.value;
+  if (!raw) return false;
+  const [expires, signature] = raw.split(".");
+  if (!expires || !signature) return false;
+  const expected = sign(expires);
+  if (expected.length !== signature.length) return false;
+  if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature))) return false;
+  return Number(expires) > Date.now();
+}

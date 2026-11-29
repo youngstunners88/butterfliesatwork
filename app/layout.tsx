@@ -1,10 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Outfit, Playfair_Display } from "next/font/google";
-import { RevealObserver } from "@/components/brand/RevealObserver";
-import { HostBadgeOffset } from "@/components/layout/HostBadgeOffset";
-import { SiteFooter } from "@/components/layout/SiteFooter";
-import { SiteHeader } from "@/components/layout/SiteHeader";
-import { WhatsAppFab } from "@/components/layout/WhatsAppFab";
+import { CartProvider } from "@/components/shop/CartProvider";
 import { getHome, getProducts, getSettings } from "@/lib/content";
 import { openingHoursSpec } from "@/lib/hours";
 import { noIndex, siteUrl } from "@/lib/utils";
@@ -74,12 +70,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       </head>
       <body className="min-h-dvh">
-        <SiteHeader businessName={settings.businessName} />
-        <main id="main">{children}</main>
-        <SiteFooter settings={settings} />
-        <WhatsAppFab contact={{ whatsapp: settings.whatsapp, whatsappLink: settings.whatsappLink }} />
-        <RevealObserver />
-        <HostBadgeOffset />
+        <CartProvider>{children}</CartProvider>
       </body>
     </html>
   );

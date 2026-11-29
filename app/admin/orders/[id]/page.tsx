@@ -1,0 +1,220 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { ArrowLeft, FileText, Mail, MapPin, Phone } from "lucide-react";
+import { Container } from "@/components/ui";
+import { isSignedIn } from "@/lib/auth";
+import { getOrder } from "@/lib/orders";
+import { ORDER_STATUSES, orderTotal, statusLabel, statusTone } from "@/lib/orders/types";
+import { changeStatus, quoteCourier, saveNote } from "@/lib/admin/actions";
+import { cn, formatPrice, whatsappLink } from "@/lib/utils";
+
+export const metadata: Metadata = { title: "Order", robots: { index: false, follow: false } };
+export const dynamic = "force-dynamic";
+
+export default async function AdminOrderPage({ params }: { params: Promise<{ id: string }> }) {
+  if (!(await isSignedIn())) redirect("/admin");
+  const { id } = await params;
+  const order = await getOrder(id);
+  if (!order) notFound();
+
+  const total = orderTotal(order);
+
+  return (
+    <div className="bg-bg">
+      <Container className="py-8 sm:py-10">
+        <Link href="/admin" className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-ink">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> All orders
+        </Link>
+
+        <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="font-mono text-2xl font-semibold tracking-tight sm:text-3xl">{order.reference}</h1>
+            <p className="mt-1 text-sm text-muted">
+              Placed {new Date(order.createdAt).toLocaleString("en-ZA", { dateStyle: "long", timeStyle: "short" })}
+            </p>
+          </div>
+          <span className={cn("rounded-full px-4 py-2 text-sm font-semibold", statusTone[order.status])}>{statusLabel[order.status]}</span>
+        </div>
+
+        <div className="mt-6 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+          <div className="space-y-5">
+            {/* items */}
+            <section className="rounded-[var(--radius-card)] bg-white p-5 ring-1 ring-line">
+              <h2 className="text-lg font-semibold">What they ordered</h2>
+              <table className="mt-3 w-full text-sm">
+                <tbody>
+                  {order.items.map((i) => (
+                    <tr key={`${i.slug}-${i.option}`} className="border-b border-line last:border-0">
+                      <td className="py-2.5">
+                        <Link href={`/shop/${i.slug}`} className="font-semibold hover:text-rose">
+                          {i.name}
+                        </Link>
+                        {i.option && <span className="block text-muted">{i.option}</span>}
+                        {i.sku && <span className="block text-xs text-muted">{i.sku}</span>}
+                      </td>
+                      <td className="py-2.5 text-center tabular-nums text-muted">{i.quantity} ×</td>
+                      <td className="py-2.5 text-right font-semibold tabular-nums">{formatPrice(i.price * i.quantity)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              <div className="mt-3 flex justify-between border-t border-line pt-3 text-sm">
+                <span className="text-muted">Subtotal</span>
+                <span className="font-semibold tabular-nums">{formatPrice(order.subtotal)}</span>
+              </div>
+
+              <form action={quoteCourier} className="mt-3 flex flex-wrap items-end gap-2 border-t border-line pt-3">
+                <input type="hidden" name="id" value={order.id} />
+                <label className="flex-1 text-sm">
+                  <span className="text-muted">Courier quote (R)</span>
+                  <input
+                    name="courier"
+                    type="number"
+                    min="0"
+                    step="1"
+                    defaultValue={order.courier ?? ""}
+                    placeholder="not quoted yet"
+                    className="mt-1 block w-full rounded-xl border border-line px-3 py-2 tabular-nums focus:border-rose focus:outline-none"
+                  />
+                </label>
+                <button className="inline-flex min-h-10 items-center rounded-full bg-ink px-4 text-sm font-semibold text-white">Save quote</button>
+              </form>
+
+              <div className="mt-3 flex justify-between border-t border-line pt-3 text-base font-bold">
+                <span>Total</span>
+                <span className="tabular-nums">{order.courier === null ? `${formatPrice(order.subtotal)} + courier` : formatPrice(total)}</span>
+              </div>
+            </section>
+
+            {/* proof */}
+            <section className="rounded-[var(--radius-card)] bg-white p-5 ring-1 ring-line">
+              <h2 className="text-lg font-semibold">Payment</h2>
+              {order.payment.proof ? (
+                <div className="mt-3 rounded-2xl bg-sage-soft p-4">
+                  <p className="inline-flex items-center gap-2 text-sm font-semibold text-sage-ink">
+                    <FileText className="h-4 w-4" aria-hidden="true" /> Proof uploaded{" "}
+                    {new Date(order.payment.proof.uploadedAt).toLocaleString("en-ZA", { dateStyle: "short", timeStyle: "short" })}
+                  </p>
+                  <a
+                    href={`/api/admin/proof/${order.id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-flex min-h-10 items-center rounded-full bg-white px-4 text-sm font-semibold text-sage-ink ring-1 ring-sage/30"
+                  >
+                    Open {order.payment.proof.filename}
+                  </a>
+                  <p className="mt-2 text-xs text-sage-ink/80">
+                    Check your bank statement for {order.reference}, then mark the order paid.
+                  </p>
+                </div>
+              ) : (
+                <p className="mt-2 text-sm text-muted">No proof of payment yet.</p>
+              )}
+
+              {order.payment.paidAt && (
+                <p className="mt-3 text-sm text-muted">
+                  Marked paid {new Date(order.payment.paidAt).toLocaleString("en-ZA", { dateStyle: "medium", timeStyle: "short" })}
+                </p>
+              )}
+
+              <form action={changeStatus} className="mt-4 flex flex-wrap items-end gap-2">
+                <input type="hidden" name="id" value={order.id} />
+                <label className="flex-1 text-sm">
+                  <span className="text-muted">Move to</span>
+                  <select name="status" defaultValue={order.status} className="mt-1 block w-full rounded-xl border border-line bg-white px-3 py-2 focus:border-rose focus:outline-none">
+                    {ORDER_STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        {statusLabel[s]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <input name="note" placeholder="note (optional)" className="min-w-40 flex-1 rounded-xl border border-line px-3 py-2 text-sm focus:border-rose focus:outline-none" />
+                <button className="inline-flex min-h-10 items-center rounded-full bg-rose px-4 text-sm font-semibold text-white hover:bg-rose-dark">
+                  Update
+                </button>
+              </form>
+            </section>
+
+            {/* timeline */}
+            <section className="rounded-[var(--radius-card)] bg-white p-5 ring-1 ring-line">
+              <h2 className="text-lg font-semibold">History</h2>
+              <ol className="mt-3 space-y-3 text-sm">
+                {[...order.timeline].reverse().map((t, i) => (
+                  <li key={`${t.at}-${i}`} className="flex gap-3">
+                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-rose" aria-hidden="true" />
+                    <span>
+                      <span className="font-semibold">{statusLabel[t.status]}</span>
+                      {t.note && <span className="text-muted"> · {t.note}</span>}
+                      <span className="block text-xs text-muted">{new Date(t.at).toLocaleString("en-ZA", { dateStyle: "medium", timeStyle: "short" })}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          </div>
+
+          {/* customer */}
+          <aside className="space-y-5">
+            <section className="rounded-[var(--radius-card)] bg-white p-5 ring-1 ring-line">
+              <h2 className="text-lg font-semibold">Customer</h2>
+              <p className="mt-2 text-base font-semibold">{order.customer.name}</p>
+              <ul className="mt-3 space-y-2 text-sm">
+                <li className="flex items-center gap-2">
+                  <Phone className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                  <a href={`tel:${order.customer.phone}`} className="hover:text-rose">
+                    {order.customer.phone}
+                  </a>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Mail className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                  <a href={`mailto:${order.customer.email}`} className="break-all hover:text-rose">
+                    {order.customer.email}
+                  </a>
+                </li>
+                <li className="flex items-start gap-2">
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                  <span className="text-muted">
+                    {order.customer.address}
+                    <br />
+                    {order.customer.city}, {order.customer.province}, {order.customer.postalCode}
+                  </span>
+                </li>
+              </ul>
+              <a
+                href={whatsappLink(order.customer.phone, `Hi ${order.customer.name.split(" ")[0]}, it's Butterflies @ Work about your order ${order.reference}.`)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[#1F7A4D] px-4 text-sm font-semibold text-white"
+              >
+                WhatsApp {order.customer.name.split(" ")[0]}
+              </a>
+              <p className="mt-3 text-xs text-muted">
+                Marketing: {order.customer.marketingOptIn ? "opted in" : "not opted in"}
+              </p>
+            </section>
+
+            <section className="rounded-[var(--radius-card)] bg-white p-5 ring-1 ring-line">
+              <h2 className="text-lg font-semibold">Notes</h2>
+              <form action={saveNote} className="mt-2">
+                <input type="hidden" name="id" value={order.id} />
+                <textarea
+                  name="note"
+                  rows={5}
+                  defaultValue={order.customer.notes}
+                  className="block w-full rounded-2xl border border-line px-3 py-2 text-sm focus:border-rose focus:outline-none"
+                  placeholder="Colours chosen, deadline, anything the customer told you…"
+                />
+                <button className="mt-2 inline-flex min-h-10 items-center rounded-full border border-line px-4 text-sm font-semibold hover:border-rose hover:text-rose">
+                  Save note
+                </button>
+              </form>
+            </section>
+          </aside>
+        </div>
+      </Container>
+    </div>
+  );
+}

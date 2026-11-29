@@ -8,6 +8,12 @@ export function Price({ amount, from, className }: { amount: number; from?: bool
   return <span className={cn("font-semibold text-ink tabular-nums", className)}>{formatPrice(amount, from)}</span>;
 }
 
+/** Price as shown in the catalogue: unconfirmed prices ask for an enquiry instead of guessing. */
+export function ProductPrice({ product, className }: { product: { price: number; priceFrom: boolean; priceConfirmed?: boolean }; className?: string }) {
+  if (product.priceConfirmed === false) return <span className={cn("font-semibold text-muted", className)}>Price on request</span>;
+  return <Price amount={product.price} from={product.priceFrom} className={className} />;
+}
+
 /** Service-area rule chip. `jhb` = nails, `courier` = physical products. */
 export function ServiceAreaBadge({ kind, text, className }: { kind: "jhb" | "courier"; text: string; className?: string }) {
   const Icon = kind === "jhb" ? MapPin : Truck;
@@ -37,7 +43,7 @@ export function FramedImage({ img, sizes, priority, className }: { img: SizedIma
 
 export function ProductCard({ product, index = 0, priority, compact }: { product: Product; index?: number; priority?: boolean; compact?: boolean }) {
   const img = product.images[0];
-  const href = product.category === "beaded" ? `/beaded-crafts/${product.slug}` : `/custom-orders#${product.slug}`;
+  const href = product.category === "beaded" ? `/shop/${product.slug}` : `/custom-orders#${product.slug}`;
   return (
     <article className="reveal group" style={{ ["--i" as string]: index }} id={product.category === "custom" ? product.slug : undefined}>
       <Link href={href} className="block rounded-[var(--radius-card)]">
@@ -47,7 +53,7 @@ export function ProductCard({ product, index = 0, priority, compact }: { product
         </div>
         <div className={cn("mt-4 flex justify-between", compact ? "flex-col gap-0.5" : "items-baseline gap-4")}>
           <h3 className={cn("font-semibold group-hover:text-rose", compact ? "text-base" : "text-lg")}>{product.name}</h3>
-          <Price amount={product.price} from={product.priceFrom} />
+          <ProductPrice product={product} />
         </div>
         {!compact && <p className="mt-1 text-muted">{product.summary}</p>}
         {product.leadTime && <p className="mt-1 text-sm text-muted">{product.leadTime}</p>}

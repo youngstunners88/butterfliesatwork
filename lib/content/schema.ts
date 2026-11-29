@@ -62,16 +62,44 @@ export const homeSchema = z.object({
   closingText: z.string(),
 });
 
+/**
+ * Editorial "styled on" imagery. These are AI-generated people wearing/using the real product,
+ * so every one carries `aiGenerated` and the UI must label it. Never let one stand in as a photo
+ * of the owner's work (brief §4): the real product photos are `images`.
+ */
+const styledOnImage = z.object({
+  src: imagePath,
+  alt,
+  /** Which scene it came from in docs/06-flow-imagery-pack.md */
+  scene: z.string().default(""),
+  aiGenerated: z.boolean().default(true),
+});
+
+export const products_collections = ["charms", "bracelets", "earrings", "bookmarks", "sets", "necklaces"] as const;
+export type ProductCollection = (typeof products_collections)[number];
+
 export const productSchema = z.object({
   name: z.string().min(2),
   category: z.enum(["beaded", "custom"]),
+  /** Catalogue grouping. Drives the /shop filter chips. */
+  collection: z.enum(products_collections).default("charms"),
+  /** Shown in the admin order export and on the product chip. */
+  sku: z.string().default(""),
   price: z.number({ error: "price must be a number, no R sign" }).nonnegative(),
+  /** false = the owner hasn't confirmed this price: the site asks customers to enquire instead. */
+  priceConfirmed: z.boolean().default(true),
   priceFrom: z.boolean().default(false),
   summary: z.string().min(5),
   details: z.string().nullish().transform((v) => v ?? ""),
   images: z.array(z.object({ src: imagePath, alt })).min(1, "add at least one photo"),
+  /** AI-generated model shots. Empty until the owner runs the Flow pack. */
+  styledOn: z.array(styledOnImage).default([]),
   options: z.array(z.object({ name: z.string(), values: z.array(z.string()).min(1) })).default([]),
   leadTime: z.string().nullish().transform((v) => v ?? ""),
+  /** null = made to order. A number is the count left before the card shows "Only N left". */
+  stock: z.number().int().nonnegative().nullish().transform((v) => v ?? null),
+  /** Optional ribbon on the card: New, Bestseller, Limited… */
+  badge: z.string().nullish().transform((v) => v ?? ""),
   available: z.boolean().default(true),
   featured: z.boolean().default(false),
   sort: z.number().default(100),
@@ -130,7 +158,12 @@ export type Settings = z.infer<typeof settingsSchema>;
 export type Home = z.infer<typeof homeSchema>;
 /** width/height are read from the photo file at build time (lib/content/image-size.ts); 0 = unknown. */
 export type SizedImage = { src: string; alt: string; width: number; height: number };
-export type Product = Omit<z.infer<typeof productSchema>, "images"> & { slug: string; images: SizedImage[] };
+export type StyledOnImage = z.infer<typeof styledOnImage> & { width: number; height: number };
+export type Product = Omit<z.infer<typeof productSchema>, "images" | "styledOn"> & {
+  slug: string;
+  images: SizedImage[];
+  styledOn: StyledOnImage[];
+};
 export type NailService = z.infer<typeof nailServiceSchema>;
 export type GalleryItem = z.infer<typeof galleryItemSchema> & { id: string; width: number; height: number };
 export type GalleryCategory = (typeof galleryCategories)[number];

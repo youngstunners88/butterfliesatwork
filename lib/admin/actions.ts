@@ -1,0 +1,68 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createSession, destroySession, isSignedIn, verifyPassword } from "@/lib/auth";
+import { advanceOrder, getOrder, updateOrder } from "@/lib/orders";
+import { ORDER_STATUSES, type OrderStatus } from "@/lib/orders/types";
+
+export type LoginState = { ok: false; message?: string } | null;
+
+/** A short delay makes guessing at the single owner password boring. */
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export async function signIn(_prev: LoginState, fd: FormData): Promise<LoginState> {
+  const password = String(fd.get("password") ?? "");
+  if (!password) return { ok: false, message: "Enter your password." };
+
+  const ok = await verifyPassword(password, process.env.ADMIN_PASSWORD_HASH);
+  if (!ok) {
+    await sleep(600);
+    return { ok: false, message: "That password doesn't match. Try again." };
+  }
+  await createSession();
+  redirect("/admin");
+}
+
+export async function signOut() {
+  await destroySession();
+  redirect("/admin");
+}
+
+async function requireAdmin() {
+  if (!(await isSignedIn())) redirect("/admin");
+}
+
+export async function changeStatus(fd: FormData) {
+  await requireAdmin();
+  const id = String(fd.get("id") ?? "");
+  const status = String(fd.get("status") ?? "") as OrderStatus;
+  if (!ORDER_STATUSES.includes(status)) return;
+  const note = String(fd.get("note") ?? "");
+  await advanceOrder(id, status, note || `Set to ${status} by the owner`);
+  revalidatePath("/admin");
+  revalidatePath(`/admin/orders/${id}`);
+  revalidatePath(`/pay/${id}`);
+}
+
+export async function quoteCourier(fd: FormData) {
+  await requireAdmin();
+  const id = String(fd.get("id") ?? "");
+  const raw = String(fd.get("courier") ?? "").trim();
+  const value = raw === "" ? null : Number(raw);
+  if (value !== null && (!Number.isFinite(value) || value < 0)) return;
+  await updateOrder(id, { courier: value });
+  revalidatePath("/admin");
+  revalidatePath(`/admin/orders/${id}`);
+  revalidatePath(`/pay/${id}`);
+}
+
+export async function saveNote(fd: FormData) {
+  await requireAdmin();
+  const id = String(fd.get("id") ?? "");
+  const note = String(fd.get("note") ?? "").slice(0, 500);
+  const order = await getOrder(id);
+  if (!order) return;
+  await updateOrder(id, { customer: { ...order.customer, notes: note } });
+  revalidatePath(`/admin/orders/${id}`);
+}

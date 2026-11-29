@@ -1,0 +1,30 @@
+{
+  "name": "Butterfly Stretch Bracelet",
+  "category": "beaded",
+  "collection": "bracelets",
+  "sku": "BAW-BRA-15",
+  "price": 15,
+  "priceConfirmed": true,
+  "priceFrom": false,
+  "summary": "A stretch bracelet in blues and lilac with pearls, faceted crystals and a little silver butterfly charm.",
+  "details": "Strung on strong elastic so there's no clasp to fiddle with, it slips straight on and sits comfortably all day. The silver butterfly charm is the same one we use on our adjustable bracelet.",
+  "images": [
+    {
+      "src": "/images/products/stretch-bracelet/images/0/src.jpg",
+      "alt": "Blue and lilac beaded stretch bracelet with white pearls, faceted clear crystals and a small silver butterfly charm, on a wooden table"
+    }
+  ],
+  "styledOn": [],
+  "options": [
+    {
+      "name": "Colour",
+      "values": ["Blue & lilac", "Pink & white", "Let us choose"]
+    }
+  ],
+  "leadTime": "Made to order",
+  "stock": null,
+  "badge": "New",
+  "available": true,
+  "featured": true,
+  "sort": 45
+}

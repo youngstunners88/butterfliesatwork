@@ -1,7 +1,10 @@
 {
   "name": "Cellphone Charm",
   "category": "beaded",
+  "collection": "charms",
+  "sku": "BAW-CHM-20",
   "price": 20,
+  "priceConfirmed": true,
   "priceFrom": false,
   "summary": "A hand-strung beaded strap that clips onto your phone.",
   "details": "A beaded strap that hooks onto your phone. Colours vary from piece to piece.",
@@ -9,10 +12,17 @@
     {
       "src": "/images/products/cellphone-charm/images/0/src.jpg",
       "alt": "Blue beaded cellphone charm with silver accents, clipped to a phone held in a hand"
+    },
+    {
+      "src": "/images/products/cellphone-charm/images/1/src.jpg",
+      "alt": "Clear and pale yellow beaded phone charm with a silver butterfly charm, clipped to the side of a black smartphone on a light surface"
     }
   ],
+  "styledOn": [],
   "options": [],
   "leadTime": "Made to order",
+  "stock": null,
+  "badge": "Bestseller",
   "available": true,
   "featured": true,
   "sort": 10

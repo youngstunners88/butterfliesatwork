@@ -20,6 +20,11 @@ Phase status lives in `state.json`. Update it when a gate passes.
 | Forms + email | `docs/01` §Journeys | Server Actions + zod + Resend (`RESEND_API_KEY`, `OWNER_EMAIL`, `FROM_EMAIL`), honeypot + simple rate limit | Each form: valid submit → email arrives; invalid → inline errors; JS-off still submits; thank-you copy matches journey |
 | Nail booking specifics | `docs/01` §Journeys #2 | native `<input type="date">` min=tomorrow + time-window select | Jhb rule visible at the top of the form AND checkbox required |
 | Gallery filter + lightbox | `docs/01` §Gallery, `docs/03` §gallery | `?filter=` URL param, shadcn Dialog | `consentOnFile:false` images absent from build output; keyboard + swipe work |
+| Shop catalogue, cart, checkout | `docs/05`, `content/products/*.json` | `app/(site)/shop`, `components/shop/*`, `lib/orders/*` | `pnpm build`; add-to-basket → pay page in one run |
+| Payments, bank details, QR | `docs/05-payments-and-secrets.md` | `pnpm secrets`, `lib/payments.ts`, `lib/qr.ts` | Never commit a bank detail; `pnpm secrets --show` reports 600 + gitignored |
+| Orders, admin dashboard | `docs/05` §4 | `app/admin/*`, `lib/admin/actions.ts` | Signed-out /admin/orders/* redirects; CSV + proof endpoints return 401 |
+| AI "styled on" imagery | `docs/06-flow-imagery-pack.md` | Google Flow → `pnpm ingest-images` | Every frame has `aiGenerated: true` and the UI badge; real photos stay first |
+| Butterfly cursor / assistant | `app/globals.css` §cursor, `docs/02` | `components/brand/ButterflyCursor.tsx`, `components/chat/ButterflyAssistant.tsx` | Touch + reduced-motion keep the native cursor; assistant KB answers never invent a delivery date |
 | Owner photo drop | `docs/02` §Offline tools | `scripts/optimise-images.sh` (magick/vips) | EXIF/GPS stripped (`exiftool`/`magick identify -verbose` shows no GPS) |
 | Owner sent a photo of a price list | none | `tesseract` → draft JSON | Human diff check before commit |
 | Copy (headlines, CTAs, confirmations, errors) | `docs/00` §7 | skill `design:ux-copy` | Short, warm, growth language; every CTA a verb (Order / Book / Enquire) |
@@ -33,7 +38,10 @@ Phase status lives in `state.json`. Update it when a gate passes.
 | Code review before ship | none | `/code-review`, then `/simplify` | No high findings open |
 
 ## Never route to
-ComfyUI for product/nail imagery · `threejs/gold-particles.js` / Konva / Quiet Money assets · any `ep2-*` / GM-GAME skill · stick-scene (off-brand) · a cart or payment SDK (future phase).
+ComfyUI for product/nail imagery · `threejs/gold-particles.js` / Konva / Quiet Money assets · any `ep2-*` / GM-GAME skill · stick-scene (off-brand) · a card-data payment SDK (customer card details never touch this site).
+
+## Route groups
+`app/(site)/` = everything the public sees (gets the header, footer, WhatsApp button, butterfly assistant and cursor). `app/admin/` and `app/api/` sit outside it on purpose. Adding a public page means adding it inside `(site)`.
 
 ## Tooling notes (learned in the build)
 - `pnpm` 9 lives in `~/.local/bin` (corepack is not available with this Node). `pandoc` and `exiftool` are not installed

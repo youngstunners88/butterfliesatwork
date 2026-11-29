@@ -18,6 +18,25 @@
   --color-sage-soft: #e3ebe5;
   --color-sage-ink: #3b5546; /* text on sage-soft (AA) */
 
+  /* Colour range added for the catalogue (contrast checked 2026-11-29):
+     lilac-ink/lilac-soft 6.82, sky-ink/sky-soft 6.62, gold-ink/gold-soft 6.83,
+     peach-ink/peach-soft 6.03, mint-ink/mint 4.96, white on lilac 5.25, white on sky 5.54,
+     muted on blush 5.39, muted on mint 5.27. */
+  --color-lilac: #7b5ea7;
+  --color-lilac-soft: #ede4f7;
+  --color-lilac-ink: #5b3f86;
+  --color-sky: #2f6f8f;
+  --color-sky-soft: #e0eff6;
+  --color-sky-ink: #23586f;
+  --color-peach: #d98a5f;
+  --color-peach-soft: #ffe8db;
+  --color-peach-ink: #8a4520;
+  --color-mint: #d9f0e4;
+  --color-mint-ink: #4a6b57;
+  --color-blush: #fde8ee;
+  --color-gold-soft: #fbeecd;
+  --color-gold-ink: #6b4c0f;
+
   --font-sans: var(--font-brand), ui-sans-serif, system-ui, sans-serif;
   /* Headings only. ink on bg 14.9:1, ink on surface 13.5:1, white on rose 5.9:1 (AA at any size). */
   --font-display: var(--font-display-brand), Georgia, "Times New Roman", serif;
@@ -220,3 +239,161 @@ body {
     display: none;
   }
 }
+
+/* ================================================================
+   COLOUR: soft gradient washes behind sections. Deliberately low
+   saturation so ink/muted text keeps its AA contrast on top.
+   ================================================================ */
+.wash-warm {
+  background:
+    radial-gradient(70% 90% at 12% 0%, var(--color-blush) 0%, transparent 60%),
+    radial-gradient(60% 80% at 88% 10%, var(--color-lilac-soft) 0%, transparent 58%),
+    radial-gradient(80% 70% at 50% 100%, var(--color-gold-soft) 0%, transparent 62%),
+    var(--color-bg);
+}
+.wash-cool {
+  background:
+    radial-gradient(70% 90% at 85% 0%, var(--color-sky-soft) 0%, transparent 60%),
+    radial-gradient(60% 80% at 10% 30%, var(--color-mint) 0%, transparent 55%),
+    var(--color-bg);
+}
+.wash-festive {
+  background:
+    radial-gradient(55% 80% at 8% 10%, var(--color-peach-soft) 0%, transparent 60%),
+    radial-gradient(55% 80% at 92% 20%, var(--color-lilac-soft) 0%, transparent 58%),
+    radial-gradient(70% 70% at 50% 95%, var(--color-mint) 0%, transparent 60%),
+    var(--color-bg);
+}
+
+/* A faint paper grain over the washes: keeps big colour fields from looking like flat CSS. */
+.grain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.35;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.16'/%3E%3C/svg%3E");
+}
+
+/* Gradient text for the odd headline word. Rose -> lilac -> sky, all >=5:1 on bg. */
+.text-flight {
+  background-image: linear-gradient(96deg, var(--color-rose-dark) 0%, var(--color-lilac-ink) 52%, var(--color-sky-ink) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@supports not (background-clip: text) {
+  .text-flight {
+    color: var(--color-rose-dark);
+    background: none;
+  }
+}
+
+/* ================================================================
+   BUTTERFLY CURSOR
+   The native pointer is hidden only after JS confirms it can drive
+   the replacement (html.butterfly-cursor). Text fields get a real
+   caret cursor back so typing stays precise.
+   ================================================================ */
+html.butterfly-cursor,
+html.butterfly-cursor * {
+  cursor: none !important;
+}
+html.butterfly-cursor input,
+html.butterfly-cursor textarea,
+html.butterfly-cursor select,
+html.butterfly-cursor [contenteditable="true"] {
+  cursor: auto !important;
+}
+
+.bf-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 9999;
+  pointer-events: none;
+  will-change: transform;
+  contain: layout style;
+}
+.bf-cursor__wing {
+  position: absolute;
+  top: -1.25rem; /* half of the 2.5rem height: the body sits on the pointer */
+  height: 2.5rem;
+  width: auto;
+  /* The parent is a zero-size point, so Tailwind's `img { max-width: 100% }` would
+     collapse these to 0px. Opt out and let the intrinsic ratio set the width. */
+  max-width: none;
+  transform-origin: center;
+  will-change: transform;
+  filter: drop-shadow(0 3px 6px rgb(43 35 32 / 0.28));
+}
+.bf-cursor__wing--l {
+  right: 0;
+  transform-origin: 100% 50%;
+}
+.bf-cursor__wing--r {
+  left: 0;
+  transform-origin: 0% 50%;
+}
+.bf-cursor__dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 999px;
+  background: var(--color-rose-dark);
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.9);
+}
+
+/* Click burst */
+.bf-spark {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9998;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* Slow idle flap for the assistant butterfly (and anywhere else a butterfly should breathe). */
+@keyframes bf-flap-left {
+  0%, 100% { transform: rotateY(6deg); }
+  50% { transform: rotateY(48deg); }
+}
+@keyframes bf-flap-right {
+  0%, 100% { transform: rotateY(-6deg); }
+  50% { transform: rotateY(-48deg); }
+}
+.bf-flap-l {
+  transform-origin: 100% 50%;
+  animation: bf-flap-left 2.6s ease-in-out infinite;
+}
+.bf-flap-r {
+  transform-origin: 0% 50%;
+  animation: bf-flap-right 2.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bf-flap-l,
+  .bf-flap-r {
+    animation: none;
+  }
+}
+@keyframes bf-spark-out {
+  from {
+    transform: translate(-50%, -50%) scale(0.3) rotate(var(--rot, 0deg));
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 0px))) scale(1) rotate(var(--rot, 0deg));
+    opacity: 0;
+  }
+}
+
