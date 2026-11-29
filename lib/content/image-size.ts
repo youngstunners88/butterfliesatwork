@@ -3,19 +3,56 @@ import fs from "node:fs";
 import path from "node:path";
 
 /**
- * Real pixel size of a photo in public/, read from the file header at build time (JPEG / PNG / WebP).
- * Lets cards pick a fit for landscape vs portrait shots and lets the gallery reserve the right space (no CLS).
- * No dependency: a few header bytes are enough. Returns null for anything it can't read; callers fall back.
+ * Real pixel size of a photo in public/, read from the file header.
+ * Lets cards pick a fit for landscape vs portrait shots and lets the gallery reserve the right
+ * space (no CLS). No dependency: a few header bytes are enough.
+ *
+ * Two things matter because this now runs per request, not once at build:
+ *  - only the first 128 KB of each file is read (EXIF is stripped, so the SOF is near the start)
+ *  - results are memoised for the life of the server process, so a page render costs zero reads
+ *    after the first hit
  */
-export function imageSize(publicSrc: string): { width: number; height: number } | null {
-  let b: Buffer;
+const cache = new Map<string, { width: number; height: number } | null>();
+const HEADER_BYTES = 128 * 1024;
+
+function readHeader(file: string): Buffer | null {
+  let fd: number | undefined;
   try {
-    b = fs.readFileSync(path.join(process.cwd(), "public", publicSrc));
+    fd = fs.openSync(file, "r");
+    const buf = Buffer.alloc(HEADER_BYTES);
+    const read = fs.readSync(fd, buf, 0, HEADER_BYTES, 0);
+    return buf.subarray(0, read);
   } catch {
     return null;
+  } finally {
+    if (fd !== undefined) {
+      try {
+        fs.closeSync(fd);
+      } catch {
+        /* ignore */
+      }
+    }
   }
+}
+
+export function imageSize(publicSrc: string): { width: number; height: number } | null {
+  if (cache.has(publicSrc)) return cache.get(publicSrc) ?? null;
+
+  const result = measure(publicSrc);
+  cache.set(publicSrc, result);
+  return result;
+}
+
+function measure(publicSrc: string): { width: number; height: number } | null {
+  // Uploaded photos live in blob storage, not on disk: let the browser size them.
+  if (publicSrc.startsWith("/api/media/")) return null;
+
+  const b = readHeader(path.join(process.cwd(), "public", publicSrc));
+  if (!b) return null;
+
   // PNG: IHDR right after the 8-byte signature
   if (b.length > 24 && b.readUInt32BE(0) === 0x89504e47) return { width: b.readUInt32BE(16), height: b.readUInt32BE(20) };
+
   // WebP (VP8X / VP8 / VP8L)
   if (b.length > 30 && b.toString("ascii", 0, 4) === "RIFF" && b.toString("ascii", 8, 12) === "WEBP") {
     const kind = b.toString("ascii", 12, 16);
@@ -26,6 +63,7 @@ export function imageSize(publicSrc: string): { width: number; height: number } 
       return { width: 1 + (n & 0x3fff), height: 1 + ((n >> 14) & 0x3fff) };
     }
   }
+
   // JPEG: walk markers to the first SOFn
   if (b[0] === 0xff && b[1] === 0xd8) {
     let i = 2;

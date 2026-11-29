@@ -1,3 +1,4 @@
+import { Pageview } from "@/components/analytics/Pageview";
 import { RevealObserver } from "@/components/brand/RevealObserver";
 import { ButterflyCursor } from "@/components/brand/ButterflyCursor";
 import { ButterflyAssistant } from "@/components/chat/ButterflyAssistant";
@@ -7,8 +8,9 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { WhatsAppFab } from "@/components/layout/WhatsAppFab";
 import { getSettings } from "@/lib/content";
 
-// Owner edits live in blob storage, so these pages must read at request time.
-export const dynamic = "force-dynamic";
+// Pages stay prerendered (fast, and no per-request work); owner edits call
+// revalidatePath() from /admin, which regenerates on the next request.
+export const revalidate = 3600;
 
 /**
  * Everything the public site wears: header, footer, WhatsApp button, the butterfly assistant.
@@ -24,6 +26,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <SiteFooter settings={settings} />
       <WhatsAppFab contact={contact} />
       <ButterflyAssistant contact={contact} />
+      <Pageview />
       <RevealObserver />
       <HostBadgeOffset />
       <ButterflyCursor />

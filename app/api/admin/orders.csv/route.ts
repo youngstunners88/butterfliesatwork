@@ -30,10 +30,37 @@ const cell = (v: unknown) => {
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
-export async function GET() {
+export async function GET(request: Request) {
   if (!(await isSignedIn())) return new Response("Sign in first", { status: 401 });
 
   const orders = await listOrders();
+
+  // A bank-statement shaped export for bookkeeping software.
+  if (new URL(request.url).searchParams.get("format") === "accounting") {
+    const header = "date,reference,description,contact,gross,transaction_type";
+    const lines = orders
+      .filter((o) => o.payment.paidAt)
+      .sort((a, b) => (a.payment.paidAt ?? "").localeCompare(b.payment.paidAt ?? ""))
+      .map((o) =>
+        [
+          (o.payment.paidAt ?? o.createdAt).slice(0, 10),
+          o.reference,
+          `Butterflies @ Work order ${o.reference} - ${o.items.map((i) => `${i.quantity}x ${i.name}`).join(", ")}`,
+          o.customer.name,
+          orderTotal(o),
+          "EFT received",
+        ]
+          .map(cell)
+          .join(","),
+      );
+    return new Response([header, ...lines].join("\r\n"), {
+      headers: {
+        "content-type": "text/csv; charset=utf-8",
+        "content-disposition": `attachment; filename="butterflies-accounting-${new Date().toISOString().slice(0, 10)}.csv"`,
+        "cache-control": "no-store",
+      },
+    });
+  }
   const rows = orders.map((o) =>
     [
       o.reference,

@@ -17,6 +17,8 @@ export type StoreDriver = {
   del(key: string): Promise<void>;
   /** Key names only, no values. */
   list(prefix: string): Promise<string[]>;
+  /** Existence check. Reading a missing key hangs in this runtime, so always ask first. */
+  has(key: string): Promise<boolean>;
   /** Binary blobs (proof-of-payment images). */
   putFile(key: string, bytes: Uint8Array, contentType: string): Promise<void>;
   getFile(key: string): Promise<{ bytes: Uint8Array; contentType: string } | null>;
@@ -45,32 +47,53 @@ export const onNetlify = Boolean(
 
 async function blobs(): Promise<StoreDriver> {
   const { getStore } = await import("@netlify/blobs");
-  const store = getStore({ name: STORE_NAME, consistency: "strong" });
+  const store = getStore({ name: STORE_NAME });
+  /** Belt and braces: nothing may hang a request, whatever the API does. */
+  const guard = <T>(p: Promise<T>, ms = 6000): Promise<T> =>
+    Promise.race([p, new Promise<T>((_, reject) => setTimeout(() => reject(new Error(`blobs timeout after ${ms}ms`)), ms))]);
+
   return {
+    async has(key) {
+      const page = await guard(store.list({ prefix: key }));
+      return page.blobs.some((b) => b.key === key);
+    },
     async get(key) {
-      return (await store.get(key, { type: "text" })) ?? null;
+      // IMPORTANT: a read of a key that does not exist never resolves in this runtime - it
+      // hangs until the function times out. Ask first, then read.
+      const exists = await guard(store.list({ prefix: key }));
+      if (!exists.blobs.some((b) => b.key === key)) return null;
+      const hit = await guard(store.getWithMetadata(key, { type: "text" }));
+      return hit?.data ?? null;
     },
     async set(key, value) {
-      await store.set(key, value);
+      await guard(store.set(key, value));
     },
     async del(key) {
-      await store.delete(key);
+      await guard(store.delete(key));
     },
     async list(prefix) {
       const out: string[] = [];
-      for await (const page of store.list({ prefix, paginate: true })) out.push(...page.blobs.map((b) => b.key));
+      const pages = await guard(
+        (async () => {
+          const acc: { blobs: { key: string }[] }[] = [];
+          for await (const page of store.list({ prefix, paginate: true })) acc.push(page);
+          return acc;
+        })(),
+      );
+      for (const page of pages) out.push(...page.blobs.map((b) => b.key));
       return out;
     },
     async putFile(key, bytes, contentType) {
-      await store.set(key, new Blob([new Uint8Array(bytes)], { type: contentType }));
+      await guard(store.set(key, new Blob([new Uint8Array(bytes)], { type: contentType })));
     },
     async getFile(key) {
-      const ab = await store.get(key, { type: "arrayBuffer" });
-      if (!ab) return null;
-      const probe = await store.getMetadata(key);
+      const exists = await guard(store.list({ prefix: key }));
+      if (!exists.blobs.some((b) => b.key === key)) return null;
+      const hit = await guard(store.getWithMetadata(key, { type: "arrayBuffer" }));
+      if (!hit) return null;
       return {
-        bytes: new Uint8Array(ab),
-        contentType: (probe?.metadata?.contentType as string | undefined) ?? "application/octet-stream",
+        bytes: new Uint8Array(hit.data),
+        contentType: (hit.metadata?.contentType as string | undefined) ?? "application/octet-stream",
       };
     },
   };
@@ -86,6 +109,14 @@ function fsPath(key: string) {
 
 async function files(): Promise<StoreDriver> {
   return {
+    async has(key) {
+      try {
+        await fs.access(fsPath(key));
+        return true;
+      } catch {
+        return false;
+      }
+    },
     async get(key) {
       try {
         return await fs.readFile(fsPath(key), "utf8");
@@ -145,6 +176,11 @@ function guessType(key: string) {
 
 let driver: Promise<StoreDriver> | null = null;
 export function store(): Promise<StoreDriver> {
-  driver ??= onNetlify ? blobs() : files();
+  // If building the driver fails, clear the memo so the next request can retry instead of
+  // inheriting a permanently rejected promise for the life of the instance.
+  driver ??= (onNetlify ? blobs() : files()).catch((e) => {
+    driver = null;
+    throw e;
+  });
   return driver;
 }

@@ -120,6 +120,31 @@ export async function placeOrder(_prev: CheckoutState, fd: FormData): Promise<Ch
     };
   }
 
+  // 2b. mirror the order into the owner's Google Sheet, if they connected one.
+  //     Never allowed to delay or fail the order.
+  void (async () => {
+    try {
+      const { readConnectorSettings } = await import("@/lib/admin/crm-actions");
+      const { sheetsUrl } = await readConnectorSettings();
+      if (!sheetsUrl) return;
+      await fetch(sheetsUrl, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          reference: order.reference,
+          placed: order.createdAt,
+          customer: parsed.data.name,
+          phone: parsed.data.phone,
+          email: parsed.data.email,
+          items: items.map((i) => `${i.quantity}x ${i.name}${i.option ? ` (${i.option})` : ""}`).join("; "),
+          total: subtotal,
+        }),
+      });
+    } catch (e) {
+      console.error("[sheets] mirror failed", (e as Error).message);
+    }
+  })();
+
   // 3. tell the owner and the customer. Never block the order on email.
   await sendEmail({
     to: process.env.OWNER_EMAIL || s.email,

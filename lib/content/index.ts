@@ -12,7 +12,6 @@
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
-import { cache } from "react";
 import type { z } from "zod";
 import {
   aboutSchema,
@@ -32,8 +31,8 @@ import { readAllOverrides } from "./overrides";
 
 const ROOT = path.join(process.cwd(), "content");
 
-/** One read of the override blob per request, shared by every getter below. */
-const overrides = cache(readAllOverrides);
+/** One read of the override blob per request-ish, shared by every getter below. */
+const overrides = () => readAllOverrides();
 
 const sized = (src: string): { width: number; height: number } => imageSize(src) ?? { width: 0, height: 0 };
 
