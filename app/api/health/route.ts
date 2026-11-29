@@ -1,39 +1,57 @@
 import { NextResponse } from "next/server";
+import { onNetlify, onVercel, store } from "@/lib/orders/store";
+import { readAllOverrides } from "@/lib/content/overrides";
+import { getProducts } from "@/lib/content";
 
-/** Diagnoses Netlify Blobs read paths. Not linked from anywhere; safe to delete. */
+/** Diagnostic endpoint: which storage driver is live, and can it read? */
 export const dynamic = "force-dynamic";
 
-const timed = async <T,>(label: string, fn: () => Promise<T>, ms = 6000) => {
-  const t0 = Date.now();
-  try {
-    const value = await Promise.race([fn(), new Promise((_, r) => setTimeout(() => r(new Error("timeout")), ms))]);
-    return { label, ms: Date.now() - t0, ok: true, value: typeof value === "string" ? value.slice(0, 60) : typeof value };
-  } catch (e) {
-    return { label, ms: Date.now() - t0, ok: false, error: (e as Error).message };
-  }
-};
-
 export async function GET() {
-  const { getStore } = await import("@netlify/blobs");
-  const out: unknown[] = [];
+  const t0 = Date.now();
+  const marks: Record<string, number> = {};
+  const errors: string[] = [];
 
-  const mk = await timed("getStore", async () => {
-    const s = getStore({ name: "baw-orders" });
-    return s ? "ok" : "null";
-  });
-  out.push(mk);
-
-  if (mk.ok) {
-    const store = getStore({ name: "baw-orders" });
-    out.push(await timed("write", () => store.set("diag/probe.txt", "hello")));
-    out.push(await timed("get(type:text)", () => store.get("diag/probe.txt", { type: "text" })));
-    out.push(await timed("get(no opts)", () => store.get("diag/probe.txt")));
-    out.push(await timed("get(missing,type:text)", () => store.get("diag/missing.txt", { type: "text" })));
-    out.push(await timed("list", async () => {
-      const page = await store.list({ prefix: "diag/" });
-      return page.blobs.map((b) => b.key).join(",");
-    }));
+  let overrides = 0;
+  try {
+    const ov = await readAllOverrides();
+    overrides = Object.keys(ov).length;
+  } catch (e) {
+    errors.push(`overrides: ${(e as Error).message}`);
   }
+  marks.overrides = Date.now() - t0;
 
-  return NextResponse.json({ node: process.version, hasContext: !!process.env.NETLIFY_BLOBS_CONTEXT, results: out });
+  const t1 = Date.now();
+  let roundTrip = false;
+  try {
+    const s = await store();
+    const probe = `diag/probe-${Date.now()}.json`;
+    await s.set(probe, JSON.stringify({ ok: true }));
+    roundTrip = (await s.get(probe)) !== null;
+    await s.del(probe);
+  } catch (e) {
+    errors.push(`storage: ${(e as Error).message}`);
+  }
+  marks.storage = Date.now() - t1;
+
+  const t2 = Date.now();
+  let products = 0;
+  try {
+    products = (await getProducts()).length;
+  } catch (e) {
+    errors.push(`products: ${(e as Error).message}`);
+  }
+  marks.products = Date.now() - t2;
+
+  return NextResponse.json({
+    ok: errors.length === 0 && roundTrip,
+    driver: onVercel ? "vercel-blob" : onNetlify ? "netlify-blobs" : "filesystem",
+    storageRoundTrip: roundTrip,
+    totalMs: Date.now() - t0,
+    marks,
+    overrides,
+    products,
+    errors,
+    node: process.version,
+    region: process.env.VERCEL_REGION ?? process.env.AWS_REGION ?? "unknown",
+  });
 }
