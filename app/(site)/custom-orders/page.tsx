@@ -12,12 +12,12 @@ export const metadata: Metadata = {
 };
 
 
-export default function CustomOrdersPage() {
-  const items = getProducts("custom");
-  const page = getCustomOrders();
-  const settings = getSettings();
+export default async function CustomOrdersPage() {
+  const items = (await getProducts("custom"));
+  const page = (await getCustomOrders());
+  const settings = (await getSettings());
   // Real custom work from the gallery (already filtered to consentOnFile)
-  const examples = getGallery().filter((g) => g.category === "custom");
+  const examples = (await getGallery()).filter((g) => g.category === "custom");
   const lead = examples[0];
   return (
     <>

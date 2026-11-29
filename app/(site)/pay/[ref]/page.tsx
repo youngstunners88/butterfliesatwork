@@ -42,7 +42,7 @@ export default async function PayPage({ params }: { params: Promise<{ ref: strin
   }
 
   const bank = getBankDetails();
-  const settings = getSettings();
+  const settings = (await getSettings());
   const total = orderTotal(order);
   const courierUnknown = order.courier === null;
   const paid = order.status === "paid" || order.status === "making" || order.status === "shipped" || order.status === "delivered";

@@ -68,10 +68,11 @@ function Card({ product, index }: { product: Product; index: number }) {
   const [hovered, setHovered] = useState(false);
   const styled = product.styledOn[0];
   const photo = product.images[0];
-  const showingStyled = hovered && !!styled;
-  // Landscape product shots are shown whole on a soft blurred copy of themselves,
-  // so a bracelet lying flat in a wide photo isn't sliced by the portrait frame.
-  const landscape = photo.width > 0 && photo.width / photo.height > 1.1;
+  // Cards lead with the campaign shot when there is one (it sells), and reveal the real
+  // product photo on hover. The badge keeps it honest either way.
+  const showingPhoto = hovered && !!styled;
+  const hero = styled ?? photo;
+  const heroLandscape = hero.width > 0 && hero.width / hero.height > 1.1;
 
   return (
     <article
@@ -82,36 +83,36 @@ function Card({ product, index }: { product: Product; index: number }) {
     >
       <Link href={`/shop/${product.slug}`} className="block focus-visible:outline-none">
         <div className="relative aspect-[4/5] overflow-hidden rounded-[var(--radius-card)] bg-surface ring-1 ring-line transition-shadow duration-300 group-hover:shadow-[var(--shadow-lift)] group-hover:ring-2 group-hover:ring-rose/30">
-          {landscape && (
+          {heroLandscape && (
             <Image
-              src={photo.src}
+              src={hero.src}
               alt=""
               aria-hidden="true"
               fill
               sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 92vw"
-              className={cn("scale-125 object-cover opacity-60 blur-2xl transition-opacity duration-500", showingStyled && "opacity-0")}
+              className={cn("scale-125 object-cover opacity-60 blur-2xl transition-opacity duration-500", showingPhoto && "opacity-0")}
             />
           )}
-          {/* real product photo */}
+          {/* campaign shot, or the product photo when there is no campaign shot yet */}
           <Image
-            src={photo.src}
-            alt={photo.alt}
+            src={hero.src}
+            alt={hero.alt}
             fill
             sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 92vw"
             className={cn(
               "transition-all duration-500",
-              landscape ? "object-contain" : "object-cover",
-              showingStyled ? "scale-105 opacity-0" : "opacity-100 group-hover:scale-[1.03]",
+              heroLandscape ? "object-contain" : "object-cover",
+              showingPhoto ? "scale-105 opacity-0" : "opacity-100 group-hover:scale-[1.03]",
             )}
           />
-          {/* AI model shot, only once the owner has run the Flow pack */}
+          {/* the real product, revealed on hover */}
           {styled && (
             <Image
-              src={styled.src}
-              alt={styled.alt}
+              src={photo.src}
+              alt={photo.alt}
               fill
               sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 92vw"
-              className={cn("object-cover transition-opacity duration-500", showingStyled ? "opacity-100" : "opacity-0")}
+              className={cn("object-cover transition-opacity duration-500", showingPhoto ? "opacity-100" : "opacity-0")}
             />
           )}
 
@@ -123,9 +124,10 @@ function Card({ product, index }: { product: Product; index: number }) {
           {!product.available && (
             <span className="absolute right-3 top-3 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-ink">Sold out</span>
           )}
-          {showingStyled && (
+          {styled && (
             <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-ink/85 px-2.5 py-1 text-[11px] font-medium text-white">
-              <Sparkles className="h-3 w-3" aria-hidden="true" /> AI-styled · piece is real
+              <Sparkles className="h-3 w-3" aria-hidden="true" />
+              {showingPhoto ? "Real product photo" : "AI-styled · piece is real"}
             </span>
           )}
         </div>

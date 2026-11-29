@@ -1,6 +1,8 @@
 import { z } from "zod";
 
-const imagePath = z.string().regex(/^\/images\/.+\.(jpe?g|png|webp|avif)$/i, "must be a path like /images/products/name.jpg");
+const imagePath = z
+  .string()
+  .regex(/^(\/images\/|\/api\/media\/).+\.(jpe?g|png|webp|avif)$/i, "must be a path under /images/ or an uploaded /api/media/ file");
 const alt = z.string().min(8, "alt text must describe the image (8+ characters)");
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "24-hour time like 09:00");

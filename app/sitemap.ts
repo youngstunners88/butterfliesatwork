@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { getProducts } from "@/lib/content";
 import { siteUrl } from "@/lib/utils";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages = [
     "",
     "/shop",
@@ -22,7 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly" as const,
       priority: p === "" || p === "/shop" ? 1 : 0.7,
     })),
-    ...getProducts("beaded").map((p) => ({
+    ...(await getProducts("beaded")).map((p) => ({
       url: `${siteUrl}/shop/${p.slug}`,
       lastModified: now,
       changeFrequency: "weekly" as const,

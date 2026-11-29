@@ -16,9 +16,9 @@ type Props = { searchParams: Promise<{ filter?: string }> };
 export default async function OurWorkPage({ searchParams }: Props) {
   const { filter } = await searchParams;
   const active = galleryCategories.includes(filter as GalleryCategory) ? (filter as GalleryCategory) : null;
-  const all = getGallery();
+  const all = (await getGallery());
   const items = all.filter((g) => !active || g.category === active);
-  const settings = getSettings();
+  const settings = (await getSettings());
   // Only categories that have photos get a chip; empty ones would be dead ends.
   const chips: { key: GalleryCategory | null; label: string }[] = [
     { key: null, label: "All" },

@@ -18,7 +18,32 @@
       "alt": "Clear and pale yellow beaded phone charm with a silver butterfly charm, clipped to the side of a black smartphone on a light surface"
     }
   ],
-  "styledOn": [],
+  "styledOn": [
+    {
+      "src": "/images/products/cellphone-charm/styled/0.jpg",
+      "alt": "A father holding up a phone for a selfie with his young daughter reaching for it, the beaded phone charm swinging between them",
+      "scene": "01-dad-daughter",
+      "aiGenerated": true
+    },
+    {
+      "src": "/images/products/cellphone-charm/styled/1.jpg",
+      "alt": "A young woman laughing against a saturated cobalt wall, holding a phone whose blue beaded charm with a silver butterfly swings into the flash",
+      "scene": "02-flash-cobalt",
+      "aiGenerated": true
+    },
+    {
+      "src": "/images/products/cellphone-charm/styled/2.jpg",
+      "alt": "A young woman in a lime polka-dot blouse holding a pink phone, its beaded charm of yellow and lilac beads with a silver butterfly hanging in sharp focus",
+      "scene": "03-lime-portrait",
+      "aiGenerated": true
+    },
+    {
+      "src": "/images/products/cellphone-charm/styled/3.jpg",
+      "alt": "A mirror selfie against hot pink tiles, a beaded phone charm with a silver butterfly hanging from the phone",
+      "scene": "04-mirror-pink",
+      "aiGenerated": true
+    }
+  ],
   "options": [],
   "leadTime": "Made to order",
   "stock": null,

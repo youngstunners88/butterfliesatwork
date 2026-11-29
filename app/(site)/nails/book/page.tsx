@@ -13,8 +13,8 @@ type Props = { searchParams: Promise<{ service?: string }> };
 
 export default async function BookPage({ searchParams }: Props) {
   const { service } = await searchParams;
-  const services = getNailServices();
-  const settings = getSettings();
+  const services = (await getNailServices());
+  const settings = (await getSettings());
   const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
   const valid = services.some((s) => s.slug === service) ? service : undefined;
 

@@ -14,11 +14,33 @@
       "alt": "Hand-knotted black macrame cord bracelet with an adjustable slider and a glossy red smiley face charm, on a woven surface"
     }
   ],
-  "styledOn": [],
+  "styledOn": [
+    {
+      "src": "/images/products/cord-charm-bracelet/styled/2.jpg",
+      "alt": "A young man turning and grinning in front of a tangerine wall, the black knotted cord bracelet and its red smiley charm sharp on his raised wrist",
+      "scene": "03-street-orange",
+      "aiGenerated": true
+    },
+    {
+      "src": "/images/products/cord-charm-bracelet/styled/0.jpg",
+      "alt": "A couple relaxing in a car in late afternoon light, the red charm cord bracelet visible on his wrist",
+      "scene": "01-car-couple",
+      "aiGenerated": true
+    },
+    {
+      "src": "/images/products/cord-charm-bracelet/styled/1.jpg",
+      "alt": "Four hands stacked on hot pink, one wrist wearing the black knotted cord bracelet with its red smiley charm",
+      "scene": "02-hands-stack",
+      "aiGenerated": true
+    }
+  ],
   "options": [
     {
       "name": "Charm",
-      "values": ["Red smiley", "Ask for another charm"]
+      "values": [
+        "Red smiley",
+        "Ask for another charm"
+      ]
     }
   ],
   "leadTime": "Made to order",

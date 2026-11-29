@@ -13,9 +13,9 @@ export const metadata: Metadata = {
     "Every handmade piece from Butterflies @ Work: beaded charms, bracelets, earrings, bookmarks and matching sets. Order online, pay by EFT, couriered across South Africa.",
 };
 
-export default function ShopPage() {
-  const products = getProducts().filter((p) => p.category === "beaded");
-  const settings = getSettings();
+export default async function ShopPage() {
+  const products = (await getProducts()).filter((p) => p.category === "beaded");
+  const settings = (await getSettings());
   const canPay = paymentsConfigured();
   const live = products.filter((p) => p.available);
   const from = live.length ? Math.min(...live.filter((p) => p.priceConfirmed).map((p) => p.price)) : 0;

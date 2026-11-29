@@ -4,8 +4,8 @@ import { getSettings } from "@/lib/content";
 
 export const metadata: Metadata = { title: "Privacy (POPIA)", description: "How we handle your personal information." };
 
-export default function PrivacyPage() {
-  const s = getSettings();
+export default async function PrivacyPage() {
+  const s = (await getSettings());
   return (
     <>
       <PageIntro title="Privacy notice" />

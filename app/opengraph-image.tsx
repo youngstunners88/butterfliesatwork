@@ -6,7 +6,7 @@ export const alt = "Butterflies @ Work: handmade beadwork, custom pieces and nai
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-export default function OgImage() {
+export default async function OgImage() {
   // The owner's logo butterfly, embedded so the share card carries the real brand mark.
   const mark = `data:image/png;base64,${fs.readFileSync(path.join(process.cwd(), "public/images/brand/butterfly-mark.png")).toString("base64")}`;
   return new ImageResponse(

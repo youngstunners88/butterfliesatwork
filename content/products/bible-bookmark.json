@@ -18,7 +18,14 @@
       "alt": "Close-up of a braided beaded Bible bookmark with blue and purple letter beads spelling YAHWEH and ELOHIM"
     }
   ],
-  "styledOn": [],
+  "styledOn": [
+    {
+      "src": "/images/products/bible-bookmark/styled/0.jpg",
+      "alt": "A young woman reading an open Bible at a pale wooden table, the beaded and braided bookmark lying across the page in warm morning light",
+      "scene": "01-bible-morning",
+      "aiGenerated": true
+    }
+  ],
   "options": [
     {
       "name": "Colours & design",

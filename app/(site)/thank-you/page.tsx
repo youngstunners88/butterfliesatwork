@@ -34,7 +34,7 @@ type Props = { searchParams: Promise<{ type?: string }> };
 export default async function ThankYouPage({ searchParams }: Props) {
   const { type } = await searchParams;
   const c = COPY[(type as keyof typeof COPY) in COPY ? (type as keyof typeof COPY) : "contact"];
-  const s = getSettings();
+  const s = (await getSettings());
   return (
     <Container className="max-w-2xl pt-8 pb-28 text-center sm:py-24">
       <HeroUnfold className="mx-auto w-28 sm:w-44" />

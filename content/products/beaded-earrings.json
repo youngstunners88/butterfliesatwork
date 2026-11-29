@@ -14,11 +14,46 @@
       "alt": "Two pairs of handmade beaded drop earrings hanging on a wooden rail: one with blue and gold beads and red accents, one with marbled pink cube beads"
     }
   ],
-  "styledOn": [],
+  "styledOn": [
+    {
+      "src": "/images/products/beaded-earrings/styled/3.jpg",
+      "alt": "Two women dancing mid-spin in lime and magenta outfits, their beaded drop earrings swinging and catching the light",
+      "scene": "04-motion-spin",
+      "aiGenerated": true
+    },
+    {
+      "src": "/images/products/beaded-earrings/styled/0.jpg",
+      "alt": "Close profile of a young woman wearing a marbled pink cube beaded drop earring, the second earring soft in the background",
+      "scene": "01-earring-profile",
+      "aiGenerated": true
+    },
+    {
+      "src": "/images/products/beaded-earrings/styled/1.jpg",
+      "alt": "A young woman laughing against a cobalt wall wearing blue and gold beaded drop earrings",
+      "scene": "02-flash-cobalt",
+      "aiGenerated": true
+    },
+    {
+      "src": "/images/products/beaded-earrings/styled/2.jpg",
+      "alt": "Three friends laughing on a rooftop at golden hour, one wearing blue and gold beaded drop earrings",
+      "scene": "03-group-rooftop",
+      "aiGenerated": true
+    },
+    {
+      "src": "/images/products/beaded-earrings/styled/4.jpg",
+      "alt": "Two women laughing together at the edge of a pool, both wearing beaded drop earrings in the afternoon sun",
+      "scene": "05-poolside",
+      "aiGenerated": true
+    }
+  ],
   "options": [
     {
       "name": "Style",
-      "values": ["Blue & gold beads", "Marbled pink cube", "Surprise me"]
+      "values": [
+        "Blue & gold beads",
+        "Marbled pink cube",
+        "Surprise me"
+      ]
     }
   ],
   "leadTime": "Made to order",

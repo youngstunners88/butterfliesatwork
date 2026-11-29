@@ -7,13 +7,13 @@ import { Container } from "@/components/ui";
 import { getProduct, getProducts } from "@/lib/content";
 import { siteUrl } from "@/lib/utils";
 
-export function generateStaticParams() {
-  return getProducts("beaded").map((p) => ({ slug: p.slug }));
+export async function generateStaticParams() {
+  return (await getProducts("beaded")).map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const product = getProduct(slug);
+  const product = (await getProduct(slug));
   if (!product) return { title: "Piece not found" };
   return {
     title: product.name,
@@ -29,10 +29,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const product = getProduct(slug);
+  const product = (await getProduct(slug));
   if (!product || product.category !== "beaded") notFound();
 
-  const related = getProducts("beaded")
+  const related = (await getProducts("beaded"))
     .filter((p) => p.slug !== product.slug)
     .slice(0, 3);
 

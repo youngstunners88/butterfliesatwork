@@ -12,9 +12,9 @@ export const metadata: Metadata = {
   description: "Who we are and how to reach us. WhatsApp, email or send an enquiry. Nails in Johannesburg & surrounds; products shipped across SA.",
 };
 
-export default function AboutContactPage() {
-  const about = getAbout();
-  const s = getSettings();
+export default async function AboutContactPage() {
+  const about = (await getAbout());
+  const s = (await getSettings());
   return (
     <>
       <Container className="grid gap-10 pt-10 sm:pt-16 lg:grid-cols-[1.2fr_1fr] lg:gap-16">

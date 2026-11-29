@@ -9,21 +9,21 @@ import { siteUrl, whatsappHref } from "@/lib/utils";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export function generateStaticParams() {
-  return getProducts("beaded").map((p) => ({ slug: p.slug }));
+export async function generateStaticParams() {
+  return (await getProducts("beaded")).map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const p = getProduct((await params).slug);
+  const p = (await getProduct((await params).slug));
   if (!p) return {};
   return { title: p.name, description: p.summary, openGraph: { images: [{ url: p.images[0].src, alt: p.images[0].alt }] } };
 }
 
 export default async function ProductPage({ params }: Props) {
-  const product = getProduct((await params).slug);
+  const product = (await getProduct((await params).slug));
   if (!product || product.category !== "beaded") notFound();
-  const settings = getSettings();
-  const others = getProducts("beaded").filter((p) => p.slug !== product.slug).slice(0, 3);
+  const settings = (await getSettings());
+  const others = (await getProducts("beaded")).filter((p) => p.slug !== product.slug).slice(0, 3);
   const orderHref = `/order?item=${product.slug}`;
   const jsonLd = {
     "@context": "https://schema.org",

@@ -17,9 +17,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <ButterflyMark className="h-8 w-auto" />
             <span className="text-sm font-semibold tracking-tight">Owner dashboard</span>
           </Link>
-          <Link href="/" className="text-sm font-medium text-muted hover:text-rose">
-            View the shop ↗
-          </Link>
+          <nav className="flex items-center gap-1 text-sm">
+            <Link href="/admin" className="rounded-full px-3 py-2 font-medium text-muted hover:bg-surface hover:text-ink">
+              Orders
+            </Link>
+            <Link href="/admin/content" className="rounded-full px-3 py-2 font-medium text-muted hover:bg-surface hover:text-ink">
+              Website
+            </Link>
+            <Link href="/" className="ml-2 rounded-full px-3 py-2 font-medium text-rose hover:underline">
+              View shop ↗
+            </Link>
+          </nav>
         </div>
       </header>
       <main id="main">{children}</main>

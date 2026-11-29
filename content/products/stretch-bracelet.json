@@ -14,11 +14,28 @@
       "alt": "Blue and lilac beaded stretch bracelet with white pearls, faceted clear crystals and a small silver butterfly charm, on a wooden table"
     }
   ],
-  "styledOn": [],
+  "styledOn": [
+    {
+      "src": "/images/products/stretch-bracelet/styled/0.jpg",
+      "alt": "Two young men high-fiving in mid-air on a dusty basketball court at sunset, the beaded stretch bracelets on their wrists close to camera",
+      "scene": "01-court-sunset",
+      "aiGenerated": true
+    },
+    {
+      "src": "/images/products/stretch-bracelet/styled/1.jpg",
+      "alt": "Four hands stacked on hot pink, one wrist wearing the blue and lilac beaded stretch bracelet with a silver butterfly charm",
+      "scene": "02-hands-stack",
+      "aiGenerated": true
+    }
+  ],
   "options": [
     {
       "name": "Colour",
-      "values": ["Blue & lilac", "Pink & white", "Let us choose"]
+      "values": [
+        "Blue & lilac",
+        "Pink & white",
+        "Let us choose"
+      ]
     }
   ],
   "leadTime": "Made to order",

@@ -7,15 +7,15 @@ import { ButtonLink, Container, Eyebrow } from "@/components/ui";
 import { getGallery, getHome, getNailServices, getProducts, getSettings, getTestimonials } from "@/lib/content";
 import { cn, formatPrice, whatsappHref } from "@/lib/utils";
 
-export default function HomePage() {
-  const home = getHome();
-  const settings = getSettings();
-  const products = getProducts();
+export default async function HomePage() {
+  const home = (await getHome());
+  const settings = (await getSettings());
+  const products = (await getProducts());
   const featured = home.featuredProducts.map((s) => products.find((p) => p.slug === s)).filter((p) => p !== undefined);
-  const services = getNailServices();
+  const services = (await getNailServices());
   const featuredServices = home.featuredServices.map((s) => services.find((x) => x.slug === s)).filter((s) => s !== undefined);
-  const gallery = getGallery().slice(0, 6);
-  const testimonials = getTestimonials();
+  const gallery = (await getGallery()).slice(0, 6);
+  const testimonials = (await getTestimonials());
   const prices = products.filter((p) => p.available).map((p) => p.price);
   const fromPrice = prices.length ? Math.min(...prices) : null;
   // Last two words get the rose->lilac->sky gradient; the rest stays ink for contrast.

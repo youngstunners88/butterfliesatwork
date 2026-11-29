@@ -154,3 +154,28 @@ long as you need it, don't sell it, and delete an order's details on request. Th
 checkbox is unticked by default and the CSV records who opted in, so you can honour it.
 The privacy page at `/privacy` already covers the basics — check it still matches how you
 actually work.
+
+---
+
+## 8. Editing the website from the dashboard
+
+Everything the owner changes lives in **`/admin/content`**, not in code:
+
+| Page | What it edits |
+|---|---|
+| `/admin/content` | Every piece, with prices, stock and photo counts |
+| `/admin/content/product/<slug>` | One piece: name, price, "price on request", options, making time, ribbon, available/featured, photos |
+| `/admin/content/settings` | WhatsApp, email, address, opening hours, service-area wording, reply promise, socials |
+| `/admin/content/home` | Headline, sub, section intros, the three ordering steps, which pieces are featured |
+| `/admin/content/gallery` | Which gallery photos have consent on file |
+
+Saving writes an override to Netlify Blobs and the site reads it on the next request — no
+rebuild, no deploy, live in about a second. `export const dynamic = "force-dynamic"` on the
+public layout is what makes that possible; do not remove it or edits will go stale.
+
+- Overrides **replace** a whole document. If an override ever fails validation, the shipped
+  `content/*.json` is used instead and the problem is logged — a bad edit can never break the shop.
+- "Reset this piece to the last published version" deletes the override.
+- Uploaded photos go to blob storage and are served from `/api/media/...`; the `imagePath`
+  schema accepts both that and `/images/...`.
+- To wipe every owner edit at once: `netlify` → Blobs → delete `content/overrides.json`.

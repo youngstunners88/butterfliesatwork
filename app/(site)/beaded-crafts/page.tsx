@@ -5,8 +5,8 @@ import { ButtonLink, Container, PageIntro } from "@/components/ui";
 import { getProducts, getSettings } from "@/lib/content";
 import { formatPrice } from "@/lib/utils";
 
-export function generateMetadata(): Metadata {
-  const prices = getProducts("beaded").filter((p) => p.available).map((p) => p.price);
+export async function generateMetadata(): Promise<Metadata> {
+  const prices = (await getProducts("beaded")).filter((p) => p.available).map((p) => p.price);
   const from = prices.length ? ` from ${formatPrice(Math.min(...prices))}` : "";
   return {
     title: "Beaded Crafts",
@@ -14,9 +14,9 @@ export function generateMetadata(): Metadata {
   };
 }
 
-export default function BeadedCraftsPage() {
-  const products = getProducts("beaded");
-  const settings = getSettings();
+export default async function BeadedCraftsPage() {
+  const products = (await getProducts("beaded"));
+  const settings = (await getSettings());
   const prices = products.filter((p) => p.available).map((p) => p.price);
   return (
     <>

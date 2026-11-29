@@ -14,7 +14,26 @@
       "alt": "Matching lime-green and black beaded phone charm with a silver butterfly bead, beside a pair of drop earrings"
     }
   ],
-  "styledOn": [],
+  "styledOn": [
+    {
+      "src": "/images/products/phone-charm-earrings/styled/2.jpg",
+      "alt": "Two women laughing by a pool, the matching beaded earrings and phone charm set clearly visible",
+      "scene": "03-poolside",
+      "aiGenerated": true
+    },
+    {
+      "src": "/images/products/phone-charm-earrings/styled/0.jpg",
+      "alt": "A father and daughter taking a selfie together, the beaded phone charm hanging from the phone",
+      "scene": "01-dad-daughter",
+      "aiGenerated": true
+    },
+    {
+      "src": "/images/products/phone-charm-earrings/styled/1.jpg",
+      "alt": "A mirror selfie against hot pink bathroom tiles, the lime and black beaded phone charm and matching drop earrings both in focus",
+      "scene": "02-mirror-pink",
+      "aiGenerated": true
+    }
+  ],
   "options": [],
   "leadTime": "Made to order",
   "stock": null,

@@ -1,7 +1,7 @@
 import { keystaticEnabled } from "@/lib/utils";
 import KeystaticApp from "./KeystaticApp";
 
-export default function Page() {
+export default async function Page() {
   if (!keystaticEnabled) {
     return (
       <div className="mx-auto max-w-xl px-6 py-24 text-center">

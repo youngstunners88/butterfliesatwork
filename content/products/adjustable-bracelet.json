@@ -18,7 +18,26 @@
       "alt": "White braided cord bracelet with a white enamel butterfly charm and green and white beads"
     }
   ],
-  "styledOn": [],
+  "styledOn": [
+    {
+      "src": "/images/products/adjustable-bracelet/styled/2.jpg",
+      "alt": "Four hands stacked in a circle against a hot pink background, each wrist wearing a different handmade bracelet, the pink butterfly-charm cord bracelet nearest the camera",
+      "scene": "03-hands-stack",
+      "aiGenerated": true
+    },
+    {
+      "src": "/images/products/adjustable-bracelet/styled/0.jpg",
+      "alt": "A couple relaxing in a car, the beaded bracelet clear on her wrist resting on the seat",
+      "scene": "01-car-couple",
+      "aiGenerated": true
+    },
+    {
+      "src": "/images/products/adjustable-bracelet/styled/1.jpg",
+      "alt": "Three friends laughing on a Johannesburg rooftop at golden hour, wrists stacked so the pink and white butterfly-charm bracelets catch the light",
+      "scene": "02-group-rooftop",
+      "aiGenerated": true
+    }
+  ],
   "options": [
     {
       "name": "Colour",

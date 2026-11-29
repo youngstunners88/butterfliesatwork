@@ -106,8 +106,8 @@ export async function submitOrder(_prev: FormState, fd: FormData): Promise<FormS
   if (d.type === "custom" && d.description.length < 10) {
     return { ok: false, errors: { description: "Tell us a bit about what you'd like made" }, values: toValues(fd) };
   }
-  const product = d.item ? getProduct(d.item) : undefined;
-  const s = getSettings();
+  const product = d.item ? (await getProduct(d.item)) : undefined;
+  const s = (await getSettings());
   const itemLabel = product ? `${product.name} (R${product.price}${product.priceFrom ? "+" : ""})` : d.item || "Custom piece";
 
   const limited = await rateLimited(fd);
@@ -147,7 +147,7 @@ export async function submitBooking(_prev: FormState, fd: FormData): Promise<For
   const today = new Date().toISOString().slice(0, 10);
   if (d.date <= today) return { ok: false, errors: { date: "Please choose a date from tomorrow onwards" }, values: toValues(fd) };
 
-  const s = getSettings();
+  const s = (await getSettings());
   const kind = dayKind(d.date)!;
   if (s.openingHours[kind].closed) return { ok: false, errors: { date: "We're closed that day. Please choose another date." }, values: toValues(fd) };
   const slot = s.timeWindows.find((w) => w.label === d.timeWindow);
@@ -155,7 +155,7 @@ export async function submitBooking(_prev: FormState, fd: FormData): Promise<For
   if (!windowFits(slot, s.openingHours[kind])) {
     return { ok: false, errors: { timeWindow: `That time is outside our hours on that day (${s.bookingHours}). Please choose another.` }, values: toValues(fd) };
   }
-  const service = getNailService(d.service);
+  const service = (await getNailService(d.service));
   const label = service ? `${service.name} (${servicePriceLabel(service)}, ~${service.durationMins} min)` : d.service;
 
   const limited = await rateLimited(fd);
@@ -193,7 +193,7 @@ export async function submitContact(_prev: FormState, fd: FormData): Promise<For
   const d = parsed.data;
   if (!d.phone && !d.email) return { ok: false, errors: { phone: "Please give us a phone number or email so we can reply" }, values: toValues(fd) };
 
-  const s = getSettings();
+  const s = (await getSettings());
   const limited = await rateLimited(fd);
   if (limited) return limited;
   const sent = await sendEmail({

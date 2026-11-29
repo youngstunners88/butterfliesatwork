@@ -127,8 +127,11 @@ function ask(question, { secret = false, fallback = "" } = {}) {
   }
 
   return new Promise((resolve) => {
+    // Write the question BEFORE muting: `rl.question` writes through the same hook,
+    // so muting first made the prompt itself invisible and the command looked frozen.
+    process.stdout.write(`${question}${suffix} `);
     muted = secret;
-    rl.question(`${question}${suffix} `, (answer) => {
+    rl.question("", (answer) => {
       muted = false;
       process.stdout.write("\n");
       const value = answer.trim();

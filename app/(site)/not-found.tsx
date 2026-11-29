@@ -1,6 +1,6 @@
 import { ButtonLink, Container } from "@/components/ui";
 
-export default function NotFound() {
+export default async function NotFound() {
   return (
     <Container className="max-w-xl py-24 text-center">
       <p className="text-sm font-semibold uppercase tracking-[0.14em] text-gold-text">404</p>

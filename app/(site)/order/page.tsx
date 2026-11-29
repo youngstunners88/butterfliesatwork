@@ -16,9 +16,9 @@ type Props = { searchParams: Promise<{ item?: string; type?: string }> };
 
 export default async function OrderPage({ searchParams }: Props) {
   const { item, type } = await searchParams;
-  const settings = getSettings();
+  const settings = (await getSettings());
   const isCustom = type === "custom";
-  const pool = getProducts(isCustom ? "custom" : "beaded").filter((p) => p.available);
+  const pool = (await getProducts(isCustom ? "custom" : "beaded")).filter((p) => p.available);
   const selected = pool.find((p) => p.slug === item);
   const products = pool.map((p) => ({ slug: p.slug, name: p.name, priceLabel: formatPrice(p.price, p.priceFrom), options: p.options }));
 

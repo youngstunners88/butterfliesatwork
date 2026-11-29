@@ -72,7 +72,7 @@ export async function placeOrder(_prev: CheckoutState, fd: FormData): Promise<Ch
 
   const items: OrderItem[] = [];
   for (const line of cart.data) {
-    const product = getProduct(line.slug);
+    const product = (await getProduct(line.slug));
     if (!product || !product.available) {
       return { ok: false, message: `${line.slug} isn't available any more. Please remove it from your basket.` };
     }
@@ -105,7 +105,7 @@ export async function placeOrder(_prev: CheckoutState, fd: FormData): Promise<Ch
     return { ok: false, errors, values };
   }
 
-  const s = getSettings();
+  const s = (await getSettings());
   const subtotal = items.reduce((n, i) => n + i.price * i.quantity, 0);
 
   let order;
@@ -179,7 +179,7 @@ export async function uploadProof(_prev: ProofState, fd: FormData): Promise<Proo
   });
   if (!order) return { ok: false, message: "We couldn't find that order. Check the reference and try again." };
 
-  const s = getSettings();
+  const s = (await getSettings());
   await sendEmail({
     to: process.env.OWNER_EMAIL || s.email,
     replyTo: order.customer.email,

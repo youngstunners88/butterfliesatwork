@@ -13,10 +13,10 @@ export const metadata: Metadata = {
   description: "Gel overlays, acrylic sets, nail art and pedicures in Johannesburg & surrounds. See prices and request a booking.",
 };
 
-export default function NailsPage() {
-  const services = getNailServices();
-  const settings = getSettings();
-  const work = getGallery().filter((g) => g.category === "nails").slice(0, 6);
+export default async function NailsPage() {
+  const services = (await getNailServices());
+  const settings = (await getSettings());
+  const work = (await getGallery()).filter((g) => g.category === "nails").slice(0, 6);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "ItemList",

@@ -12,7 +12,7 @@ const brand = Outfit({ subsets: ["latin"], variable: "--font-brand", display: "s
 const display = Playfair_Display({ subsets: ["latin"], variable: "--font-display-brand", display: "swap" });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const s = getSettings();
+  const s = (await getSettings());
   return {
     metadataBase: new URL(siteUrl),
     title: { default: `${s.businessName}: Handmade beadwork, custom pieces & nails`, template: `%s · ${s.businessName}` },
@@ -24,10 +24,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = { themeColor: "#fffbf7", width: "device-width", initialScale: 1 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const settings = getSettings();
-  const home = getHome();
-  const prices = getProducts().filter((p) => p.available).map((p) => p.price);
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const settings = (await getSettings());
+  const home = (await getHome());
+  const prices = (await getProducts()).filter((p) => p.available).map((p) => p.price);
   const sameAs = [settings.instagram, settings.facebook, settings.tiktok].filter(Boolean);
   const jsonLd = {
     "@context": "https://schema.org",
