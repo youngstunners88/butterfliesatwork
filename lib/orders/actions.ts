@@ -22,13 +22,16 @@ export type CheckoutState =
   | null;
 
 /** The cart arrives as JSON, but prices are ALWAYS re-read from content. Never trust the browser. */
-const cartSchema = z.array(
-  z.object({
-    slug: z.string(),
-    quantity: z.number().int().min(1).max(20),
-    option: z.string().max(120).default(""),
-  }),
-);
+const cartSchema = z
+  .array(
+    z.object({
+      slug: z.string().max(80),
+      quantity: z.number().int().min(1).max(20),
+      option: z.string().max(120).default(""),
+    }),
+  )
+  .min(1)
+  .max(20);
 
 /* Durable, Cloudflare-aware throttle + optional Turnstile. */
 async function checkoutGuard(fd: FormData): Promise<CheckoutState> {

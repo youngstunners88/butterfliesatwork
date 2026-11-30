@@ -18,8 +18,9 @@ export async function verifyTurnstile(token: FormDataEntryValue | null, ip: stri
     const body = new URLSearchParams({
       secret: process.env.TURNSTILE_SECRET_KEY as string,
       response: token,
-      remoteip: ip,
     });
+    // Only send a real address; "unknown" would make Cloudflare reject the check.
+    if (/^[0-9a-f:.]+$/i.test(ip) && ip !== "unknown") body.set("remoteip", ip);
     const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },

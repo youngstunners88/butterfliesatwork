@@ -7,6 +7,11 @@ export type DayHours = { closed: boolean; open: string; close: string };
 export type OpeningHours = { weekdays: DayHours; saturday: DayHours; sunday: DayHours };
 export type TimeWindow = { label: string; start: string; end: string };
 
+/** Today's calendar date in the shop's timezone, as YYYY-MM-DD. */
+export function todayISO(timeZone = "Africa/Johannesburg") {
+  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
+
 /** "2026-12-05" → which opening-hours row applies. Parsed as a calendar date (no timezone drift). */
 export function dayKind(isoDate: string): keyof OpeningHours | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);

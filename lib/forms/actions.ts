@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getNailService, getProduct, getSettings } from "@/lib/content";
-import { dayKind, windowFits } from "@/lib/hours";
+import { dayKind, todayISO, windowFits } from "@/lib/hours";
 import { rateLimit } from "@/lib/rate-limit";
 import { clientIp, headerSafe } from "@/lib/request";
 import { verifyTurnstile } from "@/lib/turnstile";
@@ -162,7 +162,7 @@ export async function submitBooking(_prev: FormState, fd: FormData): Promise<For
   const parsed = bookingSchema.safeParse(Object.fromEntries(fd));
   if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error), values: toValues(fd) };
   const d = parsed.data;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayISO();
   if (d.date <= today) return { ok: false, errors: { date: "Please choose a date from tomorrow onwards" }, values: toValues(fd) };
 
   const s = (await getSettings());

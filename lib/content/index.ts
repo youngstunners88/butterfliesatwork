@@ -90,7 +90,7 @@ export const getProducts = async (category?: Product["category"]): Promise<Produ
   const overrideSlugs = Object.keys(ov)
     .filter((k) => k.startsWith("product/"))
     .map((k) => k.slice("product/".length))
-    .filter((slug) => !diskSlugs.includes(slug));
+    .filter((slug) => /^[a-z0-9-]{1,80}$/.test(slug) && !diskSlugs.includes(slug));
   const slugs = [...diskSlugs, ...overrideSlugs];
 
   const products: Product[] = [];
@@ -144,7 +144,7 @@ export const getGallery = async (): Promise<GalleryItem[]> => {
   const overrideIds = Object.keys(ov)
     .filter((k) => k.startsWith("gallery/"))
     .map((k) => k.slice("gallery/".length))
-    .filter((id) => !diskIds.includes(id));
+    .filter((id) => /^[a-z0-9-]{1,80}$/.test(id) && !diskIds.includes(id));
 
   const items: GalleryItem[] = [];
   for (const id of [...diskIds, ...overrideIds]) {
