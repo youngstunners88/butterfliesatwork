@@ -148,6 +148,7 @@
   "whatsapp": {
     "precedence": "digits win; wa.me/message QR link is fallback only",
     "needs": "the actual phone number in Settings → WhatsApp number (the short link deliberately hides it)",
-    "effect": "once set, every button pre-fills page/order-specific text"
+    "effect": "once set, every button pre-fills page/order-specific text",
+    "cli": "pnpm whatsapp:set — hidden prompt, HMAC-signed endpoint /api/admin/settings/whatsapp, validates + revalidates; number never enters shell history."
   }
 }

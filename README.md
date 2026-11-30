@@ -6,6 +6,7 @@ Next.js 15 + Tailwind v4 + Keystatic. Handmade beadwork, custom pieces, and nail
 pnpm install
 cp .env.example .env.local   # add RESEND_API_KEY + FROM_EMAIL (on a domain verified in Resend)
 pnpm email:status           # shows the Resend domain status + DNS records (`--records`)
+pnpm whatsapp:set           # hidden prompt; saves the public WhatsApp number and revalidates
 pnpm dev                     # http://localhost:3000  ·  editor: /keystatic
 pnpm build                   # validates all content; fails with a readable message on a bad edit
 ```
