@@ -65,7 +65,7 @@ export function ButterflyAssistant({ contact }: { contact: Contact }) {
 
   const ask = (text: string) => {
     const q = text.trim();
-    if (!q) return;
+    if (!q || pending) return;
     // give the model the last few turns so follow-ups ("and in white?") make sense
     const history = messages.slice(-6).map((m) => ({
       role: (m.from === "you" ? "user" : "assistant") as "user" | "assistant",
@@ -217,7 +217,8 @@ export function ButterflyAssistant({ contact }: { contact: Contact }) {
                           key={c}
                           type="button"
                           onClick={() => ask(c)}
-                          className="rounded-full border border-line bg-white px-2.5 py-1.5 text-xs font-semibold text-muted hover:border-rose hover:text-rose"
+                          disabled={pending}
+                          className="rounded-full border border-line bg-white px-2.5 py-1.5 text-xs font-semibold text-muted hover:border-rose hover:text-rose disabled:opacity-60"
                         >
                           {c}
                         </button>
@@ -282,7 +283,8 @@ export function ButterflyAssistant({ contact }: { contact: Contact }) {
                     key={t}
                     type="button"
                     onClick={() => ask(t)}
-                    className="rounded-full border border-line bg-white px-2.5 py-1.5 text-xs font-semibold text-muted hover:border-rose hover:text-rose"
+                    disabled={pending}
+                    className="rounded-full border border-line bg-white px-2.5 py-1.5 text-xs font-semibold text-muted hover:border-rose hover:text-rose disabled:opacity-60"
                   >
                     {t}
                   </button>
@@ -306,10 +308,18 @@ export function ButterflyAssistant({ contact }: { contact: Contact }) {
                 id="bf-input"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
+                maxLength={600}
+                autoComplete="off"
+                enterKeyHint="send"
                 placeholder="Search pieces, ask about delivery…"
                 className="min-h-11 flex-1 rounded-full border border-line px-4 text-sm focus:border-rose focus:outline-none"
               />
-              <button type="submit" aria-label="Send" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-rose text-white hover:bg-rose-dark">
+              <button
+                type="submit"
+                aria-label="Send"
+                disabled={pending}
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-rose text-white hover:bg-rose-dark disabled:opacity-60"
+              >
                 <Send className="h-4 w-4" aria-hidden="true" />
               </button>
             </form>

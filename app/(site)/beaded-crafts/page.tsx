@@ -10,6 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const from = prices.length ? ` from ${formatPrice(Math.min(...prices))}` : "";
   return {
     title: "Beaded Crafts",
+    alternates: { canonical: "/shop" },
     description: `Handmade bracelets, phone charms, earrings and Bible bookmarks${from}, made to order and shipped anywhere in South Africa.`,
   };
 }

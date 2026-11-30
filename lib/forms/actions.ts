@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getNailService, getProduct, getSettings } from "@/lib/content";
 import { dayKind, todayISO, windowFits } from "@/lib/hours";
 import { rateLimit } from "@/lib/rate-limit";
+import { saveLead } from "@/lib/leads";
 import { clientIp, headerSafe } from "@/lib/request";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { servicePriceLabel } from "@/lib/utils";
@@ -130,10 +131,39 @@ export async function submitOrder(_prev: FormState, fd: FormData): Promise<FormS
 
   const limited = await guard("form-order", fd);
   if (limited) return limited;
+
+  let lead;
+  try {
+    lead = await saveLead({
+      type: "order",
+      name: d.name,
+      phone: d.phone,
+      email: d.email,
+      summary: `${itemLabel}${d.option ? ` · ${d.option}` : ""}${d.quantity > 1 ? ` × ${d.quantity}` : ""}`,
+      fields: [
+        { label: "Item", value: itemLabel },
+        { label: "Option", value: d.option },
+        { label: "Quantity", value: String(d.quantity) },
+        { label: "Description", value: d.description },
+        { label: "Colours", value: d.colours },
+        { label: "Needed by", value: d.neededBy },
+        { label: "Budget", value: d.budget },
+        { label: "Phone", value: d.phone },
+        { label: "Email", value: d.email },
+        { label: "Delivery address", value: `${d.address}
+${d.city}, ${d.province}, ${d.postalCode}` },
+        { label: "Notes", value: d.notes },
+      ].filter((f) => f.value),
+    });
+  } catch (e) {
+    console.error("[forms] could not save order lead", (e as Error).message);
+    return { ok: false, message: FAIL, values: toValues(fd) };
+  }
+
   const sent = await sendEmail({
     to: process.env.OWNER_EMAIL || s.email, // OWNER_EMAIL = optional override of settings.email
     replyTo: d.email || undefined,
-    subject: headerSafe(`New ${d.type === "custom" ? "custom order" : "order"} request: ${itemLabel} from ${d.name}`, 160),
+    subject: headerSafe(`New ${d.type === "custom" ? "custom order" : "order"} request: ${itemLabel} from ${d.name} [${lead.id}]`, 160),
     html:
       `<h2>New ${d.type} request</h2>` +
       table([
@@ -143,7 +173,7 @@ export async function submitOrder(_prev: FormState, fd: FormData): Promise<FormS
       ]) +
       `<p>Next step: confirm availability + courier quote with the customer on WhatsApp.</p>`,
   });
-  if (!sent) return { ok: false, message: FAIL, values: toValues(fd) };
+  if (!sent) console.warn(`[forms] order lead ${lead.id} saved, but the owner email failed`);
 
   if (d.email) {
     await sendEmail({
@@ -178,10 +208,36 @@ export async function submitBooking(_prev: FormState, fd: FormData): Promise<For
 
   const limited = await guard("form-booking", fd);
   if (limited) return limited;
+
+  let lead;
+  try {
+    lead = await saveLead({
+      type: "booking",
+      name: d.name,
+      phone: d.phone,
+      email: d.email,
+      summary: `${service?.name ?? d.service} · ${d.date} ${d.timeWindow}`,
+      fields: [
+        { label: "Service", value: label },
+        { label: "Preferred date", value: d.date },
+        { label: "Time", value: d.timeWindow },
+        { label: "Alternative date", value: d.altDate },
+        { label: "Suburb/area", value: d.suburb },
+        { label: "Phone", value: d.phone },
+        { label: "Email", value: d.email },
+        { label: "Inspiration", value: d.inspo },
+        { label: "Notes", value: d.notes },
+      ].filter((f) => f.value),
+    });
+  } catch (e) {
+    console.error("[forms] could not save booking lead", (e as Error).message);
+    return { ok: false, message: FAIL, values: toValues(fd) };
+  }
+
   const sent = await sendEmail({
     to: process.env.OWNER_EMAIL || s.email, // OWNER_EMAIL = optional override of settings.email
     replyTo: d.email || undefined,
-    subject: headerSafe(`New nail booking request: ${service?.name ?? d.service} on ${d.date} from ${d.name}`, 160),
+    subject: headerSafe(`New nail booking request: ${service?.name ?? d.service} on ${d.date} from ${d.name} [${lead.id}]`, 160),
     html:
       `<h2>New nail booking request</h2>` +
       table([
@@ -190,7 +246,7 @@ export async function submitBooking(_prev: FormState, fd: FormData): Promise<For
       ]) +
       `<p>Customer confirmed they are in Johannesburg & surrounds. Next step: confirm the slot on WhatsApp.</p>`,
   });
-  if (!sent) return { ok: false, message: FAIL, values: toValues(fd) };
+  if (!sent) console.warn(`[forms] booking lead ${lead.id} saved, but the owner email failed`);
 
   if (d.email) {
     await sendEmail({
@@ -214,12 +270,33 @@ export async function submitContact(_prev: FormState, fd: FormData): Promise<For
   const s = (await getSettings());
   const limited = await guard("form-contact", fd);
   if (limited) return limited;
+
+  let lead;
+  try {
+    lead = await saveLead({
+      type: "contact",
+      name: d.name,
+      phone: d.phone,
+      email: d.email,
+      summary: `[${d.topic}] ${d.message.slice(0, 100)}`,
+      fields: [
+        { label: "Topic", value: d.topic },
+        { label: "Phone", value: d.phone },
+        { label: "Email", value: d.email },
+        { label: "Message", value: d.message },
+      ].filter((f) => f.value),
+    });
+  } catch (e) {
+    console.error("[forms] could not save contact lead", (e as Error).message);
+    return { ok: false, message: FAIL, values: toValues(fd) };
+  }
+
   const sent = await sendEmail({
     to: process.env.OWNER_EMAIL || s.email, // OWNER_EMAIL = optional override of settings.email
     replyTo: d.email || undefined,
-    subject: headerSafe(`New enquiry (${d.topic}) from ${d.name}`, 160),
+    subject: headerSafe(`New enquiry (${d.topic}) from ${d.name} [${lead.id}]`, 160),
     html: `<h2>New enquiry</h2>` + table([["Topic", d.topic], ["Name", d.name], ["Phone", d.phone], ["Email", d.email], ["Message", d.message]]),
   });
-  if (!sent) return { ok: false, message: FAIL, values: toValues(fd) };
+  if (!sent) console.warn(`[forms] contact lead ${lead.id} saved, but the owner email failed`);
   redirect("/thank-you?type=contact");
 }

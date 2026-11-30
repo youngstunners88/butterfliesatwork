@@ -5,6 +5,7 @@ import { AdminLogin } from "@/components/admin/AdminLogin";
 import { Container } from "@/components/ui";
 import { adminConfigured, isSignedIn } from "@/lib/auth";
 import { listOrders } from "@/lib/orders";
+import { listLeads } from "@/lib/leads";
 import { ORDER_STATUSES, orderTotal, statusLabel, statusTone, type Order } from "@/lib/orders/types";
 import { cn, formatPrice } from "@/lib/utils";
 
@@ -91,6 +92,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const awaiting = orders.filter((o) => o.status === "new" || o.status === "awaiting_payment");
   const toMake = orders.filter((o) => o.status === "paid" || o.status === "making");
   const counts = Object.fromEntries(ORDER_STATUSES.map((s) => [s, orders.filter((o) => o.status === s).length]));
+  const openLeads = (await listLeads()).filter((l) => !l.handledAt).length;
 
   return (
     <div className="bg-bg">
@@ -118,6 +120,18 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <button className="inline-flex min-h-11 items-center rounded-full bg-ink px-4 text-sm font-semibold text-white">Search</button>
           </form>
         </div>
+
+        {openLeads > 0 && (
+          <Link
+            href="/admin/inbox"
+            className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-gold-soft px-4 py-3 text-sm font-semibold text-gold-ink hover:bg-gold-soft/80"
+          >
+            <span>
+              {openLeads} new request{openLeads === 1 ? "" : "s"} in your inbox — order requests, bookings and enquiries.
+            </span>
+            <span className="inline-flex items-center gap-1">Open inbox <ArrowRight className="h-4 w-4" aria-hidden="true" /></span>
+          </Link>
+        )}
 
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Needs you" value={String(awaiting.length)} sub="waiting to be confirmed or paid" tone="bg-gold-soft text-gold-ink" />

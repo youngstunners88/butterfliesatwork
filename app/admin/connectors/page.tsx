@@ -8,7 +8,7 @@ import { EditorForm, T } from "@/components/admin/Editor";
 import { Container } from "@/components/ui";
 import { isSignedIn } from "@/lib/auth";
 import { getBankDetails } from "@/lib/payments";
-import { getSettings } from "@/lib/content";
+import { getProducts, getSettings } from "@/lib/content";
 import { saveConnectors } from "@/lib/admin/crm-actions";
 import { readConnectorSettings } from "@/lib/connectors";
 import { cn } from "@/lib/utils";
@@ -30,7 +30,14 @@ export default async function ConnectorsPage() {
   const bank = getBankDetails();
   const settings = await getSettings();
   const connectors = await readConnectorSettings();
+  const sharePieces = (await getProducts("beaded"))
+    .filter((p) => p.available && p.priceConfirmed)
+    .map((p) => ({ slug: p.slug, name: p.name, price: p.price, collection: p.collection }));
   const emailReady = !!process.env.RESEND_API_KEY;
+  const groqReady = !!process.env.GROQ_API_KEY;
+  const assistantFallback = process.env.OPENROUTER_API_KEY ? "OpenRouter" : process.env.AI_GATEWAY_API_KEY ? "AI Gateway" : null;
+  const assistantReady = groqReady || !!assistantFallback;
+  const assistantModel = process.env.GROQ_MODEL || "qwen/qwen3.8-27b";
 
   const masked = bank ? `•••• ${bank.accountNumber.slice(-4)}` : null;
 
@@ -58,6 +65,27 @@ export default async function ConnectorsPage() {
           </p>
           <div className="mt-3">
             <TestButton kind="email" />
+          </div>
+        </section>
+
+        {/* Flutter */}
+        <section className="rounded-[var(--radius-card)] bg-white p-5 ring-1 ring-line">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold">Flutter (shop assistant)</h2>
+              <p className="mt-1 text-sm text-muted">Answers product, payment, delivery and order questions on every page.</p>
+            </div>
+            <Status ok={assistantReady}>{groqReady ? "Groq" : assistantFallback ?? "Built-in only"}</Status>
+          </div>
+          <p className="mt-3 text-sm text-muted">
+            {groqReady
+              ? `Primary model: ${assistantModel}. Falls back to ${assistantFallback ?? "the built-in catalogue"} automatically.`
+              : assistantFallback
+                ? `Groq is not set; Flutter is answering through ${assistantFallback}. Add GROQ_API_KEY for the fastest replies.`
+                : "No model key is set. Flutter still answers from the catalogue, but cannot hold a conversation."}
+          </p>
+          <div className="mt-3">
+            <TestButton kind="assistant" />
           </div>
         </section>
 
@@ -233,7 +261,7 @@ export default async function ConnectorsPage() {
           <p className="mt-1 text-xs text-muted">
             Copy a caption with the price and a link to the piece — paste it straight into Instagram, TikTok or Facebook.
           </p>
-          <ShareHelper />
+          <ShareHelper pieces={sharePieces} />
         </div>
       </section>
 

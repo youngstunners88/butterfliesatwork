@@ -9,7 +9,7 @@ const PAGE_CONTEXT: [string, string][] = [
   ["/nails/book", "booking a nail appointment"],
   ["/nails", "your nail services"],
   ["/custom-orders", "a custom piece"],
-  ["/beaded-crafts", "your beaded crafts"],
+  ["/shop", "your beaded crafts"],
   ["/order", "placing an order"],
   ["/our-work", "something I saw in your gallery"],
 ];
@@ -21,7 +21,7 @@ function titleFromSlug(slug: string) {
 function Fab({ contact }: { contact: Contact }) {
   const pathname = usePathname();
   const params = useSearchParams();
-  const productSlug = pathname.match(/^\/beaded-crafts\/([^/]+)/)?.[1] ?? params.get("item");
+  const productSlug = pathname.match(/^\/shop\/([^/]+)/)?.[1] ?? params.get("item");
   const service = params.get("service");
   const topic = productSlug
     ? `the ${titleFromSlug(productSlug)}`

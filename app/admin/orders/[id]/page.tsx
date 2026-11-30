@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, FileText, Mail, MapPin, Phone } from "lucide-react";
+import { CopyButton } from "@/components/admin/CopyButton";
 import { Container } from "@/components/ui";
 import { isSignedIn } from "@/lib/auth";
 import { getOrder } from "@/lib/orders";
@@ -9,7 +10,7 @@ import { ORDER_STATUSES, orderTotal, statusLabel, statusTone } from "@/lib/order
 import { changeStatus, quoteCourier, removeOrder, saveNote } from "@/lib/admin/actions";
 import { saveTracking } from "@/lib/admin/crm-actions";
 import { getProducts } from "@/lib/content";
-import { cn, formatPrice, whatsappLink } from "@/lib/utils";
+import { cn, formatPrice, siteUrl, whatsappLink } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Order", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -36,6 +37,8 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   const needsMaking = stockNotes.some((s) => s.stock === 0);
   const template = await loadTrackingTemplate();
   const trackingUrl = order.shipping?.tracking && template ? template.replace("{tracking}", encodeURIComponent(order.shipping.tracking)) : "";
+  const paymentUrl = `${siteUrl}/pay/${order.reference}`;
+  const firstName = order.customer.name.split(" ")[0];
 
   return (
     <div className="bg-bg">
@@ -265,6 +268,25 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
               >
                 WhatsApp {order.customer.name.split(" ")[0]}
               </a>
+              <div className="mt-3 rounded-2xl bg-bg p-3">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted">Payment link</p>
+                <p className="mt-1 break-all font-mono text-[11px] leading-relaxed text-ink">{paymentUrl}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <CopyButton value={paymentUrl} label="Copy link" />
+                  <a
+                    href={whatsappLink(
+                      order.customer.phone,
+                      `Hi ${firstName}, it's Butterflies @ Work. Here is the payment page for order ${order.reference}: ${paymentUrl}`,
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-9 items-center rounded-full bg-[#1F7A4D] px-3 text-xs font-semibold text-white"
+                  >
+                    Send on WhatsApp
+                  </a>
+                </div>
+                <p className="mt-2 text-[11px] text-muted">Send this if they lost their confirmation email — it opens their order, bank details and QR code.</p>
+              </div>
               <p className="mt-3 text-xs text-muted">
                 Marketing: {order.customer.marketingOptIn ? "opted in" : "not opted in"}
               </p>

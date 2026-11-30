@@ -6,7 +6,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages = [
     "",
     "/shop",
-    "/beaded-crafts",
     "/custom-orders",
     "/nails",
     "/nails/book",

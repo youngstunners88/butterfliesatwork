@@ -15,9 +15,14 @@ export function servicePriceLabel(s: { price: number; priceFrom: boolean; priceC
   return s.priceConfirmed ? formatPrice(s.price, s.priceFrom) : "Price on request";
 }
 
-/** wa.me link with a prefilled message. `number` is digits only, international format (27...). */
+/**
+ * wa.me link with a prefilled message.
+ * Accepts a local SA number (0821234567), +27…, 0027… or digits already in international form.
+ */
 export function whatsappLink(number: string, message?: string) {
-  const digits = number.replace(/\D/g, "");
+  let digits = number.replace(/\D/g, "");
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  if (digits.startsWith("0") && digits.length === 10) digits = `27${digits.slice(1)}`;
   return `https://wa.me/${digits}${message ? `?text=${encodeURIComponent(message)}` : ""}`;
 }
 

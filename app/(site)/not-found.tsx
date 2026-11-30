@@ -7,7 +7,7 @@ export default async function NotFound() {
       <h1 className="mt-3 text-4xl font-semibold tracking-tight">This page has fluttered off</h1>
       <p className="mt-4 text-lg text-muted">Let&apos;s get you back to something beautiful.</p>
       <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-        <ButtonLink href="/beaded-crafts">Shop beadwork</ButtonLink>
+        <ButtonLink href="/shop">Shop beadwork</ButtonLink>
         <ButtonLink href="/nails" variant="secondary">Book nails</ButtonLink>
       </div>
     </Container>

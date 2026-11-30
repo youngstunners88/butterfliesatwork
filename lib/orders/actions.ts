@@ -9,6 +9,7 @@ import { sendEmail } from "@/lib/forms/email";
 import { rateLimit } from "@/lib/rate-limit";
 import { clientIp, headerSafe } from "@/lib/request";
 import { verifyTurnstile } from "@/lib/turnstile";
+import { siteUrl } from "@/lib/utils";
 import { attachProof, createOrder, getOrder } from "./index";
 import { customerSchema, orderTotal, type OrderItem } from "./types";
 
@@ -177,7 +178,7 @@ export async function placeOrder(_prev: CheckoutState, fd: FormData): Promise<Ch
       `${esc(parsed.data.address)}<br>${esc(parsed.data.city)}, ${esc(parsed.data.province)}, ${esc(parsed.data.postalCode)}` +
       `</p>` +
       (parsed.data.notes ? `<p style="font-family:sans-serif"><b>Notes:</b> ${esc(parsed.data.notes)}</p>` : "") +
-      `<p style="font-family:sans-serif">Open the dashboard: /admin</p>`,
+      `<p style="font-family:sans-serif"><a href="${siteUrl}/admin">Open the dashboard</a></p>`,
   });
 
   await sendEmail({
@@ -189,6 +190,7 @@ export async function placeOrder(_prev: CheckoutState, fd: FormData): Promise<Ch
       itemsTable(items) +
       `<p><b>Subtotal ${money(subtotal)}.</b> Courier is quoted separately and paid by you.</p>` +
       `<p>Next: pay by EFT using <b>${esc(order.reference)}</b> as your reference. ${payLine()}</p>` +
+      `<p><a href="${siteUrl}/pay/${order.reference}">Open your payment page</a> for the bank details, QR code and proof upload.</p>` +
       `<p>${esc(s.responsePromise)}</p>` +
       `<p>With care,<br>${esc(s.businessName)}</p>`,
   });
@@ -200,6 +202,26 @@ function payLine() {
   return process.env.BAW_BANK_ACCOUNT_NUMBER
     ? "Our banking details are on your payment page."
     : "We'll send our banking details to you shortly.";
+}
+
+export type TrackState =
+  | { ok: true; order: { reference: string; status: string; total: number; itemCount: number; placed: string; hasProof: boolean; courierQuoted: boolean } }
+  | { ok: false; message: string }
+  | null;
+
+/** Public order lookup used by /track. Same rate limit and email check as Flutter. */
+export async function trackOrder(_prev: TrackState, fd: FormData): Promise<TrackState> {
+  const reference = String(fd.get("reference") ?? "").trim().slice(0, 40);
+  const email = String(fd.get("email") ?? "").trim().slice(0, 200);
+  if (!reference || !email) return { ok: false, message: "Enter your order number and the email you used." };
+  const found = await lookupOrder(reference, email);
+  if (!found) {
+    return {
+      ok: false,
+      message: "We couldn't match that order number with that email. Check the confirmation from us, or message us on WhatsApp.",
+    };
+  }
+  return { ok: true, order: found };
 }
 
 export type ProofState = { ok: false; message?: string } | { ok: true; message: string } | null;

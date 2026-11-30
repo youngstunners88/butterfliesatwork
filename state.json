@@ -15,7 +15,8 @@
     "9_catalogue_commerce": "done",
     "10_dashboard_suite": "done",
     "11_campaign_imagery": "done",
-    "12_security_cloudflare": "done (2026-11-30): headers/CSP, durable rate limits, upload sniffing, auth guard, Cloudflare guide, optional Turnstile, Groq provider"
+    "12_security_cloudflare": "done (2026-11-30): headers/CSP, durable rate limits, upload sniffing, auth guard, Cloudflare guide, optional Turnstile, Groq provider",
+    "13_seamless_owner_users": "done (2026-11-30): Groq qwen live, owner Test Flutter, lead inbox, /track, browser image compression, canonical /shop redirects, share helper from real catalogue"
   },
   "decisions": {
     "owner_cms": "Keystatic (local now; GitHub mode for production)",
@@ -121,13 +122,18 @@
   "assistant": {
     "providers": "Groq -> OpenRouter -> Vercel AI Gateway -> local keyword retrieval",
     "groq_key": "stored locally and in Vercel (Production + Preview)",
-    "groq_blocker": "key is valid but ALL chat models return 403 model_permission_blocked_project; enable them at https://console.groq.com/settings/project/limits. Until then Flutter uses OpenRouter (verified answering on the preview).",
-    "rate_limit": "20 messages / 10 min, 60 / hour per IP; provider breaker skips a blocked provider for 10 min"
+    "groq_blocker": "resolved 2026-11-30: qwen/qwen3.8-27b answers in ~220ms via Groq; GPT-OSS models remain project-blocked and are skipped per-model.",
+    "rate_limit": "20 messages / 10 min, 60 / hour per IP; provider breaker skips a blocked provider for 10 min",
+    "owner_check": "Dashboard → Connectors → Test Flutter (shows model + latency, never the key)"
   },
   "cloudflare": {
     "status": "code-ready; account settings still to apply",
     "guide": "docs/07-cloudflare-launch.md",
     "code": "CF-Connecting-IP, durable no-store on private routes, cache headers, optional Turnstile, /.well-known/security.txt",
     "todo": "DNS proxied, SSL Full (strict), cache bypass for /admin /api /pay /checkout /cart /keystatic, WAF managed rules, bot fight, rate-limit rules, Turnstile keys if wanted"
-  }
+  },
+  "inbox": "Every order request, custom request, booking and enquiry is saved to Blob before emailing and shown at /admin/inbox with call/WhatsApp/email, mark-handled and delete. Email is now a notification, not the only copy.",
+  "track": "Public /track page: order number + email, rate-limited, shows status/total and reopens the pay page.",
+  "image_upload": "Browser compresses owner photos and payment proofs to WebP (max 2200/2000px) before upload; HEIC/PDF pass through.",
+  "seo": "/beaded-crafts/* 301s to /shop/*; sitemap/links updated; product OG/Twitter metadata; share captions use the real catalogue and NEXT_PUBLIC_SITE_URL."
 }

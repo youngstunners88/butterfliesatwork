@@ -23,12 +23,16 @@ import type { Reply } from "./actions";
 
 const GROQ_BASE_URL = "https://api.groq.com/openai/v1";
 
-/** Groq models that were live on the key when this was written, best first. */
-const GROQ_MODELS = [
+/**
+ * Groq models, fastest/working first. qwen is the default because it answers in well under
+ * a second on the free tier; GPT-OSS is better prose but may be project-blocked. Owners can
+ * pin another model with GROQ_MODEL.
+ */
+export const GROQ_MODELS = [
   process.env.GROQ_MODEL?.trim(),
-  "openai/gpt-oss-120b",
-  "openai/gpt-oss-20b",
   "qwen/qwen3.8-27b",
+  "openai/gpt-oss-20b",
+  "openai/gpt-oss-120b",
 ].filter(Boolean) as string[];
 
 const unique = (list: string[]) => [...new Set(list)];
@@ -105,6 +109,7 @@ WHAT YOU KNOW (use only these facts):
 ${catalogue}
 
 PAYMENT: EFT into the business account, or PayShap. Customers get an order reference (e.g. BAW-261129-A7F3K9), a QR code and a payment page. No card details are ever taken on the site.
+CUSTOM: custom and bedazzled pieces (phone cases, name beads, colour matching) are the heart of the studio. Invite the customer to describe what they want and say you'll confirm what's possible and the price before they commit — never quote a custom price yourself.
 DELIVERY: ${settings.courierRule}. ${settings.courierDetail}
 NAILS: ${settings.nailArea}. ${settings.nailAreaDetail}
 HOURS: ${settings.bookingHours}
@@ -125,15 +130,22 @@ RULES
 
 /* ----------------------------------------------------------------------- calling */
 
-async function attempt(model: Parameters<typeof generateText>[0]["model"], system: string, messages: Turn[], timeoutMs: number) {
+async function attempt(
+  model: Parameters<typeof generateText>[0]["model"],
+  system: string,
+  messages: Turn[],
+  timeoutMs: number,
+  reasoningEffort?: "low" | "medium" | "high",
+) {
   const result = await generateText({
     model,
     system,
     messages: messages.map((m) => ({ role: m.role, content: m.content })),
-    temperature: 0.6,
-    maxOutputTokens: 400,
+    temperature: 0.4,
+    maxOutputTokens: 320,
     maxRetries: 0,
     abortSignal: AbortSignal.timeout(timeoutMs),
+    ...(reasoningEffort ? { providerOptions: { groq: { reasoningEffort } } } : {}),
   });
   return result.text?.trim() || null;
 }
@@ -162,18 +174,31 @@ export async function askWithModel(message: string, history: Turn[] = []): Promi
       const left = budget();
       if (left < 1_500 || isDown(`groq:${id}`)) continue;
       try {
-        const text = await attempt(provider(id), system, messages, left);
+        const text = await attempt(
+          provider(id),
+          system,
+          messages,
+          left,
+          id.startsWith("openai/gpt-oss") ? "low" : undefined,
+        );
         if (text) return shape(text, hits);
       } catch (e) {
         const status = statusOf(e);
         const msg = (e as Error).message.slice(0, 140);
         console.warn(`[flutter] groq ${id} failed (${status ?? "error"}): ${msg}`);
-        if (status === 401 || status === 403) {
-          // Bad key or every model blocked for the project: stop hammering Groq this minute.
+
+        if (status === 401) {
+          // The key itself is rejected: no model on this provider will work.
           trip("groq", 10 * 60_000);
           break;
         }
-        if (status === 429) trip(`groq:${id}`, 60_000);
+        if (status === 403 || status === 404) {
+          // This particular model is blocked/decommissioned for the project. Skip just it
+          // and let the next model answer; never disable a working model alongside it.
+          trip(`groq:${id}`, 10 * 60_000);
+          continue;
+        }
+        if (status === 429 || status === 503) trip(`groq:${id}`, 60_000);
       }
     }
   }

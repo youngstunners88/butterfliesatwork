@@ -10,7 +10,7 @@ const COPY = {
   order: {
     title: "Your order request is in!",
     body: "This isn't a confirmed order yet, and no payment has been taken. We'll check availability and send you the total, including the courier cost (paid by you), before anything is made or sent.",
-    next: { href: "/beaded-crafts", label: "Keep browsing" },
+    next: { href: "/shop", label: "Keep browsing" },
   },
   custom: {
     title: "Your custom request is in!",

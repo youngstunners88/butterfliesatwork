@@ -2,33 +2,28 @@
 
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, siteUrl } from "@/lib/utils";
 
 /**
  * Builds a ready-to-paste caption for a piece. Nothing is posted anywhere:
  * the owner copies it and pastes into Instagram / TikTok / Facebook themselves.
  */
-const PIECES = [
-  { name: "Cellphone Charm", price: 20, slug: "cellphone-charm", tag: "phonecharm" },
-  { name: "Phone Charm & Earrings", price: 30, slug: "phone-charm-earrings", tag: "matching set" },
-  { name: "Bible Bookmark", price: 30, slug: "bible-bookmark", tag: "bookmark" },
-  { name: "Adjustable Bracelet", price: 30, slug: "adjustable-bracelet", tag: "bracelet" },
-  { name: "Butterfly Stretch Bracelet", price: 15, slug: "stretch-bracelet", tag: "bracelet" },
-  { name: "Beaded Drop Earrings", price: 15, slug: "beaded-earrings", tag: "earrings" },
-  { name: "Smiley Cord Bracelet", price: 30, slug: "cord-charm-bracelet", tag: "bracelet" },
-];
+export type SharePiece = { slug: string; name: string; price: number; collection?: string };
 
-export function ShareHelper() {
-  const [slug, setSlug] = useState(PIECES[0].slug);
+export function ShareHelper({ pieces }: { pieces: SharePiece[] }) {
+  const [slug, setSlug] = useState(pieces[0]?.slug ?? "");
   const [copied, setCopied] = useState(false);
-  const piece = PIECES.find((p) => p.slug === slug) ?? PIECES[0];
+  const piece = pieces.find((p) => p.slug === slug) ?? pieces[0];
 
+  if (!piece) return <p className="mt-3 text-sm text-muted">Add an available piece with a confirmed price first.</p>;
+
+  const tag = (piece.collection || "handmade").replace(/\s+/g, "");
   const caption = `${piece.name} — handmade, one at a time. R${piece.price} 🦋
 
 Beaded by hand in Johannesburg, couriered anywhere in South Africa.
-Order it here: https://butterflies-at-work.netlify.app/shop/${piece.slug}
+Order it here: ${siteUrl}/shop/${piece.slug}
 
-#butterfliesatwork #handmade #beaded #jewellery #${piece.tag.replace(/\s+/g, "")} #southafrica #joburg #giftideas`;
+#butterfliesatwork #handmade #beaded #jewellery #${tag} #southafrica #joburg #giftideas`;
 
   return (
     <div className="mt-3">
@@ -41,7 +36,7 @@ Order it here: https://butterflies-at-work.netlify.app/shop/${piece.slug}
         onChange={(e) => setSlug(e.target.value)}
         className="mt-1 w-full rounded-xl border border-line bg-white px-3 py-2 text-sm sm:w-80"
       >
-        {PIECES.map((p) => (
+        {pieces.map((p) => (
           <option key={p.slug} value={p.slug}>
             {p.name} — R{p.price}
           </option>

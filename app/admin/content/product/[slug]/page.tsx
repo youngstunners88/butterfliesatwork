@@ -9,6 +9,7 @@ import { isSignedIn } from "@/lib/auth";
 import { getProduct } from "@/lib/content";
 import { products_collections } from "@/lib/content/schema";
 import { deleteProduct, restoreProduct, saveProduct, uploadProductImage } from "@/lib/admin/content-actions";
+import { SmartImageInput } from "@/components/forms/SmartImageInput";
 import { formatPrice } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Edit a piece", robots: { index: false, follow: false } };
@@ -158,7 +159,7 @@ export default async function ProductEditor({
             <input type="hidden" name="slug" value={slug} />
             <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
               <L label="Image file">
-                <input type="file" name="file" accept="image/jpeg,image/png,image/webp" required className="mt-1 block w-full rounded-xl border border-line px-3 py-2 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-rose file:px-3 file:py-1.5 file:text-white" />
+                <SmartImageInput name="file" accept="image/jpeg,image/png,image/webp" required maxDim={2200} className="mt-1 block w-full rounded-xl border border-line px-3 py-2 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-rose file:px-3 file:py-1.5 file:text-white" />
               </L>
               <T name="alt" label="Describe it (for screen readers)" placeholder="Pink beaded bracelet on a wrist" />
               <button className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-ink px-5 text-sm font-semibold text-white hover:bg-rose-dark">

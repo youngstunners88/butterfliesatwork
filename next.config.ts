@@ -78,6 +78,14 @@ const nextConfig: NextConfig = {
   // AVIF first (roughly half the bytes of JPEG for the owner's photos), WebP fallback.
   // q60 is used only for each page's first (LCP) photo: half the bytes, visually the same at these sizes.
   images: { formats: ["image/avif", "image/webp"], qualities: [60, 75] },
+  async redirects() {
+    // The brief-era catalogue lives at /beaded-crafts; /shop is the canonical route now.
+    // Permanent redirects stop Google indexing two copies of every piece.
+    return [
+      { source: "/beaded-crafts", destination: "/shop", permanent: true },
+      { source: "/beaded-crafts/:slug", destination: "/shop/:slug", permanent: true },
+    ];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: security },

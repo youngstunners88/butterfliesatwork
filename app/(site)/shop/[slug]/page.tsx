@@ -22,7 +22,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     openGraph: {
       title: product.name,
       description: product.summary,
-      images: [{ url: product.images[0]?.src ?? "" }],
+      images: [{ url: product.images[0]?.src ?? "", alt: product.images[0]?.alt }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: product.name,
+      description: product.summary,
+      images: [product.images[0]?.src ?? ""],
     },
   };
 }

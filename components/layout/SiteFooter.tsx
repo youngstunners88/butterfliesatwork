@@ -42,6 +42,7 @@ export function SiteFooter({ settings }: { settings: Settings }) {
             {NAV.map((n) => (
               <li key={n.href}><Link href={n.href} className="inline-flex min-h-11 items-center text-sm text-muted hover:text-rose">{n.label}</Link></li>
             ))}
+            <li><Link href="/track" className="inline-flex min-h-11 items-center text-sm text-muted hover:text-rose">Track an order</Link></li>
             <li><Link href="/privacy" className="inline-flex min-h-11 items-center text-sm text-muted hover:text-rose">Privacy (POPIA)</Link></li>
           </ul>
         </nav>

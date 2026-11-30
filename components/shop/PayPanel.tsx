@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Check, Copy, UploadCloud } from "lucide-react";
+import { SmartImageInput } from "@/components/forms/SmartImageInput";
 import { Turnstile } from "@/components/forms/Turnstile";
 import { uploadProof, type ProofState } from "@/lib/orders/actions";
 import { cn } from "@/lib/utils";
@@ -50,7 +51,7 @@ export function ProofUpload({ orderId }: { orderId: string }) {
         <UploadCloud className="h-6 w-6 text-rose" aria-hidden="true" />
         <span className="text-sm font-semibold">Choose a file</span>
         <span className="text-xs text-muted">JPG, PNG, WebP or PDF · up to 6 MB</span>
-        <input type="file" name="proof" accept="image/*,application/pdf" className="sr-only" />
+        <SmartImageInput name="proof" accept="image/*,application/pdf" maxDim={2000} className="sr-only" />
       </label>
 
       <Turnstile action="proof-of-payment" />

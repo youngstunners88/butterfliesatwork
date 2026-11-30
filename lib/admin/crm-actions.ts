@@ -104,6 +104,14 @@ export async function saveTracking(fd: FormData) {
   redirect(`/admin/orders/${id}?tracked=1`);
 }
 
+/** Owner-facing: prove which model is actually answering, without exposing the key. */
+export async function testAssistant(): Promise<ConnectorState> {
+  await requireAdmin();
+  const { probeAssistant } = await import("@/lib/assistant/status");
+  const result = await probeAssistant();
+  return result;
+}
+
 export async function testEmail(): Promise<ConnectorState> {
   await requireAdmin();
   const s = await getSettings();

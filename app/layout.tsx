@@ -33,6 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: `${s.businessName}: Handmade beadwork, custom pieces & nails`, template: `%s · ${s.businessName}` },
     description: `${s.tagline} Beaded crafts and custom pieces shipped across South Africa. Nail services in Johannesburg & surrounds.`,
     openGraph: { type: "website", locale: "en_ZA", siteName: s.businessName },
+    twitter: { card: "summary_large_image" },
     ...(noIndex ? { robots: { index: false, follow: false } } : {}),
   };
 }
