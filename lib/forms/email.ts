@@ -9,7 +9,7 @@ import { headerSafe } from "@/lib/request";
  */
 export async function sendEmail({ to, subject, html, replyTo }: { to: string; subject: string; html: string; replyTo?: string }) {
   const key = process.env.RESEND_API_KEY;
-  const from = process.env.FROM_EMAIL ?? "Butterflies @ Work <onboarding@resend.dev>";
+  const from = process.env.FROM_EMAIL?.trim() || "Butterflies @ Work <onboarding@resend.dev>";
   const recipient = String(to).trim().slice(0, 320);
   if (!recipient) return false;
 

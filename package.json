@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "secrets": "node scripts/secrets.mjs",
-    "ingest-images": "node scripts/ingest-flow-images.mjs"
+    "ingest-images": "node scripts/ingest-flow-images.mjs",
+    "email:status": "node scripts/resend-status.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.96",

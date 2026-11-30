@@ -39,10 +39,24 @@ export default async function SettingsEditor({ searchParams }: { searchParams: P
 
           <section className="rounded-[var(--radius-card)] bg-white p-5 ring-1 ring-line">
             <h2 className="text-lg font-semibold">WhatsApp</h2>
-            <p className="mt-1 text-sm text-muted">Either works. If the link is filled, every WhatsApp button uses it.</p>
+            <p className="mt-1 text-sm text-muted">
+              The number is preferred: it lets every page prefill a relevant message. The wa.me link is only used while the number is empty.
+            </p>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <T name="whatsapp" label="Number (digits only, starting 27)" defaultValue={s.whatsapp} placeholder="27821234567" />
-              <T name="whatsappLink" label="Or a wa.me link" defaultValue={s.whatsappLink} placeholder="https://wa.me/message/..." />
+              <T
+                name="whatsapp"
+                label="Number (digits only, starting 27)"
+                defaultValue={s.whatsapp}
+                placeholder="27821234567"
+                hint="Example: 082 123 4567 becomes 27821234567."
+              />
+              <T
+                name="whatsappLink"
+                label="Or a wa.me link (fallback)"
+                defaultValue={s.whatsappLink}
+                placeholder="https://wa.me/message/..."
+                hint="Leave this as the QR link; it keeps working until the number is filled."
+              />
             </div>
           </section>
 

@@ -114,13 +114,24 @@ export async function testAssistant(): Promise<ConnectorState> {
 
 export async function testEmail(): Promise<ConnectorState> {
   await requireAdmin();
+  if (!process.env.RESEND_API_KEY) {
+    return { ok: false, message: "RESEND_API_KEY is missing. Run `pnpm secrets` and push it to the host." };
+  }
   const s = await getSettings();
+  const { emailStatus } = await import("@/lib/email/status");
+  const status = await emailStatus();
+  if (!status.verified) return { ok: false, message: status.detail };
+  const to = process.env.OWNER_EMAIL || s.email;
   const ok = await sendEmail({
-    to: process.env.OWNER_EMAIL || s.email,
+    to,
     subject: "Test email from your dashboard",
     html: "<p>If you can read this, order notifications will reach you.</p>",
   });
-  return ok
-    ? { ok: true, message: `Sent to ${process.env.OWNER_EMAIL || s.email}.` }
-    : { ok: false, message: "Resend isn't configured yet — add RESEND_API_KEY with `pnpm secrets`." };
+  if (ok) return { ok: true, message: `Sent to ${to}.` };
+  return {
+    ok: false,
+    message: process.env.FROM_EMAIL
+      ? "Resend rejected the email. Check that FROM_EMAIL uses a domain verified in Resend (run `pnpm email:status`)."
+      : "The key is set, but FROM_EMAIL is missing. Verify your domain in Resend, then set FROM_EMAIL (run `pnpm email:status`).",
+  };
 }

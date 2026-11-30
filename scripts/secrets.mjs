@@ -206,6 +206,8 @@ function show() {
     ["FROM_EMAIL", "From address (optional)"],
     ["OWNER_EMAIL", "Order emails"],
     ["GROQ_API_KEY", "Groq key for Flutter (optional)"],
+    ["GROQ_API_KEY_2", "Second Groq key (optional)"],
+    ["GROQ_API_KEYS", "Extra Groq keys, comma-separated (optional)"],
     ["OPENROUTER_API_KEY", "OpenRouter fallback (optional)"],
     ["TURNSTILE_SECRET_KEY", "Cloudflare Turnstile (optional)"],
     ["HEALTH_TOKEN", "Health detail token (optional)"],
@@ -284,7 +286,7 @@ async function main() {
 
   /* ---- email, optional */
   console.log("");
-  const resend = await promptLine("  Resend API key (optional, blank to skip)", { fallback: keep("RESEND_API_KEY") });
+  const resend = await promptLine("  Resend API key (optional, blank to skip)", { secret: true, fallback: keep("RESEND_API_KEY") });
   if (resend) out.set("RESEND_API_KEY", resend);
   else out.delete("RESEND_API_KEY");
 
@@ -323,6 +325,9 @@ async function main() {
       "FROM_EMAIL",
       "GROQ_API_KEY",
       "GROQ_MODEL",
+      "GROQ_API_KEY_2",
+      "GROQ_MODEL_2",
+      "GROQ_API_KEYS",
       "OPENROUTER_API_KEY",
       "HEALTH_TOKEN",
       "TURNSTILE_SECRET_KEY",

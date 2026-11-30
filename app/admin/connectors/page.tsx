@@ -9,6 +9,7 @@ import { Container } from "@/components/ui";
 import { isSignedIn } from "@/lib/auth";
 import { getBankDetails } from "@/lib/payments";
 import { getProducts, getSettings } from "@/lib/content";
+import { emailStatus } from "@/lib/email/status";
 import { saveConnectors } from "@/lib/admin/crm-actions";
 import { readConnectorSettings } from "@/lib/connectors";
 import { cn } from "@/lib/utils";
@@ -33,7 +34,7 @@ export default async function ConnectorsPage() {
   const sharePieces = (await getProducts("beaded"))
     .filter((p) => p.available && p.priceConfirmed)
     .map((p) => ({ slug: p.slug, name: p.name, price: p.price, collection: p.collection }));
-  const emailReady = !!process.env.RESEND_API_KEY;
+  const email = await emailStatus();
   const groqReady = !!process.env.GROQ_API_KEY;
   const assistantFallback = process.env.OPENROUTER_API_KEY ? "OpenRouter" : process.env.AI_GATEWAY_API_KEY ? "AI Gateway" : null;
   const assistantReady = groqReady || !!assistantFallback;
@@ -58,10 +59,11 @@ export default async function ConnectorsPage() {
               <h2 className="text-lg font-semibold">Order emails</h2>
               <p className="mt-1 text-sm text-muted">Sends the customer their receipt and you the new-order alert.</p>
             </div>
-            <Status ok={emailReady}>{emailReady ? "Connected" : "Not set up"}</Status>
+            <Status ok={email.verified}>{email.verified ? "Connected" : email.key ? "Needs domain" : "Not set up"}</Status>
           </div>
           <p className="mt-3 text-sm text-muted">
-            Delivered by Resend. {emailReady ? "A key is configured." : "Run `pnpm secrets` and add RESEND_API_KEY, then `pnpm secrets --push`."}
+            Delivered by Resend. {email.detail}
+            {!email.verified && " Until then every request still lands in your Inbox."}
           </p>
           <div className="mt-3">
             <TestButton kind="email" />
@@ -117,7 +119,12 @@ export default async function ConnectorsPage() {
               {settings.whatsapp || settings.whatsappLink ? "Connected" : "Missing"}
             </Status>
           </div>
-          <p className="mt-3 break-all text-sm text-muted">{settings.whatsappLink || settings.whatsapp || "No link yet."}</p>
+          <p className="mt-3 break-all text-sm text-muted">{settings.whatsapp || settings.whatsappLink || "No link yet."}</p>
+          {!settings.whatsapp && (
+            <p className="mt-2 rounded-xl bg-gold-soft px-3 py-2 text-xs font-medium text-gold-ink">
+              Add the phone number in Settings to let each page prefill a relevant message. The QR link keeps working until then.
+            </p>
+          )}
           <Link href="/admin/content/settings" className="mt-3 inline-flex min-h-10 items-center rounded-full border border-line px-4 text-sm font-semibold hover:border-rose hover:text-rose">
             Edit contact details
           </Link>

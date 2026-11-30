@@ -124,7 +124,8 @@
     "groq_key": "stored locally and in Vercel (Production + Preview)",
     "groq_blocker": "resolved 2026-11-30: qwen/qwen3.8-27b answers in ~220ms via Groq; GPT-OSS models remain project-blocked and are skipped per-model.",
     "rate_limit": "20 messages / 10 min, 60 / hour per IP; provider breaker skips a blocked provider for 10 min",
-    "owner_check": "Dashboard → Connectors → Test Flutter (shows model + latency, never the key)"
+    "owner_check": "Dashboard → Connectors → Test Flutter (shows model + latency, never the key)",
+    "second_key": "supported via GROQ_API_KEY_2 + GROQ_MODEL_2 (or GROQ_API_KEYS); each key/model has its own breaker; Test Flutter reports each key/model."
   },
   "cloudflare": {
     "status": "code-ready; account settings still to apply",
@@ -135,5 +136,18 @@
   "inbox": "Every order request, custom request, booking and enquiry is saved to Blob before emailing and shown at /admin/inbox with call/WhatsApp/email, mark-handled and delete. Email is now a notification, not the only copy.",
   "track": "Public /track page: order number + email, rate-limited, shows status/total and reopens the pay page.",
   "image_upload": "Browser compresses owner photos and payment proofs to WebP (max 2200/2000px) before upload; HEIC/PDF pass through.",
-  "seo": "/beaded-crafts/* 301s to /shop/*; sitemap/links updated; product OG/Twitter metadata; share captions use the real catalogue and NEXT_PUBLIC_SITE_URL."
+  "seo": "/beaded-crafts/* 301s to /shop/*; sitemap/links updated; product OG/Twitter metadata; share captions use the real catalogue and NEXT_PUBLIC_SITE_URL.",
+  "email": {
+    "resend_key": "set locally and in Vercel (Production + Preview)",
+    "from_email": "Butterflies @ Work <orders@butterfliesatwork.co.za>",
+    "domain": "butterfliesatwork.co.za added to Resend (id ba1bdbb1-759a-4c63-b5af-603f29d4324f); status not_started",
+    "dns": "add the 4 records at registerdomain.net.za (DKIM TXT resend._domainkey, MX+SPF TXT send, CNAME rsend). Run pnpm email:status --records for values.",
+    "until_verified": "emails are rejected by Resend, but every form submission is saved to /admin/inbox. Connectors shows Needs domain (accurate).",
+    "owner_test": "after DNS: pnpm email:status --verify, then Connectors → Order emails → Send a test."
+  },
+  "whatsapp": {
+    "precedence": "digits win; wa.me/message QR link is fallback only",
+    "needs": "the actual phone number in Settings → WhatsApp number (the short link deliberately hides it)",
+    "effect": "once set, every button pre-fills page/order-specific text"
+  }
 }

@@ -141,11 +141,38 @@ Response Header" for CSP; the app owns it.
 
 ---
 
+## 6b. Email (Resend)
+
+`FROM_EMAIL` is the visible sender on customer emails. It **must** use a domain verified in
+Resend (SPF + DKIM), or Resend rejects the message. Suggested value once verified:
+
+```
+Butterflies @ Work <orders@butterfliesatwork.co.za>
+```
+
+Add these DNS records wherever `butterfliesatwork.co.za` DNS is hosted (currently
+`registerdomain.net.za`; if you later move the nameservers to Cloudflare, add them there
+instead). If Cloudflare proxies them, set these four records to **DNS only / grey cloud**.
+
+Run `pnpm email:status --records` to print the exact values to copy:
+
+| Type | Name | Value |
+|---|---|---|
+| TXT | `resend._domainkey` | the long `p=…` DKIM value from Resend |
+| MX | `send` (priority 10) | `feedback-smtp.us-east-1.amazonses.com` |
+| TXT | `send` | `v=spf1 include:amazonses.com ~all` |
+| CNAME | `rsend` | `send.forge.rmta.net` |
+
+Then run `pnpm email:status --verify` until the domain says `verified`, set `FROM_EMAIL` on
+Vercel (Production + Preview), redeploy, and press **Connectors → Order emails → Send a test**.
+
+Without a verified domain, forms still work: every request is saved to `/admin/inbox` first.
+
 ## 7. Go-live checklist
 
 - [ ] `NEXT_PUBLIC_SITE_URL` = final `https://` domain (Vercel env)
 - [ ] Remove `NEXT_PUBLIC_NOINDEX` (Vercel env) and redeploy
-- [ ] Resend: `RESEND_API_KEY` + verified `FROM_EMAIL`, then submit a live test form
+- [ ] Resend: `RESEND_API_KEY` + **verified domain** + `FROM_EMAIL` (see §6b), then submit a live test form
 - [ ] Owner dashboard password set (`pnpm secrets --push`)
 - [ ] Bank details set (pay page shows real EFT details + QR)
 - [ ] Cloudflare SSL Full (strict), Always HTTPS, HSTS, WAF managed rules on

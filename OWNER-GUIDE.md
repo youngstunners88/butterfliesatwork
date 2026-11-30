@@ -33,7 +33,7 @@ The first photo is the main one. Drag the ⋮⋮ handle to reorder.
 **Add a gallery photo:** Gallery photos → **Add** → upload, write a short caption, choose the filter (Beaded / Custom / Nails / Events & Collabs) →
 tick **"We have written consent…"** ONLY if everyone and everything identifiable in the photo agreed in writing. **Unticked photos never appear on the site.**
 
-**Change your WhatsApp number:** Contact & service areas → WhatsApp number → digits only, starting with 27 (e.g. 0821234567 becomes **27821234567**) → untick "still missing or a placeholder" → Save. While the **WhatsApp link** box is filled in, every WhatsApp button uses that link (the one in your QR code) instead of the number.
+**Set your WhatsApp number:** Contact & service areas → WhatsApp number → digits only, starting with 27 (e.g. 082 123 4567 becomes **27821234567**) → Save. The number is preferred because it lets each page prefill a relevant message ("I'm interested in the Bible Bookmark"). The **wa.me/message** link from your QR code stays as a fallback only while the number box is empty. A QR short link does not reveal the phone number, so it has to be typed in once.
 
 **Change your opening hours:** Contact & service areas → Opening hours. Use 24-hour times (09:00, 13:00) or tick "Closed all day". Customers are only offered booking time slots that fit inside that day's hours, so if Saturday closes at 13:00, the afternoon slot disappears on Saturdays. Also update the "Booking hours" sentence so the wording matches.
 

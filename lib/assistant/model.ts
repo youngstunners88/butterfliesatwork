@@ -35,7 +35,39 @@ export const GROQ_MODELS = [
   "openai/gpt-oss-120b",
 ].filter(Boolean) as string[];
 
+/** The second key can be dedicated to a different model (e.g. GPT-OSS) if it has access. */
+const GROQ_MODELS_2 = [
+  process.env.GROQ_MODEL_2?.trim(),
+  "openai/gpt-oss-120b",
+  "openai/gpt-oss-20b",
+  "qwen/qwen3.8-27b",
+].filter(Boolean) as string[];
+
 const unique = (list: string[]) => [...new Set(list)];
+
+export type GroqAccount = { index: number; key: string; label: string; models: string[] };
+
+/**
+ * One or two Groq keys.
+ *
+ * `GROQ_API_KEY` is the primary. `GROQ_API_KEY_2` (or a comma-separated `GROQ_API_KEYS`)
+ * adds a second account; `GROQ_MODEL_2` pins which model that account should try first.
+ * Each key/model pair has its own circuit breaker, so a model blocked on one account can
+ * never disable a working model on the other.
+ */
+export function groqAccounts(): GroqAccount[] {
+  const extra = (process.env.GROQ_API_KEYS ?? "")
+    .split(",")
+    .map((k) => k.trim())
+    .filter(Boolean);
+  const keys = unique([process.env.GROQ_API_KEY?.trim() ?? "", process.env.GROQ_API_KEY_2?.trim() ?? "", ...extra].filter(Boolean));
+  return keys.map((key, index) => ({
+    index,
+    key,
+    label: `key ${index + 1}`,
+    models: unique([...(index === 0 ? GROQ_MODELS : GROQ_MODELS_2)].filter(Boolean)),
+  }));
+}
 
 /** Free OpenRouter models, best first. Each is tried once before giving up. */
 const OPENROUTER_MODELS = [
@@ -49,15 +81,15 @@ const DEFAULT_GATEWAY_MODEL = process.env.AI_GATEWAY_MODEL?.trim() || "google/ge
 
 export type Turn = { role: "user" | "assistant"; content: string };
 
-const hasGroq = () => Boolean(process.env.GROQ_API_KEY);
+const hasGroq = () => groqAccounts().length > 0;
 const hasOpenRouter = () => Boolean(process.env.OPENROUTER_API_KEY);
 const hasGateway = () => Boolean(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN);
 
-const groq = () =>
+const groq = (apiKey: string) =>
   createOpenAICompatible({
     name: "groq",
     baseURL: GROQ_BASE_URL,
-    apiKey: process.env.GROQ_API_KEY ?? "",
+    apiKey,
     headers: { "User-Agent": "ButterfliesAtWork/1.0" },
   });
 
@@ -167,12 +199,13 @@ export async function askWithModel(message: string, history: Turn[] = []): Promi
   const deadline = Date.now() + 15_000;
   const budget = () => Math.min(7_000, deadline - Date.now());
 
-  // 1. Groq.
-  if (hasGroq() && !isDown("groq")) {
-    const provider = groq();
-    for (const id of unique(GROQ_MODELS)) {
+  // 1. Groq, every configured key in turn.
+  for (const account of groqAccounts()) {
+    if (isDown(`groq:account:${account.index}`)) continue;
+    const provider = groq(account.key);
+    for (const id of unique(account.models)) {
       const left = budget();
-      if (left < 1_500 || isDown(`groq:${id}`)) continue;
+      if (left < 1_500 || isDown(`groq:${account.index}:${id}`)) continue;
       try {
         const text = await attempt(
           provider(id),
@@ -185,20 +218,19 @@ export async function askWithModel(message: string, history: Turn[] = []): Promi
       } catch (e) {
         const status = statusOf(e);
         const msg = (e as Error).message.slice(0, 140);
-        console.warn(`[flutter] groq ${id} failed (${status ?? "error"}): ${msg}`);
+        console.warn(`[flutter] groq ${account.label} ${id} failed (${status ?? "error"}): ${msg}`);
 
         if (status === 401) {
-          // The key itself is rejected: no model on this provider will work.
-          trip("groq", 10 * 60_000);
+          // This particular key is rejected: skip to the next account.
+          trip(`groq:account:${account.index}`, 10 * 60_000);
           break;
         }
         if (status === 403 || status === 404) {
-          // This particular model is blocked/decommissioned for the project. Skip just it
-          // and let the next model answer; never disable a working model alongside it.
-          trip(`groq:${id}`, 10 * 60_000);
+          // This model is blocked/decommissioned for this project; try the next model.
+          trip(`groq:${account.index}:${id}`, 10 * 60_000);
           continue;
         }
-        if (status === 429 || status === 503) trip(`groq:${id}`, 60_000);
+        if (status === 429 || status === 503) trip(`groq:${account.index}:${id}`, 60_000);
       }
     }
   }

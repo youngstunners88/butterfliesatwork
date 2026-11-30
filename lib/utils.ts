@@ -27,12 +27,15 @@ export function whatsappLink(number: string, message?: string) {
 }
 
 /**
- * The one way to build a WhatsApp href. Prefers the owner's own wa.me/message link (their QR code),
- * which carries its own greeting, so `message` is only used with the digits fallback.
+ * The one way to build a WhatsApp href.
+ *
+ * A real phone number is preferred because it lets each page prefill a useful message
+ * ("I'm interested in the Bible Bookmark"). The owner's wa.me/message link (from their QR)
+ * is the fallback when no digits are set — it works, but cannot carry page context.
  */
 export function whatsappHref(contact: { whatsapp: string; whatsappLink: string }, message?: string) {
-  if (contact.whatsappLink) return contact.whatsappLink;
-  return whatsappLink(contact.whatsapp, message);
+  if (contact.whatsapp) return whatsappLink(contact.whatsapp, message);
+  return contact.whatsappLink;
 }
 
 /** JSON-LD is injected as raw HTML: escape the three characters that could end the script tag. */

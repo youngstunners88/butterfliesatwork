@@ -4,7 +4,8 @@ Next.js 15 + Tailwind v4 + Keystatic. Handmade beadwork, custom pieces, and nail
 
 ```bash
 pnpm install
-cp .env.example .env.local   # add RESEND_API_KEY + FROM_EMAIL for real email delivery
+cp .env.example .env.local   # add RESEND_API_KEY + FROM_EMAIL (on a domain verified in Resend)
+pnpm email:status           # shows the Resend domain status + DNS records (`--records`)
 pnpm dev                     # http://localhost:3000  ·  editor: /keystatic
 pnpm build                   # validates all content; fails with a readable message on a bad edit
 ```
@@ -18,7 +19,10 @@ pnpm build                   # validates all content; fails with a readable mess
 `lib/assistant/` answers from the real catalogue and order records. It tries providers in
 this order, and silently falls through if one is missing or blocked:
 
-1. **Groq** — `GROQ_API_KEY` (optional `GROQ_MODEL`, default `qwen/qwen3.8-27b`)
+1. **Groq** — `GROQ_API_KEY` (default `qwen/qwen3.8-27b`). Add `GROQ_API_KEY_2` +
+   `GROQ_MODEL_2=openai/gpt-oss-120b` for a second account/model; `GROQ_API_KEYS` accepts a
+   comma-separated list. Each key/model pair has its own breaker, so one blocked model never
+   disables the other key.
 2. **OpenRouter** free models — `OPENROUTER_API_KEY`
 3. **Vercel AI Gateway** — `AI_GATEWAY_API_KEY`
 4. Local keyword retrieval — always available, no key, no network
