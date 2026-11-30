@@ -16,7 +16,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ key
   return new Response(new Uint8Array(file.bytes), {
     headers: {
       "content-type": file.contentType,
+      "content-disposition": "inline",
+      "x-content-type-options": "nosniff",
+      "cross-origin-resource-policy": "same-origin",
       "cache-control": "public, max-age=31536000, immutable",
+      "cdn-cache-control": "public, max-age=31536000, immutable",
     },
   });
 }

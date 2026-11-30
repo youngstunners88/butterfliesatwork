@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { submitBooking, type FormState } from "@/lib/forms/actions";
 import { type OpeningHours, type TimeWindow, windowsForDate } from "@/lib/hours";
 import { Check, ErrorSummary, Field, FormMessage, Honeypot, Select, Submit, TextArea } from "./fields";
+import { Turnstile } from "./Turnstile";
 
 export function NailBookingForm({
   services,
@@ -34,6 +35,7 @@ export function NailBookingForm({
   return (
     <form action={action} className="relative space-y-8" noValidate>
       <Honeypot />
+      <Turnstile action="nail-booking" />
       {/* Service-area rule at the point of booking (brief §6) */}
       <div className="flex gap-3 rounded-2xl bg-sage-soft p-4 text-sage-ink">
         <MapPin className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />

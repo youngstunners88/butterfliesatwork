@@ -24,7 +24,7 @@ Phase status lives in `state.json`. Update it when a gate passes.
 | Payments, bank details, QR | `docs/05-payments-and-secrets.md` | `pnpm secrets`, `lib/payments.ts`, `lib/qr.ts` | Never commit a bank detail; `pnpm secrets --show` reports 600 + gitignored |
 | Orders, admin dashboard | `docs/05` §4 | `app/admin/*`, `lib/admin/actions.ts` | Signed-out /admin/orders/* redirects; CSV + proof endpoints return 401 |
 | AI "styled on" imagery | `docs/06-flow-imagery-pack.md` | Google Flow → `pnpm ingest-images` | Every frame has `aiGenerated: true` and the UI badge; real photos stay first |
-| Butterfly cursor / assistant | `app/globals.css` §cursor, `docs/02` | `components/brand/ButterflyCursor.tsx`, `components/chat/ButterflyAssistant.tsx` | Touch + reduced-motion keep the native cursor; assistant KB answers never invent a delivery date |
+| Butterfly cursor / assistant | `app/globals.css` §cursor, `docs/02`, `README.md` §Flutter | `components/brand/ButterflyCursor.tsx`, `components/chat/ButterflyAssistant.tsx`, `lib/assistant/*` | Touch + reduced-motion keep the native cursor; assistant KB answers never invent a delivery date; provider failover works with no key |
 | Owner photo drop | `docs/02` §Offline tools | `scripts/optimise-images.sh` (magick/vips) | EXIF/GPS stripped (`exiftool`/`magick identify -verbose` shows no GPS) |
 | Owner sent a photo of a price list | none | `tesseract` → draft JSON | Human diff check before commit |
 | Copy (headlines, CTAs, confirmations, errors) | `docs/00` §7 | skill `design:ux-copy` | Short, warm, growth language; every CTA a verb (Order / Book / Enquire) |
@@ -35,6 +35,8 @@ Phase status lives in `state.json`. Update it when a gate passes.
 | Optional 3D hero/OG render | `docs/02` §Offline | skills `blender-core` → `blender-lighting-lookdev` → `blender-rendering` | Owner sign-off; output is a static AVIF only |
 | Launch reel (post-launch) | none | skills `hyperframes`, `media-use` | Uses the owner's real photos only |
 | Deploy | none | Vercel (MCP needs auth: `mcp__claude_ai_Vercel__authenticate`) or Netlify | Env vars set; a live form test email arrives |
+| Cloudflare / public launch / WAF / caching / Turnstile | `docs/07-cloudflare-launch.md` | Cloudflare dashboard + `next.config.ts` headers | SSL Full (strict), cache bypass on `/admin` `/api` `/pay`, security headers verified with `curl -I` |
+| Security review / incident | `docs/07-cloudflare-launch.md` §5–7 | `pnpm audit --prod`, `lib/rate-limit.ts`, `lib/files.ts` | No high findings; `pnpm build && pnpm lint && pnpm tsc --noEmit` pass |
 | Code review before ship | none | `/code-review`, then `/simplify` | No high findings open |
 
 ## Never route to

@@ -1,11 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { isSignedIn } from "@/lib/auth";
-import { addReview, approveReview, notifyOwnerOfReview, readPending, rejectReview, reviewRateLimited } from "@/lib/reviews";
+import { rateLimit } from "@/lib/rate-limit";
+import { clientIp } from "@/lib/request";
+import { verifyTurnstile } from "@/lib/turnstile";
+import { addReview, approveReview, notifyOwnerOfReview, readPending, rejectReview } from "@/lib/reviews";
 import { writeOverride } from "@/lib/content/overrides";
 import { getTestimonials } from "@/lib/content";
 
@@ -33,9 +35,13 @@ export async function submitReview(_prev: ReviewState, fd: FormData): Promise<Re
     return { ok: false, message: parsed.error.issues[0]?.message ?? "Please check the form." };
   }
 
-  const ip = (await headers()).get("x-nf-client-connection-ip") ?? "local";
-  if (await reviewRateLimited(ip)) {
+  const ip = await clientIp();
+  const limit = await rateLimit("review", ip, 3, 10 * 60);
+  if (!limit.ok) {
     return { ok: false, message: "You've already sent one just now — give it a minute." };
+  }
+  if (!(await verifyTurnstile(fd.get("cf-turnstile-response"), ip))) {
+    return { ok: false, message: "The spam check didn't complete. Please try again." };
   }
 
   const review = await addReview(parsed.data);

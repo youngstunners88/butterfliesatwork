@@ -158,9 +158,9 @@ export function ButterflyCursor() {
   return (
     <div ref={cursorRef} className="bf-cursor" aria-hidden="true">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img ref={leftRef} src="/images/brand/wing-left.webp" alt="" className="bf-cursor__wing bf-cursor__wing--l" draggable={false} />
+      <img ref={leftRef} src="/images/brand/wing-left.webp" alt="" width={128} height={208} className="bf-cursor__wing bf-cursor__wing--l" draggable={false} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img ref={rightRef} src="/images/brand/wing-right.webp" alt="" className="bf-cursor__wing bf-cursor__wing--r" draggable={false} />
+      <img ref={rightRef} src="/images/brand/wing-right.webp" alt="" width={128} height={208} className="bf-cursor__wing bf-cursor__wing--r" draggable={false} />
       <span className="bf-cursor__dot" />
     </div>
   );

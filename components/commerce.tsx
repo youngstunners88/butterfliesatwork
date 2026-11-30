@@ -48,7 +48,12 @@ export function ProductCard({ product, index = 0, priority, compact }: { product
     <article className="reveal group" style={{ ["--i" as string]: index }} id={product.category === "custom" ? product.slug : undefined}>
       <Link href={href} className="block rounded-[var(--radius-card)]">
         <div className="sparkle relative aspect-[4/5] overflow-hidden rounded-[var(--radius-card)] bg-surface shadow-[var(--shadow-soft)] transition-shadow group-hover:shadow-[var(--shadow-lift)]">
-          <FramedImage img={img} priority={priority} sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw" className="transition-transform duration-700 group-hover:scale-[1.03]" />
+          <FramedImage
+            img={img}
+            priority={priority}
+            sizes={compact ? "(min-width: 1024px) 23vw, 45vw" : "(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw"}
+            className="transition-transform duration-700 group-hover:scale-[1.03]"
+          />
           {!product.available && <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold">Sold out</span>}
         </div>
         <div className={cn("mt-4 flex justify-between", compact ? "flex-col gap-0.5" : "items-baseline gap-4")}>

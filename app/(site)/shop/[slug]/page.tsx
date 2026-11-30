@@ -5,7 +5,7 @@ import { ChevronRight } from "lucide-react";
 import { ProductBuy } from "@/components/shop/ProductBuy";
 import { Container } from "@/components/ui";
 import { getProduct, getProducts } from "@/lib/content";
-import { siteUrl } from "@/lib/utils";
+import { serializeJsonLd, siteUrl } from "@/lib/utils";
 
 export async function generateStaticParams() {
   return (await getProducts("beaded")).map((p) => ({ slug: p.slug }));
@@ -57,7 +57,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
   return (
     <div className="wash-warm grain relative">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       <Container className="relative pt-6 pb-16 sm:pt-8">
         <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-1 text-sm text-muted">
           <Link href="/shop" className="hover:text-ink">

@@ -2,7 +2,8 @@ import { z } from "zod";
 
 const imagePath = z
   .string()
-  .regex(/^(\/images\/|\/api\/media\/).+\.(jpe?g|png|webp|avif)$/i, "must be a path under /images/ or an uploaded /api/media/ file");
+  .regex(/^(\/images\/|\/api\/media\/)[A-Za-z0-9._/-]+\.(jpe?g|png|webp|avif)$/i, "must be a path under /images/ or an uploaded /api/media/ file")
+  .refine((v) => !v.includes(".."), "image paths cannot contain ..");
 const alt = z.string().min(8, "alt text must describe the image (8+ characters)");
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "24-hour time like 09:00");
@@ -30,9 +31,9 @@ export const settingsSchema = z
   /** Street address. Leave empty until the owner confirms it is a business (not home) address. */
   address: z.string().nullish().transform((v) => v ?? ""),
   openingHours: z.object({ weekdays: dayHours, saturday: dayHours, sunday: dayHours }),
-  instagram: z.string().nullish().transform((v) => v ?? ""),
-  facebook: z.string().nullish().transform((v) => v ?? ""),
-  tiktok: z.string().nullish().transform((v) => v ?? ""),
+  instagram: z.union([z.literal(""), z.url().regex(/^https:\/\//, "must be an https link")]).nullish().transform((v) => v ?? ""),
+  facebook: z.union([z.literal(""), z.url().regex(/^https:\/\//, "must be an https link")]).nullish().transform((v) => v ?? ""),
+  tiktok: z.union([z.literal(""), z.url().regex(/^https:\/\//, "must be an https link")]).nullish().transform((v) => v ?? ""),
   nailArea: z.string(),
   nailAreaDetail: z.string(),
   courierRule: z.string(),

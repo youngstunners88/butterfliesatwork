@@ -1,0 +1,12 @@
+# Never upload local secrets or build output to a deployment.
+.env
+.env.*
+!.env.example
+.data
+.next
+node_modules
+.netlify
+.vercel
+butterfliesatwork
+*.log
+tsconfig.tsbuildinfo

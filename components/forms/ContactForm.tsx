@@ -2,6 +2,7 @@
 import { useActionState } from "react";
 import { submitContact, type FormState } from "@/lib/forms/actions";
 import { ErrorSummary, Field, FormMessage, Honeypot, Select, Submit, TextArea } from "./fields";
+import { Turnstile } from "./Turnstile";
 
 export function ContactForm() {
   const [state, action] = useActionState<FormState, FormData>(submitContact, null);
@@ -10,6 +11,7 @@ export function ContactForm() {
   return (
     <form action={action} className="relative space-y-5" noValidate>
       <Honeypot />
+      <Turnstile action="contact" />
       <ErrorSummary errors={state?.errors} />
       <FormMessage message={state?.message} />
       <Field name="name" label="Name" autoComplete="name" required defaultValue={v.name} error={e.name} />

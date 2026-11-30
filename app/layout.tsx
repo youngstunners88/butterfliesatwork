@@ -3,7 +3,7 @@ import localFont from "next/font/local";
 import { CartProvider } from "@/components/shop/CartProvider";
 import { getHome, getProducts, getSettings } from "@/lib/content";
 import { openingHoursSpec } from "@/lib/hours";
-import { noIndex, siteUrl } from "@/lib/utils";
+import { noIndex, serializeJsonLd, siteUrl } from "@/lib/utils";
 import "./globals.css";
 
 // Self-hosted, so a Google Fonts outage can never fail our build or slow a first paint.
@@ -82,7 +82,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               "document.documentElement.classList.add('js');for(var n=document.head.firstChild;n;){var x=n.nextSibling;if(n.nodeType===8||(n.nodeType===3&&!n.nodeValue.trim()))n.remove();n=x}",
           }}
         />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       </head>
       <body className="min-h-dvh">
         <CartProvider>{children}</CartProvider>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { Lock, ShieldCheck } from "lucide-react";
 import { ErrorSummary, Field, FormMessage, Honeypot, Select, Submit, TextArea } from "@/components/forms/fields";
+import { Turnstile } from "@/components/forms/Turnstile";
 import { Container } from "@/components/ui";
 import { placeOrder, type CheckoutState } from "@/lib/orders/actions";
 import { formatPrice } from "@/lib/utils";
@@ -63,6 +64,7 @@ export function CheckoutForm({ paymentsReady }: { paymentsReady: boolean }) {
         <form action={action} className="space-y-6" noValidate>
           <input type="hidden" name="items" value={JSON.stringify(lines.map((l) => ({ slug: l.slug, quantity: l.quantity, option: l.option })))} />
           <Honeypot />
+          <Turnstile action="checkout" />
 
           <section className="rounded-[var(--radius-card)] bg-white p-5 ring-1 ring-line sm:p-6">
             <h2 className="text-lg font-semibold">Who’s it for?</h2>

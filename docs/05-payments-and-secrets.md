@@ -67,8 +67,8 @@ If the bank variables are missing, the site does **not** break: the pay page swa
 ## 3. How a customer pays
 
 1. They build a basket and check out.
-2. An order is created with a reference like `BAW-261129-A7F3`.
-3. They land on `/pay/BAW-261129-A7F3`, which shows:
+2. An order is created with a reference like `BAW-261129-A7F3K9`.
+3. They land on `/pay/BAW-261129-A7F3K9`, which shows:
    - the amount due (subtotal; courier is quoted separately),
    - your account name, bank, account number, branch code, account type,
    - **Copy** buttons next to every field,

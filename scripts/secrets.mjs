@@ -205,6 +205,10 @@ function show() {
     ["RESEND_API_KEY", "Resend API key (optional)"],
     ["FROM_EMAIL", "From address (optional)"],
     ["OWNER_EMAIL", "Order emails"],
+    ["GROQ_API_KEY", "Groq key for Flutter (optional)"],
+    ["OPENROUTER_API_KEY", "OpenRouter fallback (optional)"],
+    ["TURNSTILE_SECRET_KEY", "Cloudflare Turnstile (optional)"],
+    ["HEALTH_TOKEN", "Health detail token (optional)"],
   ];
 
   console.log(C.bold("\nSecrets in .env.local\n"));
@@ -317,6 +321,12 @@ async function main() {
       "RESEND_API_KEY",
       "OWNER_EMAIL",
       "FROM_EMAIL",
+      "GROQ_API_KEY",
+      "GROQ_MODEL",
+      "OPENROUTER_API_KEY",
+      "HEALTH_TOKEN",
+      "TURNSTILE_SECRET_KEY",
+      "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
     ];
     let pushed = 0;
     for (const key of keys) {

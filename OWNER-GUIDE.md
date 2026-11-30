@@ -105,7 +105,7 @@ Click any order to see:
 ## The order journey
 
 1. Customer adds pieces to their basket and checks out.
-2. They get an order number like **BAW-261129-A7F3** and land on a payment page with your bank
+2. They get an order number like **BAW-261129-A7F3K9** and land on a payment page with your bank
    details and a **QR code** they can scan to open the same page on their phone.
 3. They pay by EFT using that number as the reference, then upload a screenshot.
 4. You check your bank, then change the status to **Paid**.

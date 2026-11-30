@@ -16,7 +16,9 @@ export function newOrderId(now = new Date()) {
   const m = String(now.getUTCMonth() + 1).padStart(2, "0");
   const d = String(now.getUTCDate()).padStart(2, "0");
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no I/O/0/1 - they get misread over the phone
-  const rand = Array.from(crypto.randomBytes(4))
+  // 6 characters from a 32-symbol alphabet (~1.07 billion per day) so a pay-page
+  // reference cannot realistically be guessed or walked. Older 4-character orders still work.
+  const rand = Array.from(crypto.randomBytes(6))
     .map((b) => alphabet[b % alphabet.length])
     .join("");
   return `BAW-${y}${m}${d}-${rand}`;
@@ -29,11 +31,17 @@ export async function saveOrder(order: Order): Promise<Order> {
 }
 
 export async function getOrder(id: string): Promise<Order | null> {
-  if (!/^BAW-[A-Z0-9-]+$/i.test(id)) return null;
+  if (!/^BAW-[A-Z0-9-]{6,40}$/i.test(id)) return null;
   const raw = await (await store()).get(keyFor(id.toUpperCase()));
   if (!raw) return null;
-  const parsed = orderSchema.safeParse(JSON.parse(raw));
-  return parsed.success ? parsed.data : null;
+  try {
+    const parsed = orderSchema.safeParse(JSON.parse(raw));
+    if (!parsed.success) console.error("[orders] stored order failed validation", id);
+    return parsed.success ? parsed.data : null;
+  } catch {
+    console.error("[orders] stored order is not valid JSON", id);
+    return null;
+  }
 }
 
 export async function listOrders(): Promise<Order[]> {
@@ -44,8 +52,12 @@ export async function listOrders(): Promise<Order[]> {
     if (!key.endsWith("/order.json")) continue;
     const raw = await s.get(key);
     if (!raw) continue;
-    const parsed = orderSchema.safeParse(JSON.parse(raw));
-    if (parsed.success) orders.push(parsed.data);
+    try {
+      const parsed = orderSchema.safeParse(JSON.parse(raw));
+      if (parsed.success) orders.push(parsed.data);
+    } catch {
+      console.error("[orders] skipping unreadable order", key);
+    }
   }
   return orders.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
@@ -90,13 +102,30 @@ export async function attachProof(
 ): Promise<Order | null> {
   const order = await getOrder(id);
   if (!order) return null;
+  // Never overwrite a customer's already-confirmed payment with a later upload.
+  if (order.payment.paidAt) return order;
+
   const safeName = file.filename.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80) || "proof";
   const storedKey = `orders/${order.id}/proof-${Date.now()}-${safeName}`;
-  await (await store()).putFile(storedKey, file.bytes, file.contentType);
+  const s = await store();
+  await s.putFile(storedKey, file.bytes, file.contentType);
+
+  // Remove the previous proof so old bank screenshots don't accumulate in storage.
+  const previous = order.payment.proof?.storedKey;
+  if (previous && previous !== storedKey) {
+    try {
+      await s.del(previous);
+    } catch {
+      /* the new proof is already safe; an orphan is harmless */
+    }
+  }
+
+  const at = new Date().toISOString();
+  const nextStatus = order.status === "new" ? "awaiting_payment" : order.status;
   const next: Order = {
     ...order,
-    updatedAt: new Date().toISOString(),
-    status: order.status === "new" ? "awaiting_payment" : order.status,
+    updatedAt: at,
+    status: nextStatus,
     payment: {
       ...order.payment,
       proof: {
@@ -104,10 +133,10 @@ export async function attachProof(
         contentType: file.contentType,
         bytes: file.bytes.byteLength,
         storedKey,
-        uploadedAt: new Date().toISOString(),
+        uploadedAt: at,
       },
     },
-    timeline: [...order.timeline, { at: new Date().toISOString(), status: "awaiting_payment", note: "Proof of payment uploaded" }],
+    timeline: [...order.timeline, { at, status: nextStatus, note: "Proof of payment uploaded" }],
   };
   return saveOrder(next);
 }
@@ -124,7 +153,10 @@ export async function createOrder(input: {
   subtotal: number;
 }): Promise<Order> {
   const now = new Date().toISOString();
-  const id = newOrderId();
+  const s = await store();
+  let id = newOrderId();
+  // Collisions are astronomically unlikely now, but never overwrite an existing order.
+  for (let i = 0; i < 5 && (await s.has(keyFor(id))); i++) id = newOrderId();
   return saveOrder({
     id,
     reference: id,

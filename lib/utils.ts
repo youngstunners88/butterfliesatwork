@@ -30,6 +30,11 @@ export function whatsappHref(contact: { whatsapp: string; whatsappLink: string }
   return whatsappLink(contact.whatsapp, message);
 }
 
+/** JSON-LD is injected as raw HTML: escape the three characters that could end the script tag. */
+export function serializeJsonLd(value: unknown) {
+  return JSON.stringify(value).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
+}
+
 export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 /** Preview deploys (placeholder content) stay out of search engines until launch. Set NEXT_PUBLIC_NOINDEX=1. */

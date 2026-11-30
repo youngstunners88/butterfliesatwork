@@ -22,7 +22,7 @@ export const TOPICS: Topic[] = [
     match: ["pay", "payment", "eft", "bank", "transfer", "qr", "scan", "reference", "card", "visa", "payfast"],
     answer: [
       "You pay by EFT (a normal bank transfer) into our business account — no card details are ever typed on this site.",
-      "When you place an order you get an order number like BAW-261129-A7F3. Use that exact number as your payment reference, and pay the amount shown on your payment page.",
+      "When you place an order you get an order number like BAW-261129-A7F3K9. Use that exact number as your payment reference, and pay the amount shown on your payment page.",
       "There's a QR code on that page too: point your phone camera at it and the page opens on your phone, ready to copy the details into your banking app.",
       "Once you've paid, upload a screenshot of the proof on the same page. We check the bank, mark it paid, and start making.",
     ],

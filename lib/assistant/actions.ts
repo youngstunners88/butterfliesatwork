@@ -4,6 +4,8 @@ import { research } from "./research";
 import { askWithModel, type Turn } from "./model";
 import { GREETING } from "./kb";
 import { lookupOrder } from "@/lib/orders/actions";
+import { rateLimit } from "@/lib/rate-limit";
+import { clientIp } from "@/lib/request";
 
 export type Reply = {
   text: string[];
@@ -32,8 +34,20 @@ const money = (n: number) => `R${n}`;
  * a price, or a promise the owner hasn't made.
  */
 export async function askFlutter(message: string, history: Turn[] = []): Promise<Reply> {
-  const q = message.trim();
+  const q = message.trim().slice(0, 600);
   if (!q) return { text: [GREETING], chips: ["How do I pay?", "Delivery & courier", "Where's my order?"] };
+
+  // A public model endpoint is a budget and a spam target. Throttle per IP before any
+  // provider is called, and answer kindly when the budget is gone.
+  const ip = await clientIp();
+  const minute = await rateLimit("assistant", ip, 20, 10 * 60);
+  const hour = await rateLimit("assistant-hour", ip, 60, 60 * 60);
+  if (!minute.ok || !hour.ok) {
+    return {
+      text: ["I've been answering a lot just now — give me a few minutes, or tap WhatsApp and a person will help straight away."],
+      chips: ["Talk to a person", "How do I pay?"],
+    };
+  }
 
   const lower = q.toLowerCase();
 
@@ -42,7 +56,7 @@ export async function askFlutter(message: string, history: Turn[] = []): Promise
     if (!/baw-|@/.test(lower)) {
       return {
         text: [
-          "I can look that up properly. I need two things: the order number from your confirmation email (it looks like BAW-261129-A7F3), and the email you used.",
+          "I can look that up properly. I need two things: the order number from your confirmation email (it looks like BAW-261129-A7F3K9), and the email you used.",
         ],
         askFor: "order",
       };

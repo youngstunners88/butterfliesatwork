@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSession, destroySession, isSignedIn, verifyPassword } from "@/lib/auth";
+import { rateLimit } from "@/lib/rate-limit";
+import { clientIp } from "@/lib/request";
 import { advanceOrder, deleteOrder, getOrder, updateOrder } from "@/lib/orders";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/orders/types";
 
@@ -12,8 +14,18 @@ export type LoginState = { ok: false; message?: string } | null;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function signIn(_prev: LoginState, fd: FormData): Promise<LoginState> {
-  const password = String(fd.get("password") ?? "");
+  const password = String(fd.get("password") ?? "").slice(0, 200);
   if (!password) return { ok: false, message: "Enter your password." };
+
+  // A single shared password is the whole security boundary: throttle guessing hard,
+  // per IP, and again over a longer window.
+  const ip = await clientIp();
+  const burst = await rateLimit("login", ip, 5, 15 * 60);
+  const daily = await rateLimit("login-hour", ip, 20, 60 * 60);
+  if (!burst.ok || !daily.ok) {
+    const mins = Math.max(1, Math.ceil(Math.max(burst.retryAfter, daily.retryAfter) / 60));
+    return { ok: false, message: `Too many attempts. Try again in about ${mins} minute${mins === 1 ? "" : "s"}.` };
+  }
 
   const ok = await verifyPassword(password, process.env.ADMIN_PASSWORD_HASH);
   if (!ok) {

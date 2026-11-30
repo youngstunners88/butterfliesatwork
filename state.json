@@ -1,6 +1,6 @@
 {
   "project": "butterflies-at-work (Creative Studio only)",
-  "updated": "2026-11-29",
+  "updated": "2026-11-30",
   "phase": 9,
   "phases": {
     "0_scaffold": "done",
@@ -14,7 +14,8 @@
     "8_optional": "done (commerce)",
     "9_catalogue_commerce": "done",
     "10_dashboard_suite": "done",
-    "11_campaign_imagery": "done"
+    "11_campaign_imagery": "done",
+    "12_security_cloudflare": "done (2026-11-30): headers/CSP, durable rate limits, upload sniffing, auth guard, Cloudflare guide, optional Turnstile, Groq provider"
   },
   "decisions": {
     "owner_cms": "Keystatic (local now; GitHub mode for production)",
@@ -69,7 +70,8 @@
     "Resend account: RESEND_API_KEY + FROM_EMAIL on a verified domain (forms currently tell customers to WhatsApp)",
     "Domain: then set NEXT_PUBLIC_SITE_URL to it and remove NEXT_PUBLIC_NOINDEX on Netlify, redeploy",
     "Keystatic GitHub mode: push repo to GitHub, create Keystatic GitHub app, set storage.repo.owner + KEYSTATIC_* env on Netlify",
-    "Optional before launch: WhatsApp digits (restores page-specific prefill), nail photos, socials, address permission"
+    "Optional before launch: WhatsApp digits (restores page-specific prefill), nail photos, socials, address permission",
+    "Enable Groq models for the project (console.groq.com → Project → Limits); the key works but every chat model is currently blocked"
   ],
   "blocked_on_owner": [
     "WhatsApp number (digits)",
@@ -103,5 +105,29 @@
     "Order emails need RESEND_API_KEY (currently absent): orders still save, customers are just not emailed.",
     "Analytics counts from the day it was switched on; there is no backfill.",
     "Google Sheets mirror requires the owner to create an Apps Script web app (2 min, instructions on /admin/connectors)."
-  ]
+  ],
+  "security_audit": {
+    "status": "pass (2026-11-30)",
+    "build_lint_tsc": "pass",
+    "pnpm_audit": "0 known vulnerabilities (postcss + zod pinned via pnpm overrides)",
+    "headers": "CSP, HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, COOP/CORP on every response; private routes no-store + noindex",
+    "auth": "__Host- HMAC cookie, scrypt password, login throttled 5/15min + 20/hour per IP",
+    "unauth_action_fixed": "removed public markPaid server action; readConnectorSettings moved out of a \"use server\" module",
+    "rate_limits": "forms 5/10min + 20/h, checkout 8/10min + 24/h, proof 10/h, assistant 20/10min + 60/h, order lookup 12/10min, track 120/min; durable blob counters + in-process burst layer",
+    "uploads": "magic-byte sniffing (JPG/PNG/WebP/HEIC/PDF/AVIF), 6MB proof / 8MB product limits, old proof deleted on replace",
+    "other_fixes": "CSV formula injection, JSON-LD script escaping, email header injection, analytics key bug + caps, order reference entropy 4->6, health detail token-gated, track same-origin, slug/path validation",
+    "e2e": "local prod: order -> pay page -> proof upload -> admin login -> mark paid -> CSV export; anonymous admin API 401/redirect; preview route sweep 24 routes clean"
+  },
+  "assistant": {
+    "providers": "Groq -> OpenRouter -> Vercel AI Gateway -> local keyword retrieval",
+    "groq_key": "stored locally and in Vercel (Production + Preview)",
+    "groq_blocker": "key is valid but ALL chat models return 403 model_permission_blocked_project; enable them at https://console.groq.com/settings/project/limits. Until then Flutter uses OpenRouter (verified answering on the preview).",
+    "rate_limit": "20 messages / 10 min, 60 / hour per IP; provider breaker skips a blocked provider for 10 min"
+  },
+  "cloudflare": {
+    "status": "code-ready; account settings still to apply",
+    "guide": "docs/07-cloudflare-launch.md",
+    "code": "CF-Connecting-IP, durable no-store on private routes, cache headers, optional Turnstile, /.well-known/security.txt",
+    "todo": "DNS proxied, SSL Full (strict), cache bypass for /admin /api /pay /checkout /cart /keystatic, WAF managed rules, bot fight, rate-limit rules, Turnstile keys if wanted"
+  }
 }

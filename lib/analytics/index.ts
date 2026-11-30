@@ -28,29 +28,47 @@ const visitorHash = (ip: string, ua: string, date: string) =>
     .digest("hex")
     .slice(0, 16);
 
+const MAX_PAGES = 200;
+const MAX_REFS = 100;
+
 export async function recordView(input: { path: string; referrer?: string; ip: string; ua: string }) {
   const date = today();
   const s = await store();
   const raw = await s.get(key(date));
-  const doc = raw
-    ? (JSON.parse(raw) as { views?: number; pages?: Record<string, number>; refs?: Record<string, number>; visitors?: Record<string, number>; devices?: Record<string, number> })
-    : {};
+  let doc: {
+    views?: number;
+    pages?: Record<string, number>;
+    refs?: Record<string, number>;
+    visitors?: Record<string, number>;
+    devices?: Record<string, number>;
+  } = {};
+  if (raw) {
+    try {
+      doc = JSON.parse(raw) as typeof doc;
+    } catch {
+      doc = {}; // a corrupt day file resets instead of breaking every page view
+    }
+  }
 
   const pages = doc.pages ?? {};
-  const clean = input.path.split("?")[0].slice(0, 120) || "/";
-  pages[clean] = (pages[clean] ?? 0) + 1;
+  const clean = input.path.split("?")[0].replace(/[\u0000-\u001f]/g, "").slice(0, 120) || "/";
+  // Only keep a bounded number of distinct paths, so a bot posting random URLs cannot
+  // grow one day document without limit.
+  if (pages[clean] !== undefined || Object.keys(pages).length < MAX_PAGES) pages[clean] = (pages[clean] ?? 0) + 1;
 
   const refs = doc.refs ?? {};
   let host = "direct";
   try {
-    if (input.referrer) {
+    if (input.referrer && input.referrer.length < 500) {
       const u = new URL(input.referrer);
-      if (!u.hostname.includes("butterfliesatwork") && !u.hostname.includes("netlify")) host = u.hostname.replace(/^www\./, "");
+      if (!u.hostname.includes("butterfliesatwork") && !u.hostname.includes("netlify") && !u.hostname.includes("vercel")) {
+        host = u.hostname.replace(/^www\./, "").slice(0, 80);
+      }
     }
   } catch {
     /* ignore malformed referrers */
   }
-  refs[host] = (refs[host] ?? 0) + 1;
+  if (refs[host] !== undefined || Object.keys(refs).length < MAX_REFS) refs[host] = (refs[host] ?? 0) + 1;
 
   const visitors = doc.visitors ?? {};
   visitors[visitorHash(input.ip, input.ua, date)] = 1;
@@ -69,16 +87,16 @@ export async function readAnalytics(days = 14): Promise<{ days: DayStats[]; tota
   const s = await store();
   let keys: string[] = [];
   try {
-    keys = (await s.list("analytics/")).filter((k) => k.endsWith(".json") || /^analytics\/\d{4}-\d{2}-\d{2}$/.test(k));
+    keys = (await s.list("analytics/")).filter((k) => /^analytics\/\d{4}-\d{2}-\d{2}(\.json)?$/.test(k));
   } catch {
     keys = [];
   }
-  // keys look like "analytics/2026-11-29" in the filesystem driver
-  const dates = keys
-    .map((k) => k.replace("analytics/", "").replace(/\.json$/, ""))
-    .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
-    .sort()
-    .slice(-days);
+  const byDate = new Map<string, string>();
+  for (const k of keys) {
+    const d = k.replace("analytics/", "").replace(/\.json$/, "");
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d)) byDate.set(d, k);
+  }
+  const dates = [...byDate.keys()].sort().slice(-days);
 
   const out: DayStats[] = [];
   const pageTotals: Record<string, number> = {};
@@ -87,15 +105,20 @@ export async function readAnalytics(days = 14): Promise<{ days: DayStats[]; tota
   let desktop = 0;
 
   for (const date of dates) {
-    const raw = await s.get(key(date) === `analytics/${date}` ? `analytics/${date}` : date);
+    const raw = await s.get(byDate.get(date) ?? `analytics/${date}`);
     if (!raw) continue;
-    const d = JSON.parse(raw) as {
+    let d: {
       views?: number;
       pages?: Record<string, number>;
       refs?: Record<string, number>;
       visitors?: Record<string, number>;
       devices?: { mobile?: number; desktop?: number };
     };
+    try {
+      d = JSON.parse(raw) as typeof d;
+    } catch {
+      continue;
+    }
     const pages = d.pages ?? {};
     const refs = d.refs ?? {};
     for (const [k, v] of Object.entries(pages)) pageTotals[k] = (pageTotals[k] ?? 0) + v;

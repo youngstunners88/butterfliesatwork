@@ -1,9 +1,11 @@
 "use server";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getNailService, getProduct, getSettings } from "@/lib/content";
 import { dayKind, windowFits } from "@/lib/hours";
+import { rateLimit } from "@/lib/rate-limit";
+import { clientIp, headerSafe } from "@/lib/request";
+import { verifyTurnstile } from "@/lib/turnstile";
 import { servicePriceLabel } from "@/lib/utils";
 import { sendEmail } from "./email";
 
@@ -55,24 +57,40 @@ const contactSchema = z.object({
 });
 
 /* ---------- spam + abuse guards ---------- */
-const hits = new Map<string, number[]>(); // per-instance; good enough for v1 (swap for Upstash/KV if spam appears)
 function isSpam(fd: FormData) {
   return String(fd.get("company") ?? "") !== ""; // honeypot
 }
-/** Counts only VALID submissions, so people correcting typos are never blocked. */
-async function rateLimited(fd: FormData): Promise<FormState> {
-  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 10 * 60_000);
-  if (recent.length >= 5) return { ok: false, message: "Too many requests. Please try again in a few minutes, or WhatsApp us.", values: toValues(fd) };
-  hits.set(ip, [...recent, now]);
+
+/**
+ * Durable, Cloudflare-aware throttle. Counts only VALID submissions, so people correcting a
+ * typo are never blocked. Limit: 5 per 10 minutes per IP, per form, and 20 per hour overall.
+ */
+async function guard(scope: string, fd: FormData): Promise<FormState> {
+  const ip = await clientIp();
+  const short = await rateLimit(scope, ip, 5, 10 * 60);
+  const long = await rateLimit(`${scope}-hour`, ip, 20, 60 * 60);
+  if (!short.ok || !long.ok) {
+    const mins = Math.max(1, Math.ceil(Math.max(short.retryAfter, long.retryAfter) / 60));
+    return {
+      ok: false,
+      message: `Too many requests. Please try again in about ${mins} minute${mins === 1 ? "" : "s"}, or message us on WhatsApp.`,
+      values: toValues(fd),
+    };
+  }
+  if (!(await verifyTurnstile(fd.get("cf-turnstile-response"), ip))) {
+    return {
+      ok: false,
+      message: "The spam check didn't complete. Please try again, or message us on WhatsApp.",
+      values: toValues(fd),
+    };
+  }
   return null;
 }
 
 function toValues(fd: FormData) {
   const v: Record<string, string> = {};
   fd.forEach((val, key) => {
-    if (typeof val === "string" && key !== "company") v[key] = val;
+    if (typeof val === "string" && key !== "company" && key !== "cf-turnstile-response") v[key] = val;
   });
   return v;
 }
@@ -110,12 +128,12 @@ export async function submitOrder(_prev: FormState, fd: FormData): Promise<FormS
   const s = (await getSettings());
   const itemLabel = product ? `${product.name} (R${product.price}${product.priceFrom ? "+" : ""})` : d.item || "Custom piece";
 
-  const limited = await rateLimited(fd);
+  const limited = await guard("form-order", fd);
   if (limited) return limited;
   const sent = await sendEmail({
     to: process.env.OWNER_EMAIL || s.email, // OWNER_EMAIL = optional override of settings.email
     replyTo: d.email || undefined,
-    subject: `New ${d.type === "custom" ? "custom order" : "order"} request: ${itemLabel} from ${d.name}`,
+    subject: headerSafe(`New ${d.type === "custom" ? "custom order" : "order"} request: ${itemLabel} from ${d.name}`, 160),
     html:
       `<h2>New ${d.type} request</h2>` +
       table([
@@ -158,12 +176,12 @@ export async function submitBooking(_prev: FormState, fd: FormData): Promise<For
   const service = (await getNailService(d.service));
   const label = service ? `${service.name} (${servicePriceLabel(service)}, ~${service.durationMins} min)` : d.service;
 
-  const limited = await rateLimited(fd);
+  const limited = await guard("form-booking", fd);
   if (limited) return limited;
   const sent = await sendEmail({
     to: process.env.OWNER_EMAIL || s.email, // OWNER_EMAIL = optional override of settings.email
     replyTo: d.email || undefined,
-    subject: `New nail booking request: ${service?.name ?? d.service} on ${d.date} from ${d.name}`,
+    subject: headerSafe(`New nail booking request: ${service?.name ?? d.service} on ${d.date} from ${d.name}`, 160),
     html:
       `<h2>New nail booking request</h2>` +
       table([
@@ -194,12 +212,12 @@ export async function submitContact(_prev: FormState, fd: FormData): Promise<For
   if (!d.phone && !d.email) return { ok: false, errors: { phone: "Please give us a phone number or email so we can reply" }, values: toValues(fd) };
 
   const s = (await getSettings());
-  const limited = await rateLimited(fd);
+  const limited = await guard("form-contact", fd);
   if (limited) return limited;
   const sent = await sendEmail({
     to: process.env.OWNER_EMAIL || s.email, // OWNER_EMAIL = optional override of settings.email
     replyTo: d.email || undefined,
-    subject: `New enquiry (${d.topic}) from ${d.name}`,
+    subject: headerSafe(`New enquiry (${d.topic}) from ${d.name}`, 160),
     html: `<h2>New enquiry</h2>` + table([["Topic", d.topic], ["Name", d.name], ["Phone", d.phone], ["Email", d.email], ["Message", d.message]]),
   });
   if (!sent) return { ok: false, message: FAIL, values: toValues(fd) };

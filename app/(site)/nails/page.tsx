@@ -6,7 +6,7 @@ import { ButtonLink, Container, Eyebrow } from "@/components/ui";
 import { getGallery, getNailServices, getSettings } from "@/lib/content";
 import { MapPin } from "lucide-react";
 import { formatOpeningHours } from "@/lib/hours";
-import { siteUrl } from "@/lib/utils";
+import { serializeJsonLd, siteUrl } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Nail Services in Johannesburg",
@@ -37,7 +37,7 @@ export default async function NailsPage() {
   };
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       {/* Area rule FIRST (brief §6) */}
       <div className="border-b border-sage/20 bg-sage-soft">
         <Container className="flex items-start gap-3 py-3.5 text-sage-ink">

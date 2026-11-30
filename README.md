@@ -11,6 +11,29 @@ pnpm build                   # validates all content; fails with a readable mess
 
 - Owner instructions: `OWNER-GUIDE.md`
 - Agent/dev workflow: `CLAUDE.md` → `state.json` → `ROUTER.md` → `docs/`
+- Cloudflare / public-launch guide: `docs/07-cloudflare-launch.md`
+
+## Flutter (the shop assistant)
+`lib/assistant/` answers from the real catalogue and order records. It tries providers in
+this order, and silently falls through if one is missing or blocked:
+
+1. **Groq** — `GROQ_API_KEY` (optional `GROQ_MODEL`, default `openai/gpt-oss-120b`)
+2. **OpenRouter** free models — `OPENROUTER_API_KEY`
+3. **Vercel AI Gateway** — `AI_GATEWAY_API_KEY`
+4. Local keyword retrieval — always available, no key, no network
+
+Every answer is grounded in `content/` and is rate-limited per IP. Groq models must be
+enabled for the project at <https://console.groq.com/settings/project/limits>; a project-level
+block is detected once and skipped for 10 minutes rather than slowing every message.
+
+## Security
+- Security headers + CSP live in `next.config.ts`; private routes are `no-store` + `noindex`.
+- Admin sessions are `__Host-` HMAC cookies; login is rate-limited per IP.
+- Public forms, checkout, proof upload, reviews, order lookup and the assistant are
+  rate-limited durably (see `lib/rate-limit.ts`), with honeypot + optional Turnstile.
+- Uploads are identified by magic bytes (`lib/files.ts`), never by the browser's MIME type.
+- `/api/health` is minimal in public; diagnostics need `HEALTH_TOKEN` or an owner session.
+- `pnpm audit --prod` is clean (postcss and zod pinned via pnpm overrides).
 - Content: `content/*.json` + `public/images/` (read only via `lib/content/`)
 - Photos: `scripts/optimise-images.sh <file|folder>` strips GPS/EXIF, fixes rotation, resizes
 

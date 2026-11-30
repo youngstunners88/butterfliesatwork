@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Order", robots: { index: false, foll
 export const dynamic = "force-dynamic";
 
 async function loadTrackingTemplate() {
-  const { readConnectorSettings } = await import("@/lib/admin/crm-actions");
+  const { readConnectorSettings } = await import("@/lib/connectors");
   return (await readConnectorSettings()).trackingTemplate;
 }
 

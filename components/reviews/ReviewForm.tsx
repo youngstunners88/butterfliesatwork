@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { Star } from "lucide-react";
 import { submitReview, type ReviewState } from "@/lib/reviews/actions";
+import { Turnstile } from "@/components/forms/Turnstile";
 import { cn } from "@/lib/utils";
 
 /** Public review form. Nothing appears on the site until the owner approves it. */
@@ -29,6 +30,8 @@ export function ReviewForm() {
           Company <input type="text" name="company" tabIndex={-1} autoComplete="off" />
         </label>
       </div>
+
+      <Turnstile action="review" />
 
       <fieldset className="mt-4">
         <legend className="text-sm font-semibold">How many stars?</legend>

@@ -71,23 +71,16 @@ export async function rejectReview(id: string) {
   await writePending(list.filter((r) => r.id !== id));
 }
 
-/** Used by the public form so a spam bot can't flood the queue. */
-export async function reviewRateLimited(ip: string) {
-  const key = `reviews/rate/${ip.replace(/[^a-zA-Z0-9.:-]/g, "")}`;
-  const s = await store();
-  const raw = await s.get(key);
-  const last = raw ? Number(raw) : 0;
-  if (Date.now() - last < 60_000) return true;
-  await s.set(key, String(Date.now()));
-  return false;
-}
+const esc = (v: string) =>
+  v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 export const notifyOwnerOfReview = async (review: Review) => {
   const s = await getSettings();
   const { sendEmail } = await import("@/lib/forms/email");
+  const { headerSafe } = await import("@/lib/request");
   await sendEmail({
     to: process.env.OWNER_EMAIL || s.email,
-    subject: `New review waiting for approval from ${review.name}`,
-    html: `<p><b>${review.name}</b> (${review.rating}★) wrote:</p><blockquote>${review.quote}</blockquote><p>Approve or delete it at /admin/testimonials</p>`,
+    subject: headerSafe(`New review waiting for approval from ${review.name}`, 160),
+    html: `<p><b>${esc(review.name)}</b> (${review.rating}★) wrote:</p><blockquote>${esc(review.quote)}</blockquote><p>Approve or delete it at /admin/testimonials</p>`,
   });
 };

@@ -24,7 +24,7 @@ export default async function PayPage({ params }: { params: Promise<{ ref: strin
           <div className="mx-auto max-w-lg rounded-[var(--radius-card)] bg-white p-7 ring-1 ring-line">
             <h1 className="text-2xl font-semibold">We can’t find that order</h1>
             <p className="mt-2 text-muted">
-              Check the reference in your confirmation email — it looks like <span className="font-mono">BAW-261129-A7F3</span>.
+              Check the reference in your confirmation email — it looks like <span className="font-mono">BAW-261129-A7F3K9</span>.
               References are not case-sensitive.
             </p>
             <div className="mt-5 flex flex-wrap gap-3">

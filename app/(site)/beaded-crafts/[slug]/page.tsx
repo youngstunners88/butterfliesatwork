@@ -5,7 +5,7 @@ import { ChevronLeft, Clock, Hand, MessageCircle, ShieldCheck } from "lucide-rea
 import { FramedImage, Price, ProductCard, ServiceAreaBadge, StickyCta } from "@/components/commerce";
 import { ButtonLink, Container, Eyebrow } from "@/components/ui";
 import { getProduct, getProducts, getSettings } from "@/lib/content";
-import { siteUrl, whatsappHref } from "@/lib/utils";
+import { serializeJsonLd, siteUrl, whatsappHref } from "@/lib/utils";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -45,7 +45,7 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       <Container className="pt-6">
         <Link href="/beaded-crafts" className="inline-flex min-h-11 items-center gap-1 rounded-lg text-muted hover:text-rose">
           <ChevronLeft className="h-4 w-4" aria-hidden="true" /> All beaded crafts

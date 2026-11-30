@@ -22,11 +22,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: p === "" || p === "/shop" ? 1 : 0.7,
     })),
-    ...(await getProducts("beaded")).map((p) => ({
-      url: `${siteUrl}/shop/${p.slug}`,
-      lastModified: now,
-      changeFrequency: "weekly" as const,
-      priority: 0.8,
-    })),
+    ...(await getProducts("beaded"))
+      .filter((p) => p.available)
+      .map((p) => ({
+        url: `${siteUrl}/shop/${p.slug}`,
+        lastModified: now,
+        changeFrequency: "weekly" as const,
+        priority: 0.8,
+      })),
   ];
 }

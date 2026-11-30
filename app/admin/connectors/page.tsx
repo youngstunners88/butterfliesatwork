@@ -9,7 +9,8 @@ import { Container } from "@/components/ui";
 import { isSignedIn } from "@/lib/auth";
 import { getBankDetails } from "@/lib/payments";
 import { getSettings } from "@/lib/content";
-import { readConnectorSettings, saveConnectors } from "@/lib/admin/crm-actions";
+import { saveConnectors } from "@/lib/admin/crm-actions";
+import { readConnectorSettings } from "@/lib/connectors";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Connectors", robots: { index: false, follow: false } };

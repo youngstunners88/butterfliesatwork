@@ -6,6 +6,7 @@ import { isSignedIn } from "@/lib/auth";
 import { getProduct, getSettings } from "@/lib/content";
 import { productSchema, settingsSchema } from "@/lib/content/schema";
 import { deleteOverride, putMedia, writeOverride } from "@/lib/content/overrides";
+import { sniffFile } from "@/lib/files";
 import { sendEmail } from "@/lib/forms/email";
 
 async function requireAdmin() {
@@ -55,7 +56,8 @@ export async function saveProduct(_prev: SaveState, fd: FormData): Promise<SaveS
   const existing = str(fd.get("_slug")) ? await getProduct(str(fd.get("_slug"))) : null;
 
   const name = str(fd.get("name"));
-  const slug = str(fd.get("_slug")) || slugify(str(fd.get("newSlug")) || name);
+  const rawSlug = str(fd.get("_slug")) || str(fd.get("newSlug")) || name;
+  const slug = slugify(rawSlug);
   if (!slug) return { ok: false, message: "Give the piece a name so we can build a link for it." };
 
   // keep whatever photos are already attached, minus any ticked for removal
@@ -104,7 +106,7 @@ export async function saveProduct(_prev: SaveState, fd: FormData): Promise<SaveS
 
 export async function deleteProduct(fd: FormData) {
   await requireAdmin();
-  const slug = str(fd.get("slug"));
+  const slug = slugify(str(fd.get("slug")));
   if (!slug) return;
   await writeOverride(`product/${slug}`, { deleted: true });
   revalidatePath("/admin/content");
@@ -113,7 +115,7 @@ export async function deleteProduct(fd: FormData) {
 
 export async function restoreProduct(fd: FormData) {
   await requireAdmin();
-  const slug = str(fd.get("slug"));
+  const slug = slugify(str(fd.get("slug")));
   if (!slug) return;
   await deleteOverride(`product/${slug}`);
   redirect(`/admin/content/product/${slug}`);
@@ -123,17 +125,21 @@ export async function restoreProduct(fd: FormData) {
 
 export async function uploadProductImage(fd: FormData): Promise<void> {
   await requireAdmin();
-  const slug = str(fd.get("slug")) || "unassigned";
+  const slug = slugify(str(fd.get("slug"))) || "unassigned";
   const file = fd.get("file");
   if (!(file instanceof File) || file.size === 0) return;
   if (file.size > 8 * 1024 * 1024) return;
 
-  const ext = (file.name.split(".").pop() ?? "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-  const type = file.type || (ext === "png" ? "image/png" : "image/jpeg");
-  const key = `products/${slug}/${Date.now()}.${ext}`;
+  // Trust the bytes, not the browser: only a real JPG/PNG/WebP/AVIF is stored, and the
+  // extension comes from the sniffed type so an uploaded .html can never be served back.
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const safe = sniffFile(bytes);
+  if (!safe || !["image/jpeg", "image/png", "image/webp", "image/avif"].includes(safe.contentType)) return;
+
+  const key = `products/${slug}/${Date.now()}.${safe.ext}`;
   const src = `/api/media/${key}`;
 
-  await putMedia(key, new Uint8Array(await file.arrayBuffer()), type);
+  await putMedia(key, bytes, safe.contentType);
 
   const product = await getProduct(slug);
   const images = [...(product?.images.map((i) => ({ src: i.src, alt: i.alt })) ?? []), { src, alt: str(fd.get("alt")) || `${product?.name ?? slug} from Butterflies @ Work` }];
@@ -240,7 +246,7 @@ export async function saveHome(_prev: SaveState, fd: FormData): Promise<SaveStat
 export async function saveGalleryConsent(fd: FormData) {
   await requireAdmin();
   const id = str(fd.get("id"));
-  if (!id) return;
+  if (!/^[a-z0-9-]{1,80}$/.test(id)) return;
   const { getGallery } = await import("@/lib/content");
   const item = (await getGallery()).find((g) => g.id === id);
   const consent = bool(fd.get("consent"));

@@ -44,18 +44,38 @@ export const readAllOverrides = async (): Promise<Record<string, unknown>> => {
   }
 };
 
+/**
+ * Read the document straight from storage, bypassing the short cache.
+ * Owner writes must never start from a stale copy: two saves a second apart would
+ * otherwise drop one of them.
+ */
+async function readFresh(): Promise<Record<string, unknown>> {
+  const s = await store();
+  const raw = await s.get(`${PREFIX}overrides.json`);
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {};
+  } catch {
+    console.error("[content] overrides.json is corrupt; refusing to merge into it");
+    throw new Error("The saved content file is unreadable. Export it before saving again.");
+  }
+}
+
 export async function writeOverride(key: string, value: unknown) {
   const s = await store();
-  const all = await readAllOverrides();
+  const all = await readFresh();
   all[key] = value;
   await s.set(`${PREFIX}overrides.json`, JSON.stringify(all));
+  memo = { at: Date.now(), value: all };
 }
 
 export async function deleteOverride(key: string) {
   const s = await store();
-  const all = await readAllOverrides();
+  const all = await readFresh();
   delete all[key];
   await s.set(`${PREFIX}overrides.json`, JSON.stringify(all));
+  memo = { at: Date.now(), value: all };
 }
 
 /** Uploaded product photos live next to the overrides. */

@@ -13,7 +13,10 @@ import { cookies } from "next/headers";
  * so it cannot be forged or extended without the secret.
  */
 
-const COOKIE = "baw_admin";
+// __Host- forbids a parent domain from setting/overwriting the cookie and requires
+// Secure + Path=/, which is exactly what a single-owner session wants. Dev stays plain
+// so http://localhost still works.
+const COOKIE = process.env.NODE_ENV === "production" ? "__Host-baw_admin" : "baw_admin";
 const MAX_AGE_S = 60 * 60 * 12; // 12 hours, then log in again
 
 const scrypt = (password: string, salt: Buffer, len = 64) =>
@@ -41,7 +44,8 @@ export async function verifyPassword(password: string, stored: string | undefine
   return crypto.timingSafeEqual(expected, actual);
 }
 
-export const adminConfigured = () => !!process.env.ADMIN_PASSWORD_HASH && !!process.env.ADMIN_SESSION_SECRET;
+export const adminConfigured = () =>
+  Boolean(process.env.ADMIN_PASSWORD_HASH) && (process.env.ADMIN_SESSION_SECRET ?? "").length >= 32;
 
 function sign(payload: string) {
   const secret = process.env.ADMIN_SESSION_SECRET;
@@ -58,6 +62,7 @@ export async function createSession() {
     secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: MAX_AGE_S,
+    priority: "high",
   });
 }
 

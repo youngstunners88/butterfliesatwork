@@ -2,6 +2,7 @@
 import { useActionState, useState } from "react";
 import { submitOrder, type FormState } from "@/lib/forms/actions";
 import { Check, ErrorSummary, Field, FormMessage, Honeypot, Select, Submit, TextArea } from "./fields";
+import { Turnstile } from "./Turnstile";
 
 const PROVINCES = ["Gauteng", "Western Cape", "KwaZulu-Natal", "Eastern Cape", "Free State", "Limpopo", "Mpumalanga", "North West", "Northern Cape"];
 
@@ -29,6 +30,7 @@ export function OrderRequestForm({
   return (
     <form action={action} className="relative space-y-8" noValidate>
       <Honeypot />
+      <Turnstile action="order-request" />
       <input type="hidden" name="type" value={type} />
       <ErrorSummary errors={state?.errors} />
       <FormMessage message={state?.message} />

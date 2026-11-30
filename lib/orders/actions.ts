@@ -1,11 +1,15 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { getProduct, getSettings } from "@/lib/content";
+import { sniffFile, safeFilename } from "@/lib/files";
 import { sendEmail } from "@/lib/forms/email";
-import { advanceOrder, createOrder, attachProof } from "./index";
+import { rateLimit } from "@/lib/rate-limit";
+import { clientIp, headerSafe } from "@/lib/request";
+import { verifyTurnstile } from "@/lib/turnstile";
+import { attachProof, createOrder, getOrder } from "./index";
 import { customerSchema, orderTotal, type OrderItem } from "./types";
 
 export type CheckoutState =
@@ -26,15 +30,26 @@ const cartSchema = z.array(
   }),
 );
 
-/* a light per-instance throttle: enough to stop a script hammering the form */
-const hits = new Map<string, number[]>();
-async function rateLimited(): Promise<boolean> {
-  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 10 * 60_000);
-  if (recent.length >= 8) return true;
-  hits.set(ip, [...recent, now]);
-  return false;
+/* Durable, Cloudflare-aware throttle + optional Turnstile. */
+async function checkoutGuard(fd: FormData): Promise<CheckoutState> {
+  const ip = await clientIp();
+  const short = await rateLimit("checkout", ip, 8, 10 * 60);
+  const long = await rateLimit("checkout-hour", ip, 24, 60 * 60);
+  if (!short.ok || !long.ok) {
+    return {
+      ok: false,
+      message: "Too many attempts. Please try again in a few minutes, or message us on WhatsApp.",
+      values: Object.fromEntries(fd) as Record<string, string>,
+    };
+  }
+  if (!(await verifyTurnstile(fd.get("cf-turnstile-response"), ip))) {
+    return {
+      ok: false,
+      message: "The spam check didn't complete. Please try again, or message us on WhatsApp.",
+      values: Object.fromEntries(fd) as Record<string, string>,
+    };
+  }
+  return null;
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -54,9 +69,8 @@ export async function placeOrder(_prev: CheckoutState, fd: FormData): Promise<Ch
 
   // honeypot
   if (String(fd.get("company") ?? "") !== "") redirect("/thank-you?type=order");
-  if (await rateLimited()) {
-    return { ok: false, message: "Too many attempts. Please try again in a few minutes, or message us on WhatsApp.", values };
-  }
+  const limited = await checkoutGuard(fd);
+  if (limited) return limited;
 
   // 1. cart -> real products
   let cartRaw: unknown;
@@ -121,10 +135,10 @@ export async function placeOrder(_prev: CheckoutState, fd: FormData): Promise<Ch
   }
 
   // 2b. mirror the order into the owner's Google Sheet, if they connected one.
-  //     Never allowed to delay or fail the order.
-  void (async () => {
+  //     `after()` keeps the work alive past the response without delaying the customer.
+  after(async () => {
     try {
-      const { readConnectorSettings } = await import("@/lib/admin/crm-actions");
+      const { readConnectorSettings } = await import("@/lib/connectors");
       const { sheetsUrl } = await readConnectorSettings();
       if (!sheetsUrl) return;
       await fetch(sheetsUrl, {
@@ -139,17 +153,18 @@ export async function placeOrder(_prev: CheckoutState, fd: FormData): Promise<Ch
           items: items.map((i) => `${i.quantity}x ${i.name}${i.option ? ` (${i.option})` : ""}`).join("; "),
           total: subtotal,
         }),
+        signal: AbortSignal.timeout(8000),
       });
     } catch (e) {
       console.error("[sheets] mirror failed", (e as Error).message);
     }
-  })();
+  });
 
   // 3. tell the owner and the customer. Never block the order on email.
   await sendEmail({
     to: process.env.OWNER_EMAIL || s.email,
     replyTo: parsed.data.email,
-    subject: `New order ${order.reference} - ${money(subtotal)} - ${parsed.data.name}`,
+    subject: headerSafe(`New order ${order.reference} - ${money(subtotal)} - ${parsed.data.name}`, 160),
     html:
       `<h2 style="font-family:Georgia,serif">New order ${esc(order.reference)}</h2>` +
       itemsTable(items) +
@@ -164,7 +179,7 @@ export async function placeOrder(_prev: CheckoutState, fd: FormData): Promise<Ch
 
   await sendEmail({
     to: parsed.data.email,
-    subject: `We've got your order ${order.reference} · ${s.businessName}`,
+    subject: headerSafe(`We've got your order ${order.reference} · ${s.businessName}`, 160),
     html:
       `<p>Hi ${esc(parsed.data.name)},</p>` +
       `<p>Thank you. Your order <b>${esc(order.reference)}</b> is in.</p>` +
@@ -187,28 +202,44 @@ function payLine() {
 export type ProofState = { ok: false; message?: string } | { ok: true; message: string } | null;
 
 const MAX_PROOF_BYTES = 6 * 1024 * 1024;
-const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "image/heic", "application/pdf"]);
 
 export async function uploadProof(_prev: ProofState, fd: FormData): Promise<ProofState> {
-  const id = String(fd.get("orderId") ?? "");
+  const ip = await clientIp();
+  const limit = await rateLimit("proof", ip, 10, 60 * 60);
+  if (!limit.ok) return { ok: false, message: "Too many uploads. Please try again later, or WhatsApp us the proof." };
+  if (!(await verifyTurnstile(fd.get("cf-turnstile-response"), ip))) {
+    return { ok: false, message: "The spam check didn't complete. Please try again, or WhatsApp us the proof." };
+  }
+
+  const id = String(fd.get("orderId") ?? "").trim().toUpperCase();
   const file = fd.get("proof");
   if (!(file instanceof File) || file.size === 0) return { ok: false, message: "Please choose a screenshot or PDF of your payment." };
   if (file.size > MAX_PROOF_BYTES) return { ok: false, message: "That file is over 6 MB. Please send a smaller screenshot." };
-  const type = file.type || "application/octet-stream";
-  if (!ALLOWED.has(type)) return { ok: false, message: "Please upload a JPG, PNG, WebP or PDF." };
+
+  const existing = await getOrder(id);
+  if (!existing) return { ok: false, message: "We couldn't find that order. Check the reference and try again." };
+  if (existing.payment.paidAt || ["paid", "making", "shipped", "delivered"].includes(existing.status)) {
+    return { ok: true, message: "This order is already marked paid — there's nothing else to send. Thank you!" };
+  }
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const safe = sniffFile(bytes);
+  if (!safe || !["image/jpeg", "image/png", "image/webp", "image/heic", "application/pdf"].includes(safe.contentType)) {
+    return { ok: false, message: "Please upload a JPG, PNG, WebP, HEIC photo or a PDF." };
+  }
 
   const order = await attachProof(id, {
-    filename: file.name,
-    contentType: type,
-    bytes: new Uint8Array(await file.arrayBuffer()),
+    filename: safeFilename(file.name, `proof.${safe.ext}`),
+    contentType: safe.contentType,
+    bytes,
   });
   if (!order) return { ok: false, message: "We couldn't find that order. Check the reference and try again." };
 
-  const s = (await getSettings());
+  const s = await getSettings();
   await sendEmail({
     to: process.env.OWNER_EMAIL || s.email,
     replyTo: order.customer.email,
-    subject: `Proof of payment for ${order.reference} from ${order.customer.name}`,
+    subject: headerSafe(`Proof of payment for ${order.reference} from ${order.customer.name}`, 160),
     html: `<p><b>${esc(order.reference)}</b> — ${esc(order.customer.name)} uploaded proof of payment (${money(orderTotal(order))}).</p><p>Check it on the dashboard: /admin</p>`,
   });
 
@@ -217,12 +248,19 @@ export async function uploadProof(_prev: ProofState, fd: FormData): Promise<Proo
 
 /** Used by the assistant to answer "where is my order?" without a human.
  *  Requires the reference AND the email the order was placed with, so a guessed
- *  reference doesn't leak anyone's order. */
+ *  reference doesn't leak anyone's order. Rate-limited against enumeration. */
 export async function lookupOrder(reference: string, email: string) {
-  const { getOrder } = await import("./index");
-  const order = await getOrder(reference.trim().toUpperCase());
+  const ip = await clientIp();
+  const allowed = await rateLimit("order-lookup", ip, 12, 10 * 60);
+  if (!allowed.ok) return null;
+
+  const ref = reference.trim().toUpperCase().slice(0, 40);
+  const addr = email.trim().toLowerCase().slice(0, 200);
+  if (!/^BAW-[A-Z0-9-]+$/.test(ref) || !addr) return null;
+
+  const order = await getOrder(ref);
   if (!order) return null;
-  if (order.customer.email.toLowerCase() !== email.trim().toLowerCase()) return null;
+  if (order.customer.email.toLowerCase() !== addr) return null;
   return {
     reference: order.reference,
     status: order.status,
@@ -232,8 +270,4 @@ export async function lookupOrder(reference: string, email: string) {
     hasProof: !!order.payment.proof,
     courierQuoted: order.courier !== null,
   };
-}
-
-export async function markPaid(id: string) {
-  await advanceOrder(id, "paid", "Confirmed by the owner");
 }

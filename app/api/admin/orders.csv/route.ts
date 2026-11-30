@@ -26,7 +26,9 @@ const HEADERS = [
 ];
 
 const cell = (v: unknown) => {
-  const s = v === null || v === undefined ? "" : String(v);
+  let s = v === null || v === undefined ? "" : String(v);
+  // Stop spreadsheet formula injection: a customer-supplied "=HYPERLINK(...)" must stay text.
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 

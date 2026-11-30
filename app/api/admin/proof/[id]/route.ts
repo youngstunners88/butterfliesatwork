@@ -1,5 +1,6 @@
 import { isSignedIn } from "@/lib/auth";
 import { getOrder, readProof } from "@/lib/orders";
+import { safeFilename } from "@/lib/files";
 
 /** Proof-of-payment images are private: only a signed-in owner can fetch one. */
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -13,8 +14,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   return new Response(new Uint8Array(file.bytes), {
     headers: {
       "content-type": file.contentType,
-      "content-disposition": `inline; filename="${order.payment.proof?.filename ?? "proof"}"`,
-      "cache-control": "private, no-store",
+      "content-disposition": `inline; filename="${safeFilename(order.payment.proof?.filename ?? "proof")}"`,
+      "x-content-type-options": "nosniff",
+      "cross-origin-resource-policy": "same-origin",
+      "cache-control": "private, no-store, max-age=0",
+      "cdn-cache-control": "no-store",
     },
   });
 }

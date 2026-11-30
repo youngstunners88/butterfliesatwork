@@ -90,7 +90,7 @@ export function ButterflyAssistant({ contact }: { contact: Contact }) {
       const found = await findOrder(ref, email);
       if (!found) {
         push("bot", [
-          "I couldn't match that order number with that email. Check the reference from your confirmation email (it looks like BAW-261129-A7F3).",
+          "I couldn't match that order number with that email. Check the reference from your confirmation email (it looks like BAW-261129-A7F3K9).",
           "Still stuck? Message us on WhatsApp and we'll find it from your name.",
         ]);
         return;
@@ -138,9 +138,9 @@ export function ButterflyAssistant({ contact }: { contact: Contact }) {
           <span className="absolute inset-0 animate-ping rounded-full bg-rose/20 [animation-duration:3s]" aria-hidden="true" />
           <span className="relative flex items-center" aria-hidden="true">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/brand/wing-left.webp" alt="" className="bf-flap-l h-8 w-auto -mr-1" />
+            <img src="/images/brand/wing-left.webp" alt="" width={128} height={208} className="bf-flap-l h-8 w-auto -mr-1" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/brand/wing-right.webp" alt="" className="bf-flap-r h-8 w-auto -ml-1" />
+            <img src="/images/brand/wing-right.webp" alt="" width={128} height={208} className="bf-flap-r h-8 w-auto -ml-1" />
           </span>
         </button>
       </div>
@@ -156,9 +156,9 @@ export function ButterflyAssistant({ contact }: { contact: Contact }) {
           <header className="flex items-center gap-3 bg-gradient-to-r from-rose-soft via-lilac-soft to-sky-soft px-4 py-3">
             <span className="flex items-center" aria-hidden="true">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/images/brand/wing-left.webp" alt="" className="bf-flap-l h-7 w-auto -mr-1" />
+              <img src="/images/brand/wing-left.webp" alt="" width={128} height={208} className="bf-flap-l h-7 w-auto -mr-1" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/images/brand/wing-right.webp" alt="" className="bf-flap-r h-7 w-auto -ml-1" />
+              <img src="/images/brand/wing-right.webp" alt="" width={128} height={208} className="bf-flap-r h-7 w-auto -ml-1" />
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold leading-tight">Flutter</p>
@@ -246,7 +246,7 @@ export function ButterflyAssistant({ contact }: { contact: Contact }) {
                   id="bf-ref"
                   value={ref}
                   onChange={(e) => setRef(e.target.value)}
-                  placeholder="BAW-261129-A7F3"
+                  placeholder="BAW-261129-A7F3K9"
                   className="mt-1 block w-full rounded-xl border border-line px-3 py-2 font-mono text-sm focus:border-rose focus:outline-none"
                 />
                 <label className="mt-2 block text-xs font-medium text-muted" htmlFor="bf-email">

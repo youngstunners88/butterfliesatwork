@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isSignedIn } from "@/lib/auth";
 import { writeCustomerMeta } from "@/lib/crm";
+import { CONNECTORS_KEY, readConnectorSettings } from "@/lib/connectors";
 import { store } from "@/lib/orders/store";
 import { getSettings } from "@/lib/content";
 import { sendEmail } from "@/lib/forms/email";
@@ -17,7 +18,7 @@ const str = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.trim() 
 export async function saveCustomer(fd: FormData) {
   await requireAdmin();
   const id = str(fd.get("id"));
-  if (!id) return;
+  if (!/^[a-f0-9]{12}$/.test(id)) return;
   const tags = str(fd.get("tags"))
     .split(",")
     .map((t) => t.trim().toLowerCase())
@@ -32,26 +33,6 @@ export async function saveCustomer(fd: FormData) {
 
 export type ConnectorState = { ok: boolean; message: string } | null;
 
-const CONNECTORS_KEY = "connectors/settings";
-
-export type ConnectorSettings = { sheetsUrl: string; accountEmail: string; courierName: string; trackingTemplate: string };
-
-export async function readConnectorSettings(): Promise<ConnectorSettings> {
-  const raw = await (await store()).get(CONNECTORS_KEY);
-  if (!raw) return { sheetsUrl: "", accountEmail: "", courierName: "", trackingTemplate: "" };
-  try {
-    const p = JSON.parse(raw) as Partial<ConnectorSettings>;
-    return {
-      sheetsUrl: p.sheetsUrl ?? "",
-      accountEmail: p.accountEmail ?? "",
-      courierName: p.courierName ?? "",
-      trackingTemplate: p.trackingTemplate ?? "",
-    };
-  } catch {
-    return { sheetsUrl: "", accountEmail: "", courierName: "", trackingTemplate: "" };
-  }
-}
-
 export async function saveConnectors(_prev: ConnectorState, fd: FormData): Promise<ConnectorState> {
   await requireAdmin();
   const sheetsUrl = str(fd.get("sheetsUrl"));
@@ -62,9 +43,9 @@ export async function saveConnectors(_prev: ConnectorState, fd: FormData): Promi
     CONNECTORS_KEY,
     JSON.stringify({
       sheetsUrl,
-      accountEmail: str(fd.get("accountEmail")),
-      courierName: str(fd.get("courierName")),
-      trackingTemplate: str(fd.get("trackingTemplate")),
+      accountEmail: str(fd.get("accountEmail")).slice(0, 200),
+      courierName: str(fd.get("courierName")).slice(0, 60),
+      trackingTemplate: str(fd.get("trackingTemplate")).slice(0, 300),
     }),
   );
   revalidatePath("/admin/connectors");
@@ -76,6 +57,9 @@ export async function testSheets(): Promise<ConnectorState> {
   await requireAdmin();
   const { sheetsUrl } = await readConnectorSettings();
   if (!sheetsUrl) return { ok: false, message: "Add your Apps Script URL first." };
+  if (!/^https:\/\/script\.google\.com\//.test(sheetsUrl)) {
+    return { ok: false, message: "That connector address is not a Google Apps Script URL. Save it again." };
+  }
   try {
     const res = await fetch(sheetsUrl, {
       method: "POST",
@@ -90,6 +74,7 @@ export async function testSheets(): Promise<ConnectorState> {
         items: "1 x Test piece",
         total: 0,
       }),
+      signal: AbortSignal.timeout(8000),
     });
     return res.ok
       ? { ok: true, message: "Sent. Check your spreadsheet for a TEST-0001 row." }
