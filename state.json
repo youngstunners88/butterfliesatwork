@@ -1,6 +1,6 @@
 {
   "project": "butterflies-at-work (Creative Studio only)",
-  "updated": "2026-11-30",
+  "updated": "2026-12-01",
   "phase": 9,
   "phases": {
     "0_scaffold": "done",
@@ -16,14 +16,15 @@
     "10_dashboard_suite": "done",
     "11_campaign_imagery": "done",
     "12_security_cloudflare": "done (2026-11-30): headers/CSP, durable rate limits, upload sniffing, auth guard, Cloudflare guide, optional Turnstile, Groq provider",
-    "13_seamless_owner_users": "done (2026-11-30): Groq qwen live, owner Test Flutter, lead inbox, /track, browser image compression, canonical /shop redirects, share helper from real catalogue"
+    "13_seamless_owner_users": "done (2026-11-30): Groq qwen live, owner Test Flutter, lead inbox, /track, browser image compression, canonical /shop redirects, share helper from real catalogue",
+    "14_security_offline_hardening": "done (2026-12-01): IP-header trust fixed (platform headers only, cf-connecting-ip gated behind TRUST_CLOUDFLARE), global login cap, Turnstile hostname+action binding, sameOrigin uses request URL host, pay-page rate limit + masked email/phone, schema length caps, assistant order-lookup try/catch, error+global-error boundaries. Offline: service worker + manifest + icons + /offline fallback, localStorage outbox replays enquiries via /api/outbox on reconnect, checkout offline-safe. 3 stress tests pass (load 0 errors, offline browser 18/18, abuse route 32/32)."
   },
   "decisions": {
     "owner_cms": "Keystatic (local now; GitHub mode for production)",
     "form_email": "Resend REST via server actions",
     "gallery_filters": "Beaded / Custom / Nails / Events & Collabs",
     "typeface": "Outfit (body/UI) + Playfair Display (h1/h2 only, echoes the wordmark serif)",
-    "hosting": "Netlify: https://butterflies-at-work.netlify.app (team youngstunners88, project 34ee5255-d423-4557-9a76-8f03f8cddf01), NEXT_PUBLIC_NOINDEX=1 preview",
+    "hosting": "Vercel (project butterfliesatwork, prj_AdsKzZexB0M37vdGbByaKvGH5Ouj, team youngstunners88). Migrated off Netlify 2026-11-29; the old butterflies-at-work.netlify.app is a stale leftover. NEXT_PUBLIC_NOINDEX=1 until launch.",
     "signature": "Hero unfold kept, rebuilt from the owner's real butterfly (user said 'continue with all the chunks' after the recommendation)",
     "commerce": "Real online ordering: cart (localStorage) -> /checkout server action -> EFT pay page with QR + proof-of-payment upload -> owner marks paid. No payment SDK, no card data on the site.",
     "order_storage": "Netlify Blobs store 'baw-orders' in production; JSON files under .data/ in dev. Adapter in lib/orders/store.ts",
@@ -105,10 +106,11 @@
     "Production admin is NOT enabled yet: run `pnpm secrets` then `pnpm secrets --push` to set the dashboard password and bank details.",
     "Order emails need RESEND_API_KEY (currently absent): orders still save, customers are just not emailed.",
     "Analytics counts from the day it was switched on; there is no backfill.",
-    "Google Sheets mirror requires the owner to create an Apps Script web app (2 min, instructions on /admin/connectors)."
+    "Google Sheets mirror requires the owner to create an Apps Script web app (2 min, instructions on /admin/connectors).",
+    "Offline outbox replays the 3 enquiry forms only; checkout (payment) is never auto-replayed. If Turnstile is enabled, offline replays cannot pass the captcha (token cannot be regenerated offline) — they stay queued until submitted online."
   ],
   "security_audit": {
-    "status": "pass (2026-11-30)",
+    "status": "pass (2026-12-01 re-audit + fixes)",
     "build_lint_tsc": "pass",
     "pnpm_audit": "0 known vulnerabilities (postcss + zod pinned via pnpm overrides)",
     "headers": "CSP, HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, COOP/CORP on every response; private routes no-store + noindex",
@@ -117,7 +119,9 @@
     "rate_limits": "forms 5/10min + 20/h, checkout 8/10min + 24/h, proof 10/h, assistant 20/10min + 60/h, order lookup 12/10min, track 120/min; durable blob counters + in-process burst layer",
     "uploads": "magic-byte sniffing (JPG/PNG/WebP/HEIC/PDF/AVIF), 6MB proof / 8MB product limits, old proof deleted on replace",
     "other_fixes": "CSV formula injection, JSON-LD script escaping, email header injection, analytics key bug + caps, order reference entropy 4->6, health detail token-gated, track same-origin, slug/path validation",
-    "e2e": "local prod: order -> pay page -> proof upload -> admin login -> mark paid -> CSV export; anonymous admin API 401/redirect; preview route sweep 24 routes clean"
+    "e2e": "local prod: order -> pay page -> proof upload -> admin login -> mark paid -> CSV export; anonymous admin API 401/redirect; preview route sweep 24 routes clean",
+    "fixes_2026_12_01": "clientIp trusts only x-vercel-forwarded-for/x-nf-client-connection-ip (cf-connecting-ip only when TRUST_CLOUDFLARE=1; x-real-ip dropped); login-global cap 200/h; Turnstile verifies hostname+action; sameOrigin no longer reads x-forwarded-host; /pay rate-limited 30/10min + email/phone masked; free-text fields capped; assistant findOrder wrapped; error boundaries added.",
+    "stress_tests": "scripts/stress/{load,abuse,browser}.mjs — ST1 load 40x20s 0 errors p95<400ms; ST2 offline Chromium 18/18 (SW cache, cart, outbox queue+flush delivered); ST3 abuse route 32/32 + form XSS escaped + commerce regression."
   },
   "assistant": {
     "providers": "Groq -> OpenRouter -> Vercel AI Gateway -> local keyword retrieval",

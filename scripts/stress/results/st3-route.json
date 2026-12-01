@@ -1,0 +1,164 @@
+{
+  "checks": [
+    {
+      "name": "signed-out /admin → 200",
+      "pass": true,
+      "detail": "loc=-"
+    },
+    {
+      "name": "signed-out /admin/orders → 404",
+      "pass": true,
+      "detail": "loc=-"
+    },
+    {
+      "name": "signed-out /admin/inbox → 307",
+      "pass": true,
+      "detail": "loc=/admin"
+    },
+    {
+      "name": "signed-out /api/admin/orders.csv → 401",
+      "pass": true,
+      "detail": "loc=-"
+    },
+    {
+      "name": "signed-out /api/admin/proof/BAW-260101-AAAAAA → 401",
+      "pass": true,
+      "detail": "loc=-"
+    },
+    {
+      "name": "health detail w/o token → 404",
+      "pass": true,
+      "detail": "got 404"
+    },
+    {
+      "name": "health detail bad token → 404",
+      "pass": true,
+      "detail": "got 404"
+    },
+    {
+      "name": "media traversal /api/media/../../../etc/passwd → 404",
+      "pass": true,
+      "detail": "rejected"
+    },
+    {
+      "name": "media traversal /api/media/....//....//etc/passwd → 308",
+      "pass": true,
+      "detail": "rejected"
+    },
+    {
+      "name": "media traversal /api/media/../../package.json → 404",
+      "pass": true,
+      "detail": "rejected"
+    },
+    {
+      "name": "media traversal /api/media/..\\..\\windows\\win.ini → 404",
+      "pass": true,
+      "detail": "rejected"
+    },
+    {
+      "name": "media traversal /api/media/orders\u0000.json → 404",
+      "pass": true,
+      "detail": "rejected"
+    },
+    {
+      "name": "media traversal /api/media//etc/passwd → 308",
+      "pass": true,
+      "detail": "rejected"
+    },
+    {
+      "name": "media traversal /api/media/content/overrides.json → 404",
+      "pass": true,
+      "detail": "rejected"
+    },
+    {
+      "name": "pay IDOR BAW-000000-AAAAAA → 200",
+      "pass": true,
+      "detail": "not-found page"
+    },
+    {
+      "name": "pay IDOR BAW-260101-ZZZZZZ → 200",
+      "pass": true,
+      "detail": "not-found page"
+    },
+    {
+      "name": "pay IDOR ..%2f..%2fetc → 200",
+      "pass": true,
+      "detail": "not-found page"
+    },
+    {
+      "name": "pay IDOR BAW-260101-AAAAAA%00 → 200",
+      "pass": true,
+      "detail": "not-found page"
+    },
+    {
+      "name": "pay IDOR ']) or 1=1-- → 200",
+      "pass": true,
+      "detail": "not-found page"
+    },
+    {
+      "name": "track wrong content-type → 204",
+      "pass": true,
+      "detail": "status 204"
+    },
+    {
+      "name": "track malformed JSON → 204",
+      "pass": true,
+      "detail": "status 204"
+    },
+    {
+      "name": "track oversized 2MB → 204",
+      "pass": true,
+      "detail": "status 204"
+    },
+    {
+      "name": "track cross-site sec-fetch → 204",
+      "pass": true,
+      "detail": "status 204"
+    },
+    {
+      "name": "track bot UA → 204",
+      "pass": true,
+      "detail": "status 204"
+    },
+    {
+      "name": "track prototype pollution → 204",
+      "pass": true,
+      "detail": "status 204"
+    },
+    {
+      "name": "no prototype pollution",
+      "pass": true,
+      "detail": "Object.prototype clean"
+    },
+    {
+      "name": "XSS escaped /thank-you → 200",
+      "pass": true,
+      "detail": "escaped/absent"
+    },
+    {
+      "name": "XSS escaped /our-work → 200",
+      "pass": true,
+      "detail": "escaped/absent"
+    },
+    {
+      "name": "XSS escaped /order → 200",
+      "pass": true,
+      "detail": "escaped/absent"
+    },
+    {
+      "name": "XSS escaped /track → 200",
+      "pass": true,
+      "detail": "escaped/absent"
+    },
+    {
+      "name": "security headers on /",
+      "pass": true,
+      "detail": "all present"
+    },
+    {
+      "name": "x-powered-by suppressed",
+      "pass": true,
+      "detail": "absent"
+    }
+  ]
+}

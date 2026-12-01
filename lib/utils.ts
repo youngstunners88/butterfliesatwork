@@ -43,7 +43,13 @@ export function serializeJsonLd(value: unknown) {
   return JSON.stringify(value).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
 }
 
-export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+// Public site URL. Prefer the explicit NEXT_PUBLIC_SITE_URL; on Vercel fall back to the
+// platform's production hostname so pay-page QR codes and the Turnstile hostname check are
+// correct even before the owner sets the final domain. (Server-side only fallback; client
+// bundles still need NEXT_PUBLIC_SITE_URL, which Vercel inlines at build time.)
+export const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
 
 /** Preview deploys (placeholder content) stay out of search engines until launch. Set NEXT_PUBLIC_NOINDEX=1. */
 export const noIndex = process.env.NEXT_PUBLIC_NOINDEX === "1";

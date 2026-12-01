@@ -9,12 +9,43 @@ import { orderTotal, statusLabel, statusTone } from "@/lib/orders/types";
 import { getBankDetails } from "@/lib/payments";
 import { qrSvg } from "@/lib/qr";
 import { getSettings } from "@/lib/content";
+import { rateLimit } from "@/lib/rate-limit";
+import { clientIp } from "@/lib/request";
 import { cn, formatPrice, siteUrl, whatsappHref } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Pay for your order", robots: { index: false, follow: false } };
 
+/** Partially hide contact details so a guessed reference never exposes a full phone/email. */
+const maskEmail = (e: string) => {
+  const [user, domain] = e.split("@");
+  if (!domain) return e;
+  return `${user.slice(0, 1)}•••@${domain}`;
+};
+const maskPhone = (p: string) => (p.length <= 4 ? p : `${p.slice(0, 3)}•••${p.slice(-3)}`);
+
 export default async function PayPage({ params }: { params: Promise<{ ref: string }> }) {
   const { ref } = await params;
+
+  // The reference is a capability, but throttle lookups so refs cannot be enumerated to
+  // harvest customer details (security audit #2). Generous for a real customer reloading.
+  const ip = await clientIp();
+  const limit = await rateLimit("pay-page", ip, 30, 10 * 60);
+  if (!limit.ok) {
+    return (
+      <div className="wash-warm grain relative min-h-[60vh]">
+        <Container className="relative py-16">
+          <div className="mx-auto max-w-lg rounded-[var(--radius-card)] bg-white p-7 ring-1 ring-line">
+            <h1 className="text-2xl font-semibold">One moment</h1>
+            <p className="mt-2 text-muted">
+              We’ve had a lot of lookups from this connection. Please wait a minute and refresh, or message us on
+              WhatsApp with your reference and we’ll help straight away.
+            </p>
+          </div>
+        </Container>
+      </div>
+    );
+  }
+
   const order = await getOrder(ref);
 
   if (!order) {
@@ -165,8 +196,8 @@ export default async function PayPage({ params }: { params: Promise<{ ref: strin
 
               <div className="mt-4 border-t border-line pt-3 text-sm">
                 <p className="font-semibold">{order.customer.name}</p>
-                <p className="text-muted">{order.customer.email}</p>
-                <p className="text-muted">{order.customer.phone}</p>
+                <p className="text-muted">{maskEmail(order.customer.email)}</p>
+                <p className="text-muted">{maskPhone(order.customer.phone)}</p>
                 <p className="mt-1 text-muted">
                   {order.customer.address}, {order.customer.city}, {order.customer.province}, {order.customer.postalCode}
                 </p>

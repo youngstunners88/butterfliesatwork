@@ -1,7 +1,8 @@
 "use client";
 import { MapPin } from "lucide-react";
-import { useActionState, useState } from "react";
-import { submitBooking, type FormState } from "@/lib/forms/actions";
+import { useState } from "react";
+import { submitBooking } from "@/lib/forms/actions";
+import { useOfflineForm } from "./useOfflineForm";
 import { type OpeningHours, type TimeWindow, windowsForDate } from "@/lib/hours";
 import { Check, ErrorSummary, Field, FormMessage, Honeypot, Select, Submit, TextArea } from "./fields";
 import { Turnstile } from "./Turnstile";
@@ -23,7 +24,7 @@ export function NailBookingForm({
   nailAreaDetail: string;
   bookingHours: string;
 }) {
-  const [state, action] = useActionState<FormState, FormData>(submitBooking, null);
+  const [state, action] = useOfflineForm("booking", submitBooking);
   const v = state?.values ?? {};
   const e = state?.errors ?? {};
   // Only offer slots that fit the chosen day's opening hours (Sat closes 13:00, Sun closed).
@@ -42,7 +43,7 @@ export function NailBookingForm({
         <p><strong className="font-semibold">Johannesburg &amp; surrounds only.</strong> {nailAreaDetail}</p>
       </div>
       <ErrorSummary errors={state?.errors} />
-      <FormMessage message={state?.message} />
+      <FormMessage message={state?.message} tone={state?.queued ? "info" : "error"} />
 
       <fieldset className="space-y-5">
         <legend className="text-xl font-semibold">Your appointment</legend>

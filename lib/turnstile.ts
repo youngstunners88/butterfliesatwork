@@ -1,4 +1,5 @@
 import "server-only";
+import { siteUrl } from "@/lib/utils";
 
 /**
  * Cloudflare Turnstile (optional).
@@ -10,7 +11,7 @@ import "server-only";
  */
 export const turnstileEnabled = () => Boolean(process.env.TURNSTILE_SECRET_KEY);
 
-export async function verifyTurnstile(token: FormDataEntryValue | null, ip: string): Promise<boolean> {
+export async function verifyTurnstile(token: FormDataEntryValue | null, ip: string, action?: string): Promise<boolean> {
   if (!turnstileEnabled()) return true;
   if (typeof token !== "string" || token.length < 10 || token.length > 4096) return false;
 
@@ -31,8 +32,20 @@ export async function verifyTurnstile(token: FormDataEntryValue | null, ip: stri
       console.error("[turnstile] siteverify", res.status);
       return false;
     }
-    const data = (await res.json()) as { success?: boolean };
-    return data.success === true;
+    const data = (await res.json()) as { success?: boolean; hostname?: string; action?: string };
+    if (data.success !== true) return false;
+    // The site key is public, so a token could be farmed on an attacker's own page. Bind it
+    // to our hostname (and the per-form action when the caller names one) to stop replay.
+    const expectedHost = new URL(siteUrl).hostname;
+    if (data.hostname && data.hostname !== expectedHost) {
+      console.error("[turnstile] hostname mismatch", data.hostname);
+      return false;
+    }
+    if (action && data.action && data.action !== action) {
+      console.error("[turnstile] action mismatch", data.action);
+      return false;
+    }
+    return true;
   } catch (e) {
     console.error("[turnstile] verify failed", (e as Error).message);
     return false;

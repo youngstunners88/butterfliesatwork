@@ -1,6 +1,7 @@
 "use client";
-import { useActionState, useState } from "react";
-import { submitOrder, type FormState } from "@/lib/forms/actions";
+import { useState } from "react";
+import { submitOrder } from "@/lib/forms/actions";
+import { useOfflineForm } from "./useOfflineForm";
 import { Check, ErrorSummary, Field, FormMessage, Honeypot, Select, Submit, TextArea } from "./fields";
 import { Turnstile } from "./Turnstile";
 
@@ -19,7 +20,7 @@ export function OrderRequestForm({
   initialType: "product" | "custom";
   courierDetail: string;
 }) {
-  const [state, action] = useActionState<FormState, FormData>(submitOrder, null);
+  const [state, action] = useOfflineForm("order", submitOrder);
   const v = state?.values ?? {};
   const e = state?.errors ?? {};
   const type = (v.type as "product" | "custom") ?? initialType;
@@ -33,7 +34,7 @@ export function OrderRequestForm({
       <Turnstile action="order-request" />
       <input type="hidden" name="type" value={type} />
       <ErrorSummary errors={state?.errors} />
-      <FormMessage message={state?.message} />
+      <FormMessage message={state?.message} tone={state?.queued ? "info" : "error"} />
 
       <fieldset className="space-y-5">
         <legend className="text-xl font-semibold">{type === "custom" ? "Your custom piece" : "What you'd like"}</legend>

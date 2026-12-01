@@ -4,23 +4,23 @@ import { headers } from "next/headers";
 /**
  * Who is really calling us?
  *
- * Every proxy in front of the site adds its own header, and `x-forwarded-for` is the one a
- * client can forge. We therefore trust, in order:
- *   1. Cloudflare  - `cf-connecting-ip` (Cloudflare strips any client-supplied copy)
- *   2. Vercel      - `x-vercel-forwarded-for` (set by the platform, not the browser)
- *   3. Netlify     - `x-nf-client-connection-ip`
- *   4. `x-real-ip` / `x-forwarded-for` as a last resort (local dev, other hosts)
+ * Only headers the *platform* sets can be trusted. A client can forge `cf-connecting-ip`,
+ * `x-real-ip` and `x-forwarded-for` when it reaches the origin directly (the *.vercel.app /
+ * *.netlify.app hostnames stay reachable unless the origin is locked to Cloudflare). So:
+ *   1. Vercel   - `x-vercel-forwarded-for` (platform-set, client copy overwritten)
+ *   2. Netlify  - `x-nf-client-connection-ip` (platform-set)
+ *   3. Cloudflare - `cf-connecting-ip` ONLY when TRUST_CLOUDFLARE=1, i.e. the owner has
+ *      locked the origin to Cloudflare so a client-supplied copy can never arrive.
+ *   4. `x-forwarded-for` as a last resort for local dev / other hosts.
+ * `x-real-ip` is never trusted: it is client-spoofable on every host we run on.
  *
  * The value is only ever used as a rate-limit bucket key, never shown or stored raw.
  */
 export async function clientIp(): Promise<string> {
   const h = await headers();
-  const direct =
-    h.get("cf-connecting-ip") ??
-    h.get("x-vercel-forwarded-for") ??
-    h.get("x-nf-client-connection-ip") ??
-    h.get("x-real-ip");
-  const raw = direct ?? h.get("x-forwarded-for")?.split(",")[0] ?? "";
+  const platform = h.get("x-vercel-forwarded-for") ?? h.get("x-nf-client-connection-ip");
+  const cloudflare = process.env.TRUST_CLOUDFLARE === "1" ? h.get("cf-connecting-ip") : null;
+  const raw = platform ?? cloudflare ?? h.get("x-forwarded-for")?.split(",")[0] ?? "";
   return cleanIp(raw);
 }
 
@@ -43,8 +43,9 @@ export function sameOrigin(request: Request): boolean {
   // Non-browser clients (curl, uptime checks) send no Origin. Browser CSRF always does.
   if (!origin) return true;
   try {
-    const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? new URL(request.url).host;
-    return new URL(origin).host === host;
+    // Use the host from the request URL (platform-verified), never the client-controllable
+    // `x-forwarded-host`, which a cross-site POST could spoof to pass this check.
+    return new URL(origin).host === new URL(request.url).host;
   } catch {
     return false;
   }

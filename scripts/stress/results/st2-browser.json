@@ -1,0 +1,94 @@
+{
+  "checks": [
+    {
+      "name": "A1 checkout page renders with basket",
+      "pass": true,
+      "detail": "added via \"Add to basket\""
+    },
+    {
+      "name": "A2 valid checkout → /pay/[ref]",
+      "pass": true,
+      "detail": "/pay/BAW-261201-SNVW3M"
+    },
+    {
+      "name": "A3 pay page renders",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "A4 no page errors during checkout",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "B1 contact form present",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "B2 XSS payload not reflected raw",
+      "pass": true,
+      "detail": "escaped"
+    },
+    {
+      "name": "B3 no 5xx / page error on hostile input",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "B4 order form present",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "D1 service worker registered",
+      "pass": true,
+      "detail": "active"
+    },
+    {
+      "name": "D2 basket stored in localStorage",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "D3 cached /shop renders offline",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "D4 basket intact offline",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "D5 uncached route shows offline fallback",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C1 offline submit shows saved message",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C2 enquiry queued in outbox",
+      "pass": true,
+      "detail": "outbox=1"
+    },
+    {
+      "name": "C3 no crash on offline submit",
+      "pass": true,
+      "detail": "no uncaught exceptions"
+    },
+    {
+      "name": "C4 outbox drained on reconnect",
+      "pass": true,
+      "detail": "outbox=0"
+    },
+    {
+      "name": "C5 offline enquiry delivered (lead saved)",
+      "pass": true,
+      "detail": "leads 3→4"
+    }
+  ]
+}

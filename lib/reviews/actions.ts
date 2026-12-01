@@ -40,7 +40,7 @@ export async function submitReview(_prev: ReviewState, fd: FormData): Promise<Re
   if (!limit.ok) {
     return { ok: false, message: "You've already sent one just now — give it a minute." };
   }
-  if (!(await verifyTurnstile(fd.get("cf-turnstile-response"), ip))) {
+  if (!(await verifyTurnstile(fd.get("cf-turnstile-response"), ip, "review"))) {
     return { ok: false, message: "The spam check didn't complete. Please try again." };
   }
 

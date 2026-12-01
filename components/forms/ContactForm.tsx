@@ -1,11 +1,11 @@
 "use client";
-import { useActionState } from "react";
-import { submitContact, type FormState } from "@/lib/forms/actions";
+import { submitContact } from "@/lib/forms/actions";
+import { useOfflineForm } from "./useOfflineForm";
 import { ErrorSummary, Field, FormMessage, Honeypot, Select, Submit, TextArea } from "./fields";
 import { Turnstile } from "./Turnstile";
 
 export function ContactForm() {
-  const [state, action] = useActionState<FormState, FormData>(submitContact, null);
+  const [state, action] = useOfflineForm("contact", submitContact);
   const v = state?.values ?? {};
   const e = state?.errors ?? {};
   return (
@@ -13,7 +13,7 @@ export function ContactForm() {
       <Honeypot />
       <Turnstile action="contact" />
       <ErrorSummary errors={state?.errors} />
-      <FormMessage message={state?.message} />
+      <FormMessage message={state?.message} tone={state?.queued ? "info" : "error"} />
       <Field name="name" label="Name" autoComplete="name" required defaultValue={v.name} error={e.name} />
       <div className="grid gap-5 sm:grid-cols-2">
         <Field name="phone" label="WhatsApp / phone" type="tel" autoComplete="tel" defaultValue={v.phone} error={e.phone} />

@@ -9,53 +9,9 @@ import { clientIp, headerSafe } from "@/lib/request";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { servicePriceLabel } from "@/lib/utils";
 import { sendEmail } from "./email";
+import { bookingSchema, contactSchema, orderSchema } from "./schemas";
 
-export type FormState = { ok: false; message?: string; errors?: Record<string, string>; values?: Record<string, string> } | null;
-
-const phone = z.string().trim().regex(/^[+\d][\d\s()-]{8,18}$/, "Please enter a valid phone number");
-const optionalEmail = z.union([z.literal(""), z.email("Please enter a valid email")]);
-
-const orderSchema = z.object({
-  type: z.enum(["product", "custom"]),
-  item: z.string().trim().max(120).default(""),
-  option: z.string().trim().max(120).default(""),
-  quantity: z.coerce.number().int().min(1, "At least 1").max(200, "For more than 200 pieces, message us on WhatsApp"),
-  description: z.string().trim().max(2000).default(""),
-  colours: z.string().trim().max(200).default(""),
-  neededBy: z.string().trim().max(20).default(""),
-  budget: z.string().trim().max(40).default(""),
-  name: z.string().trim().min(2, "Please tell us your name"),
-  phone,
-  email: optionalEmail,
-  address: z.string().trim().min(8, "We need a delivery address for the courier quote"),
-  city: z.string().trim().min(2, "Town or city please"),
-  province: z.string().trim().min(2, "Please choose a province"),
-  postalCode: z.string().trim().regex(/^\d{4}$/, "4-digit postal code"),
-  notes: z.string().trim().max(1000).default(""),
-  courierAck: z.literal("on", { error: "Please confirm you understand courier costs are extra" }),
-});
-
-const bookingSchema = z.object({
-  service: z.string().trim().min(1, "Please choose a service"),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Please pick a date"),
-  timeWindow: z.string().trim().min(1, "Please choose a time"),
-  altDate: z.string().default(""),
-  suburb: z.string().trim().min(2, "Which suburb/area are you in?"),
-  name: z.string().trim().min(2, "Please tell us your name"),
-  phone,
-  email: optionalEmail,
-  inspo: z.string().trim().max(300).default(""),
-  notes: z.string().trim().max(1000).default(""),
-  areaAck: z.literal("on", { error: "Our nail services are for Johannesburg & surrounds only. Please confirm" }),
-});
-
-const contactSchema = z.object({
-  name: z.string().trim().min(2, "Please tell us your name"),
-  phone: z.union([z.literal(""), phone]),
-  email: optionalEmail,
-  topic: z.enum(["beaded", "custom", "nails", "other"]),
-  message: z.string().trim().min(10, "A little more detail helps us reply properly"),
-});
+export type FormState = { ok: false; message?: string; errors?: Record<string, string>; values?: Record<string, string>; queued?: boolean } | null;
 
 /* ---------- spam + abuse guards ---------- */
 function isSpam(fd: FormData) {
@@ -66,7 +22,7 @@ function isSpam(fd: FormData) {
  * Durable, Cloudflare-aware throttle. Counts only VALID submissions, so people correcting a
  * typo are never blocked. Limit: 5 per 10 minutes per IP, per form, and 20 per hour overall.
  */
-async function guard(scope: string, fd: FormData): Promise<FormState> {
+async function guard(scope: string, fd: FormData, action?: string): Promise<FormState> {
   const ip = await clientIp();
   const short = await rateLimit(scope, ip, 5, 10 * 60);
   const long = await rateLimit(`${scope}-hour`, ip, 20, 60 * 60);
@@ -78,7 +34,7 @@ async function guard(scope: string, fd: FormData): Promise<FormState> {
       values: toValues(fd),
     };
   }
-  if (!(await verifyTurnstile(fd.get("cf-turnstile-response"), ip))) {
+  if (!(await verifyTurnstile(fd.get("cf-turnstile-response"), ip, action))) {
     return {
       ok: false,
       message: "The spam check didn't complete. Please try again, or message us on WhatsApp.",
@@ -129,7 +85,7 @@ export async function submitOrder(_prev: FormState, fd: FormData): Promise<FormS
   const s = (await getSettings());
   const itemLabel = product ? `${product.name} (R${product.price}${product.priceFrom ? "+" : ""})` : d.item || "Custom piece";
 
-  const limited = await guard("form-order", fd);
+  const limited = await guard("form-order", fd, "order-request");
   if (limited) return limited;
 
   let lead;
@@ -206,7 +162,7 @@ export async function submitBooking(_prev: FormState, fd: FormData): Promise<For
   const service = (await getNailService(d.service));
   const label = service ? `${service.name} (${servicePriceLabel(service)}, ~${service.durationMins} min)` : d.service;
 
-  const limited = await guard("form-booking", fd);
+  const limited = await guard("form-booking", fd, "nail-booking");
   if (limited) return limited;
 
   let lead;
@@ -268,7 +224,7 @@ export async function submitContact(_prev: FormState, fd: FormData): Promise<For
   if (!d.phone && !d.email) return { ok: false, errors: { phone: "Please give us a phone number or email so we can reply" }, values: toValues(fd) };
 
   const s = (await getSettings());
-  const limited = await guard("form-contact", fd);
+  const limited = await guard("form-contact", fd, "contact");
   if (limited) return limited;
 
   let lead;

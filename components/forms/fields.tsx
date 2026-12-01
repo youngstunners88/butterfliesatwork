@@ -86,10 +86,10 @@ export function Submit({ children }: { children: ReactNode }) {
   );
 }
 
-export function FormMessage({ message }: { message?: string }) {
+export function FormMessage({ message, tone = "error" }: { message?: string; tone?: "error" | "info" }) {
   if (!message) return null;
   return (
-    <p role="alert" className="rounded-2xl bg-rose-soft px-4 py-3 font-medium text-rose-dark">
+    <p role="alert" className={`rounded-2xl px-4 py-3 font-medium ${tone === "info" ? "bg-sage-soft text-sage-ink" : "bg-rose-soft text-rose-dark"}`}>
       {message}
     </p>
   );

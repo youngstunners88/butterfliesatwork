@@ -25,7 +25,21 @@ const PROVINCES = [
 
 export function CheckoutForm({ paymentsReady }: { paymentsReady: boolean }) {
   const { lines, subtotal, ready } = useCart();
-  const [state, action] = useActionState<CheckoutState, FormData>(placeOrder, null);
+  // Checkout is a payment flow, so it is never auto-replayed from the outbox. Instead an
+  // offline submit is caught here: the basket (localStorage) and the typed details are kept,
+  // and the customer is told to reconnect — no crash, no lost order, no silent duplicate.
+  const [state, action] = useActionState<CheckoutState, FormData>(async (prev, fd) => {
+    const values = Object.fromEntries(fd) as Record<string, string>;
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      return { ok: false, message: "You’re offline. Your basket is saved on this device — reconnect and press Place order again, or WhatsApp us.", values };
+    }
+    try {
+      return await placeOrder(prev, fd);
+    } catch (e) {
+      if (typeof e === "object" && e !== null && "digest" in e) throw e; // redirect — let React handle it
+      return { ok: false, message: "We couldn’t reach the shop just now. Your basket is saved — please try again, or WhatsApp us.", values };
+    }
+  }, null);
   const v = state && "values" in state ? (state.values ?? {}) : {};
 
   if (!ready) {

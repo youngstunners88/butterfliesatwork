@@ -46,7 +46,7 @@ async function checkoutGuard(fd: FormData): Promise<CheckoutState> {
       values: Object.fromEntries(fd) as Record<string, string>,
     };
   }
-  if (!(await verifyTurnstile(fd.get("cf-turnstile-response"), ip))) {
+  if (!(await verifyTurnstile(fd.get("cf-turnstile-response"), ip, "checkout"))) {
     return {
       ok: false,
       message: "The spam check didn't complete. Please try again, or message us on WhatsApp.",
@@ -232,7 +232,7 @@ export async function uploadProof(_prev: ProofState, fd: FormData): Promise<Proo
   const ip = await clientIp();
   const limit = await rateLimit("proof", ip, 10, 60 * 60);
   if (!limit.ok) return { ok: false, message: "Too many uploads. Please try again later, or WhatsApp us the proof." };
-  if (!(await verifyTurnstile(fd.get("cf-turnstile-response"), ip))) {
+  if (!(await verifyTurnstile(fd.get("cf-turnstile-response"), ip, "proof-of-payment"))) {
     return { ok: false, message: "The spam check didn't complete. Please try again, or WhatsApp us the proof." };
   }
 

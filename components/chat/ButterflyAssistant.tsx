@@ -87,7 +87,15 @@ export function ButterflyAssistant({ contact }: { contact: Contact }) {
   const checkOrder = () => {
     if (!ref.trim() || !email.trim()) return;
     start(async () => {
-      const found = await findOrder(ref, email);
+      let found;
+      try {
+        found = await findOrder(ref, email);
+      } catch {
+        push("bot", [
+          "I couldn't reach the order book just now — you may be offline. Try again in a moment, or message us on WhatsApp and a person will find it for you.",
+        ]);
+        return;
+      }
       if (!found) {
         push("bot", [
           "I couldn't match that order number with that email. Check the reference from your confirmation email (it looks like BAW-261129-A7F3K9).",

@@ -22,8 +22,12 @@ export async function signIn(_prev: LoginState, fd: FormData): Promise<LoginStat
   const ip = await clientIp();
   const burst = await rateLimit("login", ip, 5, 15 * 60);
   const daily = await rateLimit("login-hour", ip, 20, 60 * 60);
-  if (!burst.ok || !daily.ok) {
-    const mins = Math.max(1, Math.ceil(Math.max(burst.retryAfter, daily.retryAfter) / 60));
+  // Cross-IP backstop: even if an attacker rotates spoofed/source IPs, the whole site gets
+  // a bounded number of guesses per window. Generous enough that one owner is never locked
+  // out by a burst, but it caps distributed brute force (security audit #1/#5).
+  const global = await rateLimit("login-global", "all", 200, 60 * 60);
+  if (!burst.ok || !daily.ok || !global.ok) {
+    const mins = Math.max(1, Math.ceil(Math.max(burst.retryAfter, daily.retryAfter, global.retryAfter) / 60));
     return { ok: false, message: `Too many attempts. Try again in about ${mins} minute${mins === 1 ? "" : "s"}.` };
   }
 

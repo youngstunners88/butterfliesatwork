@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { CartProvider } from "@/components/shop/CartProvider";
+import { OutboxProvider } from "@/components/OutboxProvider";
+import { PWA } from "@/components/PWA";
 import { getHome, getProducts, getSettings } from "@/lib/content";
 import { openingHoursSpec } from "@/lib/hours";
 import { noIndex, serializeJsonLd, siteUrl } from "@/lib/utils";
@@ -34,6 +36,14 @@ export async function generateMetadata(): Promise<Metadata> {
     description: `${s.tagline} Beaded crafts and custom pieces shipped across South Africa. Nail services in Johannesburg & surrounds.`,
     openGraph: { type: "website", locale: "en_ZA", siteName: s.businessName },
     twitter: { card: "summary_large_image" },
+    manifest: "/manifest.webmanifest",
+    icons: {
+      icon: [
+        { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+        { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      ],
+      apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    },
     ...(noIndex ? { robots: { index: false, follow: false } } : {}),
   };
 }
@@ -87,6 +97,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body className="min-h-dvh">
         <CartProvider>{children}</CartProvider>
+        <OutboxProvider />
+        <PWA />
       </body>
     </html>
   );
