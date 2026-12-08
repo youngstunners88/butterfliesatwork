@@ -12,6 +12,7 @@ import { getSettings } from "@/lib/content";
 import { rateLimit } from "@/lib/rate-limit";
 import { clientIp } from "@/lib/request";
 import { cn, formatPrice, siteUrl, whatsappHref } from "@/lib/utils";
+import { formatDateTime } from "@/lib/format-date";
 
 export const metadata: Metadata = { title: "Pay for your order", robots: { index: false, follow: false } };
 
@@ -225,7 +226,7 @@ export default async function PayPage({ params }: { params: Promise<{ ref: strin
                     <span>
                       <span className="font-semibold">{statusLabel[t.status]}</span>
                       {t.note && <span className="text-muted"> · {t.note}</span>}
-                      <span className="block text-xs text-muted">{new Date(t.at).toLocaleString("en-ZA", { dateStyle: "medium", timeStyle: "short" })}</span>
+                      <span className="block text-xs text-muted">{formatDateTime(t.at, "medium")}</span>
                     </span>
                   </li>
                 ))}

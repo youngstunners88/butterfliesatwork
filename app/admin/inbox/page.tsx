@@ -7,6 +7,7 @@ import { isSignedIn } from "@/lib/auth";
 import { listLeads, type Lead, type LeadType } from "@/lib/leads";
 import { removeLead, toggleLead } from "@/lib/admin/lead-actions";
 import { cn, whatsappLink } from "@/lib/utils";
+import { formatDateTime } from "@/lib/format-date";
 
 export const metadata: Metadata = { title: "Inbox", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -34,7 +35,7 @@ function LeadCard({ lead }: { lead: Lead }) {
             {lead.handledAt ? <CheckCircle2 className="h-3.5 w-3.5 text-sage" aria-hidden="true" /> : <Clock className="h-3.5 w-3.5 text-gold" aria-hidden="true" />}
             {lead.handledAt ? "Handled" : "New"}
           </p>
-          <p className="mt-1 text-xs text-muted">{new Date(lead.createdAt).toLocaleString("en-ZA", { dateStyle: "medium", timeStyle: "short" })}</p>
+          <p className="mt-1 text-xs text-muted">{formatDateTime(lead.createdAt, "medium")}</p>
           <p className="mt-1 font-mono text-[11px] text-muted">{lead.id}</p>
         </div>
       </div>

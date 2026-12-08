@@ -1,6 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
+import { effectivePasswordHash, readCredentials } from "@/lib/admin/credentials";
 
 /**
  * Admin sessions.
@@ -47,14 +48,24 @@ export async function verifyPassword(password: string, stored: string | undefine
   return crypto.timingSafeEqual(expected, actual);
 }
 
-export const adminConfigured = () =>
-  Boolean(process.env.ADMIN_PASSWORD_HASH) && (process.env.ADMIN_SESSION_SECRET ?? "").length >= 32;
+/** Async form: the owner may have rotated the password from the dashboard. */
+export async function adminReady() {
+  const hash = await effectivePasswordHash();
+  return Boolean(hash) && (process.env.ADMIN_SESSION_SECRET ?? "").length >= 32;
+}
+
+/** Verify a sign-in attempt against the effective credential (dashboard override or env). */
+export async function verifyAdminPassword(password: string) {
+  return verifyPassword(password, await effectivePasswordHash());
+}
 
 /** Short, non-reversible token binding a session to this deployment's credentials. */
-function fingerprint() {
+async function fingerprint() {
+  const creds = await readCredentials();
+  const hash = creds.passwordHash ?? process.env.ADMIN_PASSWORD_HASH ?? "";
   return crypto
     .createHash("sha256")
-    .update(`${process.env.ADMIN_PASSWORD_HASH ?? ""}|${process.env.ADMIN_SESSION_SECRET ?? ""}|${process.env.ADMIN_SESSION_EPOCH ?? "0"}`)
+    .update(`${hash}|${process.env.ADMIN_SESSION_SECRET ?? ""}|${process.env.ADMIN_SESSION_EPOCH ?? "0"}|${creds.epoch}`)
     .digest("base64url")
     .slice(0, 22);
 }
@@ -67,7 +78,7 @@ function sign(payload: string) {
 
 export async function createSession() {
   const expires = String(Date.now() + MAX_AGE_S * 1000);
-  const payload = `${expires}.${fingerprint()}`;
+  const payload = `${expires}.${await fingerprint()}`;
   const jar = await cookies();
   jar.set(COOKIE, `${payload}.${sign(payload)}`, {
     httpOnly: true,
@@ -80,12 +91,23 @@ export async function createSession() {
 }
 
 export async function destroySession() {
-  (await cookies()).delete(COOKIE);
+  // Must mirror createSession: a `__Host-` cookie can only be replaced or cleared by a
+  // Set-Cookie that also carries Secure and Path=/. Next's plain delete() omits Secure, so
+  // browsers reject it and the session survives — which is exactly what "Sign out" did.
+  const jar = await cookies();
+  jar.set(COOKIE, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 0,
+    priority: "high",
+  });
 }
 
 /** True only for a cookie this server signed and that hasn't expired. */
 export async function isSignedIn() {
-  if (!adminConfigured()) return false;
+  if (!(await adminReady())) return false;
   const raw = (await cookies()).get(COOKIE)?.value;
   if (!raw) return false;
   const [expires, print, signature] = raw.split(".");
@@ -94,7 +116,7 @@ export async function isSignedIn() {
   if (expected.length !== signature.length) return false;
   if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature))) return false;
   // A password change, a rotated secret or a bumped epoch revokes every old cookie.
-  const current = fingerprint();
+  const current = await fingerprint();
   if (print.length !== current.length) return false;
   if (!crypto.timingSafeEqual(Buffer.from(print), Buffer.from(current))) return false;
   return Number(expires) > Date.now();

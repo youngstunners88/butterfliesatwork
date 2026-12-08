@@ -2,10 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createSession, destroySession, isSignedIn, verifyPassword } from "@/lib/auth";
+import { createSession, destroySession, isSignedIn, verifyAdminPassword } from "@/lib/auth";
+import { effectiveTotpSecret, saveCredentials, totpActive } from "@/lib/admin/credentials";
+import { hashPassword } from "@/lib/auth";
+import { passwordProblem } from "@/lib/admin/password-policy";
 import { rateLimit } from "@/lib/rate-limit";
 import { clientIp } from "@/lib/request";
-import { totpEnabled, verifyTotp } from "@/lib/totp";
+import { verifyTotp } from "@/lib/totp";
 import { advanceOrder, deleteOrder, getOrder, updateOrder } from "@/lib/orders";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/orders/types";
 
@@ -32,7 +35,7 @@ export async function signIn(_prev: LoginState, fd: FormData): Promise<LoginStat
     return { ok: false, message: `Too many attempts. Try again in about ${mins} minute${mins === 1 ? "" : "s"}.` };
   }
 
-  const ok = await verifyPassword(password, process.env.ADMIN_PASSWORD_HASH);
+  const ok = await verifyAdminPassword(password);
   if (!ok) {
     await sleep(600);
     return { ok: false, message: "That password doesn't match. Try again." };
@@ -40,9 +43,9 @@ export async function signIn(_prev: LoginState, fd: FormData): Promise<LoginStat
 
   // Second factor, only when the owner has enrolled. The same IP/global limits above
   // bound code guessing, so a stolen password is not enough on its own.
-  if (totpEnabled()) {
+  if (await totpActive()) {
     const code = String(fd.get("code") ?? "").trim();
-    if (!verifyTotp(totpSecretValue(), code)) {
+    if (!verifyTotp(await effectiveTotpSecret(), code)) {
       await sleep(600);
       return { ok: false, message: "That sign-in code didn't match. Open your authenticator app and try the current 6 digits." };
     }
@@ -50,11 +53,6 @@ export async function signIn(_prev: LoginState, fd: FormData): Promise<LoginStat
 
   await createSession();
   redirect("/admin");
-}
-
-/** Read once so a rotation mid-request cannot validate against two different secrets. */
-function totpSecretValue() {
-  return (process.env.ADMIN_TOTP_SECRET ?? "").replace(/[\s-]/g, "").toUpperCase();
 }
 
 export async function signOut() {
@@ -108,4 +106,73 @@ export async function removeOrder(fd: FormData) {
   await deleteOrder(id);
   revalidatePath("/admin");
   redirect("/admin");
+}
+
+/* ------------------------------------------------------------- security page */
+
+export type SecurityState = { ok: boolean; message: string } | null;
+
+export async function changePassword(_prev: SecurityState, fd: FormData): Promise<SecurityState> {
+  if (!(await isSignedIn())) return { ok: false, message: "Your session ended. Sign in again." };
+
+  const current = String(fd.get("current") ?? "").slice(0, 200);
+  const next = String(fd.get("next") ?? "").slice(0, 200);
+  const confirm = String(fd.get("confirm") ?? "").slice(0, 200);
+  const code = String(fd.get("code") ?? "").trim();
+
+  const ip = await clientIp();
+  const limited = await rateLimit("password-change", ip, 5, 15 * 60);
+  if (!limited.ok) {
+    const mins = Math.max(1, Math.ceil(limited.retryAfter / 60));
+    return { ok: false, message: `Too many attempts. Try again in about ${mins} minute${mins === 1 ? "" : "s"}.` };
+  }
+
+  if (!current) return { ok: false, message: "Enter your current password." };
+  if (!(await verifyAdminPassword(current))) {
+    await sleep(600);
+    return { ok: false, message: "That current password doesn't match." };
+  }
+
+  if (await totpActive()) {
+    if (!verifyTotp(await effectiveTotpSecret(), code)) {
+      await sleep(600);
+      return { ok: false, message: "That authenticator code is wrong or has expired. Enter the current 6 digits." };
+    }
+  }
+
+  const problem = passwordProblem(next);
+  if (problem) return { ok: false, message: problem };
+  if (next !== confirm) return { ok: false, message: "The two new passwords don't match." };
+  if (next === current) return { ok: false, message: "That's the same password you already have. Choose a new one." };
+
+  await saveCredentials({ passwordHash: await hashPassword(next) });
+  // Changing the password bumps the credential epoch, which invalidates every existing
+  // session cookie — including this one. Send the owner back to sign in again.
+  await destroySession();
+  redirect("/admin?changed=1");
+}
+
+export async function enrolTotp(_prev: SecurityState, fd: FormData): Promise<SecurityState> {
+  if (!(await isSignedIn())) return { ok: false, message: "Your session ended. Sign in again." };
+  const secret = String(fd.get("secret") ?? "").replace(/[\s-]/g, "").toUpperCase();
+  const code = String(fd.get("code") ?? "").trim();
+  const password = String(fd.get("password") ?? "").slice(0, 200);
+
+  const ip = await clientIp();
+  const limited = await rateLimit("totp-enrol", ip, 5, 15 * 60);
+  if (!limited.ok) return { ok: false, message: "Too many attempts. Wait a few minutes and try again." };
+
+  if (!(await verifyAdminPassword(password))) {
+    await sleep(600);
+    return { ok: false, message: "That password doesn't match." };
+  }
+  if (secret.length < 16) return { ok: false, message: "That enrolment key looks incomplete. Reload this page and try again." };
+  if (!verifyTotp(secret, code)) {
+    await sleep(600);
+    return { ok: false, message: "That code didn't match. Codes change every 30 seconds — try the current one." };
+  }
+
+  await saveCredentials({ totpSecret: secret });
+  await destroySession();
+  redirect("/admin?twofactor=1");
 }

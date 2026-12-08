@@ -5,6 +5,7 @@ import { Container } from "@/components/ui";
 import { isSignedIn } from "@/lib/auth";
 import { getCustomers } from "@/lib/crm";
 import { formatPrice } from "@/lib/utils";
+import { formatDate } from "@/lib/format-date";
 
 export const metadata: Metadata = { title: "Customers", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -85,7 +86,7 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
                 <td className="py-3 pr-3 text-sm text-muted">{c.city}</td>
                 <td className="py-3 pr-3 text-sm tabular-nums">{c.orders}</td>
                 <td className="py-3 pr-3 text-sm font-semibold tabular-nums">{formatPrice(c.spent)}</td>
-                <td className="py-3 pr-3 text-sm text-muted">{new Date(c.lastOrderAt).toLocaleDateString("en-ZA")}</td>
+                <td className="py-3 pr-3 text-sm text-muted">{formatDate(c.lastOrderAt)}</td>
                 <td className="py-3 pr-3">
                   <div className="flex flex-wrap gap-1">
                     {c.marketing && <span className="rounded-full bg-gold-soft px-2 py-0.5 text-[11px] font-semibold text-gold-ink">marketing</span>}

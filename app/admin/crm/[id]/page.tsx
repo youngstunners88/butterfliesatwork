@@ -8,6 +8,7 @@ import { getCustomer } from "@/lib/crm";
 import { saveCustomer } from "@/lib/admin/crm-actions";
 import { orderTotal, statusLabel, statusTone } from "@/lib/orders/types";
 import { cn, formatPrice, whatsappLink } from "@/lib/utils";
+import { formatDate, formatMonth } from "@/lib/format-date";
 
 export const metadata: Metadata = { title: "Customer", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -37,7 +38,7 @@ export default async function CustomerPage({
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{c.name}</h1>
           <p className="mt-1 text-sm text-muted">
             {c.orders} order{c.orders === 1 ? "" : "s"} · {formatPrice(c.spent)} paid · since{" "}
-            {new Date(c.firstOrderAt).toLocaleDateString("en-ZA", { month: "long", year: "numeric" })}
+            {formatMonth(c.firstOrderAt)}
           </p>
         </div>
         <a
@@ -112,7 +113,7 @@ export default async function CustomerPage({
                     {o.reference}
                   </Link>
                   <p className="text-xs text-muted">
-                    {new Date(o.createdAt).toLocaleDateString("en-ZA")} · {o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}
+                    {formatDate(o.createdAt)} · {o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}
                   </p>
                 </div>
                 <div className="flex items-center gap-3">

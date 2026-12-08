@@ -11,6 +11,7 @@ import { changeStatus, quoteCourier, removeOrder, saveNote } from "@/lib/admin/a
 import { saveTracking } from "@/lib/admin/crm-actions";
 import { getProducts } from "@/lib/content";
 import { cn, formatPrice, siteUrl, whatsappLink } from "@/lib/utils";
+import { formatDateTime } from "@/lib/format-date";
 
 export const metadata: Metadata = { title: "Order", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -51,7 +52,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
           <div>
             <h1 className="font-mono text-2xl font-semibold tracking-tight sm:text-3xl">{order.reference}</h1>
             <p className="mt-1 text-sm text-muted">
-              Placed {new Date(order.createdAt).toLocaleString("en-ZA", { dateStyle: "long", timeStyle: "short" })}
+              Placed {formatDateTime(order.createdAt, "long")}
             </p>
           </div>
           <span className={cn("rounded-full px-4 py-2 text-sm font-semibold", statusTone[order.status])}>{statusLabel[order.status]}</span>
@@ -115,7 +116,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
                 <div className="mt-3 rounded-2xl bg-sage-soft p-4">
                   <p className="inline-flex items-center gap-2 text-sm font-semibold text-sage-ink">
                     <FileText className="h-4 w-4" aria-hidden="true" /> Proof uploaded{" "}
-                    {new Date(order.payment.proof.uploadedAt).toLocaleString("en-ZA", { dateStyle: "short", timeStyle: "short" })}
+                    {formatDateTime(order.payment.proof.uploadedAt, "short")}
                   </p>
                   <a
                     href={`/api/admin/proof/${order.id}`}
@@ -135,7 +136,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
 
               {order.payment.paidAt && (
                 <p className="mt-3 text-sm text-muted">
-                  Marked paid {new Date(order.payment.paidAt).toLocaleString("en-ZA", { dateStyle: "medium", timeStyle: "short" })}
+                  Marked paid {formatDateTime(order.payment.paidAt, "medium")}
                 </p>
               )}
 
@@ -225,7 +226,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
                     <span>
                       <span className="font-semibold">{statusLabel[t.status]}</span>
                       {t.note && <span className="text-muted"> · {t.note}</span>}
-                      <span className="block text-xs text-muted">{new Date(t.at).toLocaleString("en-ZA", { dateStyle: "medium", timeStyle: "short" })}</span>
+                      <span className="block text-xs text-muted">{formatDateTime(t.at, "medium")}</span>
                     </span>
                   </li>
                 ))}

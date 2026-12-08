@@ -6,6 +6,7 @@ import { CheckCircle2, Clock, MessageCircle } from "lucide-react";
 import { trackOrder, type TrackState } from "@/lib/orders/actions";
 import { statusLabel, statusTone, type OrderStatus } from "@/lib/orders/types";
 import { cn, formatPrice } from "@/lib/utils";
+import { formatDate } from "@/lib/format-date";
 
 export function TrackOrderForm({ waHref }: { waHref: string }) {
   const [state, action, pending] = useActionState<TrackState, FormData>(trackOrder, null);
@@ -73,7 +74,7 @@ export function TrackOrderForm({ waHref }: { waHref: string }) {
             </div>
             <div>
               <dt className="text-muted">Placed</dt>
-              <dd className="font-semibold">{new Date(state.order.placed).toLocaleDateString("en-ZA", { dateStyle: "medium" })}</dd>
+              <dd className="font-semibold">{formatDate(state.order.placed, "medium")}</dd>
             </div>
             <div>
               <dt className="text-muted">Proof of payment</dt>

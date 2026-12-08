@@ -3,12 +3,13 @@ import Link from "next/link";
 import { ArrowRight, Download, Search } from "lucide-react";
 import { AdminLogin } from "@/components/admin/AdminLogin";
 import { Container } from "@/components/ui";
-import { adminConfigured, isSignedIn } from "@/lib/auth";
-import { totpEnabled } from "@/lib/totp";
+import { adminReady, isSignedIn } from "@/lib/auth";
+import { totpActive } from "@/lib/admin/credentials";
 import { listOrders } from "@/lib/orders";
 import { listLeads } from "@/lib/leads";
 import { ORDER_STATUSES, orderTotal, statusLabel, statusTone, type Order } from "@/lib/orders/types";
 import { cn, formatPrice } from "@/lib/utils";
+import { formatDateTime, formatMonth } from "@/lib/format-date";
 
 export const metadata: Metadata = { title: "Orders", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -35,7 +36,7 @@ function Row({ order }: { order: Order }) {
         <Link href={`/admin/orders/${order.id}`} className="font-mono text-sm font-semibold hover:text-rose">
           {order.reference}
         </Link>
-        <p className="text-xs text-muted">{new Date(order.createdAt).toLocaleString("en-ZA", { dateStyle: "short", timeStyle: "short" })}</p>
+        <p className="text-xs text-muted">{formatDateTime(order.createdAt, "short")}</p>
       </td>
       <td className="py-3 pr-3 align-top">
         <p className="text-sm font-semibold">{order.customer.name}</p>
@@ -69,7 +70,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     return (
       <div className="wash-warm grain relative min-h-[80vh]">
         <Container className="relative py-16">
-          <AdminLogin configured={adminConfigured()} totp={totpEnabled()} />
+          <AdminLogin configured={await adminReady()} totp={await totpActive()} />
         </Container>
       </div>
     );
@@ -137,7 +138,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Needs you" value={String(awaiting.length)} sub="waiting to be confirmed or paid" tone="bg-gold-soft text-gold-ink" />
           <Stat label="To make" value={String(toMake.length)} sub="paid, not yet shipped" tone="bg-lilac-soft text-lilac-ink" />
-          <Stat label="Paid this month" value={formatPrice(paidThisMonth)} sub={now.toLocaleString("en-ZA", { month: "long" })} tone="bg-sage-soft text-sage-ink" />
+          <Stat label="Paid this month" value={formatPrice(paidThisMonth)} sub={formatMonth(now)} tone="bg-sage-soft text-sage-ink" />
           <Stat label="All orders" value={String(orders.length)} sub="since launch" tone="bg-sky-soft text-sky-ink" />
         </div>
 

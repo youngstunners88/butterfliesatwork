@@ -42,6 +42,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <Link href="/admin/connectors" className="rounded-full px-3 py-2 font-medium text-muted hover:bg-surface hover:text-ink">
               Connectors
             </Link>
+            <Link href="/admin/security" className="rounded-full px-3 py-2 font-medium text-muted hover:bg-surface hover:text-ink">
+              Security
+            </Link>
             <Link href="/" className="ml-2 rounded-full px-3 py-2 font-medium text-rose hover:underline">
               View shop ↗
             </Link>

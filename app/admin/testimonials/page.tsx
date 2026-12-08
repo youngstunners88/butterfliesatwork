@@ -7,6 +7,7 @@ import { isSignedIn } from "@/lib/auth";
 import { readPending } from "@/lib/reviews";
 import { approve, reject, unpublish } from "@/lib/reviews/actions";
 import { getTestimonials } from "@/lib/content";
+import { formatDateTime } from "@/lib/format-date";
 
 export const metadata: Metadata = { title: "Reviews", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -53,7 +54,7 @@ export default async function ReviewsAdmin({ searchParams }: { searchParams: Pro
                   <div>
                     <p className="font-semibold">{r.name}</p>
                     <p className="text-xs text-muted">
-                      {r.context || "no product given"} · {new Date(r.submittedAt).toLocaleString("en-ZA", { dateStyle: "medium", timeStyle: "short" })}
+                      {r.context || "no product given"} · {formatDateTime(r.submittedAt, "medium")}
                     </p>
                   </div>
                   <span className="inline-flex items-center gap-0.5" aria-label={`${r.rating} out of 5`}>
