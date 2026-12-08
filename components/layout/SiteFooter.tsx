@@ -48,7 +48,12 @@ export function SiteFooter({ settings }: { settings: Settings }) {
             <li><Link href="/security" className="inline-flex min-h-11 items-center text-sm text-muted hover:text-rose">Security</Link></li>
           </ul>
         </nav>
-        <p className="mt-2 text-sm text-muted">© {new Date().getFullYear()} {settings.businessName}</p>
+        <p className="mt-2 text-sm text-muted">
+          © {new Date().getFullYear()}{" "}
+          <Link href="/office" className="hover:text-rose" aria-label="Open the back office">
+            {settings.businessName}
+          </Link>
+        </p>
       </div>
     </footer>
   );
