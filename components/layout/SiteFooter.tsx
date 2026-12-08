@@ -44,6 +44,8 @@ export function SiteFooter({ settings }: { settings: Settings }) {
             ))}
             <li><Link href="/track" className="inline-flex min-h-11 items-center text-sm text-muted hover:text-rose">Track an order</Link></li>
             <li><Link href="/privacy" className="inline-flex min-h-11 items-center text-sm text-muted hover:text-rose">Privacy (POPIA)</Link></li>
+            <li><Link href="/terms" className="inline-flex min-h-11 items-center text-sm text-muted hover:text-rose">Terms</Link></li>
+            <li><Link href="/security" className="inline-flex min-h-11 items-center text-sm text-muted hover:text-rose">Security</Link></li>
           </ul>
         </nav>
         <p className="mt-2 text-sm text-muted">© {new Date().getFullYear()} {settings.businessName}</p>

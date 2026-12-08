@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { Lock } from "lucide-react";
 import { signIn, type LoginState } from "@/lib/admin/actions";
 
-export function AdminLogin({ configured }: { configured: boolean }) {
+export function AdminLogin({ configured, totp = false }: { configured: boolean; totp?: boolean }) {
   const [state, action] = useActionState<LoginState, FormData>(signIn, null);
 
   if (!configured) {
@@ -42,6 +42,27 @@ export function AdminLogin({ configured }: { configured: boolean }) {
         autoFocus
         className="mt-1.5 block w-full rounded-2xl border border-line bg-white px-4 py-3 focus:border-rose focus:outline-none focus:ring-2 focus:ring-rose/25"
       />
+
+      {totp && (
+        <>
+          <label htmlFor="code" className="mt-4 block text-[15px] font-medium">
+            Authenticator code
+          </label>
+          <input
+            id="code"
+            name="code"
+            type="text"
+            required
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="[0-9 ]{6,7}"
+            maxLength={7}
+            placeholder="123 456"
+            className="mt-1.5 block w-full rounded-2xl border border-line bg-white px-4 py-3 tracking-[0.3em] tabular-nums focus:border-rose focus:outline-none focus:ring-2 focus:ring-rose/25"
+          />
+          <p className="mt-1.5 text-xs text-muted">The 6 digits from your authenticator app.</p>
+        </>
+      )}
 
       {state?.message && (
         <p role="alert" className="mt-3 rounded-2xl bg-rose-soft px-4 py-3 text-sm font-medium text-rose-dark">

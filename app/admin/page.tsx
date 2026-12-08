@@ -4,6 +4,7 @@ import { ArrowRight, Download, Search } from "lucide-react";
 import { AdminLogin } from "@/components/admin/AdminLogin";
 import { Container } from "@/components/ui";
 import { adminConfigured, isSignedIn } from "@/lib/auth";
+import { totpEnabled } from "@/lib/totp";
 import { listOrders } from "@/lib/orders";
 import { listLeads } from "@/lib/leads";
 import { ORDER_STATUSES, orderTotal, statusLabel, statusTone, type Order } from "@/lib/orders/types";
@@ -68,7 +69,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     return (
       <div className="wash-warm grain relative min-h-[80vh]">
         <Container className="relative py-16">
-          <AdminLogin configured={adminConfigured()} />
+          <AdminLogin configured={adminConfigured()} totp={totpEnabled()} />
         </Container>
       </div>
     );

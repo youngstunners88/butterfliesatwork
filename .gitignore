@@ -50,3 +50,9 @@ next-env.d.ts
 /assets/flow-in
 /assets/generated
 butterfliesatwork/
+
+# local pentest workspaces and Shannon output
+.security/
+
+# graphify artifacts (local knowledge graph)
+graphify-out/

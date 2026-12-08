@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createSession, destroySession, isSignedIn, verifyPassword } from "@/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
 import { clientIp } from "@/lib/request";
+import { totpEnabled, verifyTotp } from "@/lib/totp";
 import { advanceOrder, deleteOrder, getOrder, updateOrder } from "@/lib/orders";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/orders/types";
 
@@ -36,8 +37,24 @@ export async function signIn(_prev: LoginState, fd: FormData): Promise<LoginStat
     await sleep(600);
     return { ok: false, message: "That password doesn't match. Try again." };
   }
+
+  // Second factor, only when the owner has enrolled. The same IP/global limits above
+  // bound code guessing, so a stolen password is not enough on its own.
+  if (totpEnabled()) {
+    const code = String(fd.get("code") ?? "").trim();
+    if (!verifyTotp(totpSecretValue(), code)) {
+      await sleep(600);
+      return { ok: false, message: "That sign-in code didn't match. Open your authenticator app and try the current 6 digits." };
+    }
+  }
+
   await createSession();
   redirect("/admin");
+}
+
+/** Read once so a rotation mid-request cannot validate against two different secrets. */
+function totpSecretValue() {
+  return (process.env.ADMIN_TOTP_SECRET ?? "").replace(/[\s-]/g, "").toUpperCase();
 }
 
 export async function signOut() {

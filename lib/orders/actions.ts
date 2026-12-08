@@ -241,9 +241,14 @@ export async function uploadProof(_prev: ProofState, fd: FormData): Promise<Proo
   if (!(file instanceof File) || file.size === 0) return { ok: false, message: "Please choose a screenshot or PDF of your payment." };
   if (file.size > MAX_PROOF_BYTES) return { ok: false, message: "That file is over 6 MB. Please send a smaller screenshot." };
 
+  // Cap uploads per order as well as per IP: a leaked screenshot link or an
+  // enumerating script should not be able to churn storage on one reference.
+  const perOrder = await rateLimit("proof-order", id, 5, 60 * 60);
+  if (!perOrder.ok) return { ok: false, message: "Too many uploads for this order. Please WhatsApp us the proof instead." };
+
   const existing = await getOrder(id);
   if (!existing) return { ok: false, message: "We couldn't find that order. Check the reference and try again." };
-  if (existing.payment.paidAt || ["paid", "making", "shipped", "delivered"].includes(existing.status)) {
+  if (existing.payment.paidAt || ["paid", "making", "shipped", "delivered", "cancelled"].includes(existing.status)) {
     return { ok: true, message: "This order is already marked paid — there's nothing else to send. Thank you!" };
   }
 

@@ -1,0 +1,81 @@
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Mondays, 06:00 UTC — catches a new advisory even when nothing changed.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: read
+
+jobs:
+  gate:
+    name: Pre-deploy gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Fails on critical/high findings: leaked secrets, auth gaps, injection,
+      # vulnerable dependencies, missing headers, and so on.
+      - name: Security audit
+        run: pnpm security --fail-on=high
+
+      - name: Dependency advisories
+        run: pnpm audit --audit-level=high
+
+      - name: TOTP vectors
+        run: pnpm test:totp
+
+      - name: Type, lint and build
+        run: |
+          pnpm lint
+          pnpm build
+
+      # Same checks as --live, against the build we just made, so a header or auth-guard
+      # regression fails the pipeline without needing network access to production.
+      - name: Live surface (local preview)
+        run: |
+          PORT=3100 pnpm start > /tmp/preview.log 2>&1 &
+          for i in $(seq 1 40); do
+            curl -fsS -o /dev/null http://127.0.0.1:3100/api/health && break
+            sleep 1
+          done
+          SECURITY_TARGET=http://127.0.0.1:3100 node scripts/security-audit.mjs --live --fail-on=high
+          node scripts/redteam.mjs --target http://127.0.0.1:3100
+
+  live:
+    name: Live surface
+    runs-on: ubuntu-latest
+    needs: gate
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Unauthenticated checks only: headers, 401/404 on owner endpoints,
+      # source maps, env files, security.txt.
+      - name: Probe production
+        env:
+          SECURITY_TARGET: https://butterfliesatwork.vercel.app
+        run: node scripts/security-audit.mjs --live --fail-on=high

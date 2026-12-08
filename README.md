@@ -34,15 +34,24 @@ is skipped for 10 minutes without disabling the models that do work. The owner c
 live model from **Dashboard → Connectors → Test Flutter** (shows the model and reply time).
 
 ## Security
+- **Before every deploy:** `pnpm security` (repo) and `pnpm security:live` (deployed surface).
+  The gate is `scripts/security-audit.mjs`; the checklist and incident runbook live in
+  `.claude/skills/secure-ship/`; the posture and open items are in `SECURITY.md`.
 - Security headers + CSP live in `next.config.ts`; private routes are `no-store` + `noindex`.
-- Admin sessions are `__Host-` HMAC cookies; login is rate-limited per IP.
+- Preview deployments send `X-Robots-Tag: noindex` from `middleware.ts`.
+- `/keystatic` 404s unless a Keystatic GitHub app is actually connected.
+- Admin sessions are `__Host-` HMAC cookies; login is rate-limited per IP. Run `pnpm totp --write` to
+  add a 6-digit authenticator code (`ADMIN_TOTP_SECRET`), then `pnpm totp --check <code>` to prove it.
+- `instrumentation.ts` logs every request error as JSON and posts a deduplicated alert when
+  `ERROR_WEBHOOK_URL` is set.
 - Public forms, checkout, proof upload, reviews, order lookup and the assistant are
   rate-limited durably (see `lib/rate-limit.ts`), with honeypot + optional Turnstile.
 - Uploads are identified by magic bytes (`lib/files.ts`), never by the browser's MIME type.
 - `/api/health` is minimal in public; diagnostics need `HEALTH_TOKEN` or an owner session.
 - Forms save a lead to `/admin/inbox` before emailing, so a missing/broken Resend key never loses a request.
 - Owner photos and payment proofs are compressed in the browser (WebP) before upload.
-- `pnpm audit --prod` is clean (postcss and zod pinned via pnpm overrides).
+- `pnpm audit` is clean (postcss, zod and cross-spawn pinned via pnpm overrides); CI runs the
+  gate plus `pnpm audit --audit-level=high` on every push and every Monday.
 - Content: `content/*.json` + `public/images/` (read only via `lib/content/`)
 - Photos: `scripts/optimise-images.sh <file|folder>` strips GPS/EXIF, fixes rotation, resizes
 

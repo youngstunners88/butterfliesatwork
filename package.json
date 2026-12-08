@@ -7,10 +7,27 @@
     "build": "next build --turbopack",
     "start": "next start",
     "lint": "eslint",
+    "security": "node scripts/security-audit.mjs",
+    "security:live": "node scripts/security-audit.mjs --live",
     "secrets": "node scripts/secrets.mjs",
     "ingest-images": "node scripts/ingest-flow-images.mjs",
     "email:status": "node scripts/resend-status.mjs",
-    "whatsapp:set": "node scripts/set-whatsapp.mjs"
+    "whatsapp:set": "node scripts/set-whatsapp.mjs",
+    "totp": "node scripts/totp.mjs",
+    "test:totp": "node --test scripts/totp.test.ts",
+    "hooks": "git config core.hooksPath .githooks && chmod +x .githooks/*",
+    "redteam": "node scripts/redteam.mjs",
+    "redteam:prod": "node scripts/redteam.mjs --target https://butterfliesatwork.vercel.app",
+    "redteam:browser": "node scripts/redteam-browser.mjs",
+    "redteam:heavy": "node scripts/redteam-heavy.mjs --profile hard",
+    "redteam:heavy:extreme": "node scripts/redteam-heavy.mjs --profile extreme",
+    "domain:recon": "node scripts/domain-recon.mjs",
+    "store:list": "node scripts/store-admin.mjs list",
+    "store:backup": "node scripts/store-admin.mjs backup",
+    "store:restore": "node scripts/store-admin.mjs restore",
+    "store:delete": "node scripts/store-admin.mjs delete-customer",
+    "gauntlet": "node scripts/gauntlet.mjs",
+    "gauntlet:extreme": "node scripts/gauntlet.mjs --rounds 3 --include-extreme"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.96",
@@ -46,7 +63,8 @@
   "pnpm": {
     "overrides": {
       "postcss": "^8.5.23",
-      "zod": "^4.6.7"
+      "zod": "^4.6.7",
+      "cross-spawn": "^7.1.2"
     }
   }
 }

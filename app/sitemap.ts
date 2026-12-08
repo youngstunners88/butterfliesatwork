@@ -12,6 +12,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/our-work",
     "/about-contact",
     "/privacy",
+    "/terms",
+    "/security",
   ];
   const now = new Date();
   return [

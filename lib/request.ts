@@ -37,16 +37,47 @@ export function headerSafe(value: string, max = 200): string {
   return value.replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 }
 
-/** Reject cross-site POSTs to our own JSON endpoints (server actions already check this). */
+/**
+ * Reject cross-site POSTs to our own JSON endpoints (server actions already check this).
+ *
+ * Compare the Origin against every host this request could legitimately have been addressed
+ * to, not just `request.url`: Next normalises the URL to `localhost` on some hosts, so a
+ * browser on 127.0.0.1 (or a proxy that rewrites the internal URL) would otherwise look
+ * cross-site. `Host` is what the browser actually used; forwarded-host is platform-set on
+ * Vercel/Netlify. A plain-HTTP attacker can forge these, but CSRF requires a victim browser,
+ * and a browser cannot set `Host` or `x-forwarded-host`.
+ */
 export function sameOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
-  // Non-browser clients (curl, uptime checks) send no Origin. Browser CSRF always does.
+  // Non-browser clients (curl, uptime checks) send no Origin.
   if (!origin) return true;
+
+  let originHost: string;
   try {
-    // Use the host from the request URL (platform-verified), never the client-controllable
-    // `x-forwarded-host`, which a cross-site POST could spoof to pass this check.
-    return new URL(origin).host === new URL(request.url).host;
+    originHost = new URL(origin).host.toLowerCase();
   } catch {
     return false;
   }
+
+  const allowed = new Set<string>();
+  const add = (value: string | null | undefined) => {
+    const host = (value ?? "").split(",")[0].trim().toLowerCase();
+    if (host) allowed.add(host);
+  };
+
+  try {
+    add(new URL(request.url).host);
+  } catch {
+    /* ignore a malformed internal URL */
+  }
+  add(request.headers.get("host"));
+  add(request.headers.get("x-vercel-forwarded-host"));
+  add(request.headers.get("x-forwarded-host"));
+  try {
+    add(new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "").host);
+  } catch {
+    /* optional */
+  }
+
+  return allowed.has(originHost);
 }

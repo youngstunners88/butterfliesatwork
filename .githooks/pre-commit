@@ -1,0 +1,15 @@
+#!/usr/bin/env sh
+# Fast gate before a commit is created. Enable once with: pnpm hooks
+# Bypass for a genuine emergency with: git commit --no-verify
+set -e
+cd "$(git rev-parse --show-toplevel)"
+
+echo "→ security gate"
+node scripts/security-audit.mjs --fail-on=high
+
+echo "→ lint"
+pnpm -s lint
+
+# The TOTP vectors are pure and take <1s; a broken second factor must not ship.
+echo "→ totp vectors"
+node --test scripts/totp.test.ts >/dev/null

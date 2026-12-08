@@ -9,8 +9,11 @@ import { cookies } from "next/headers";
  * (ADMIN_PASSWORD_HASH) plus a signing secret (ADMIN_SESSION_SECRET), both set by
  * `pnpm secrets` - never committed, never rendered into a page.
  *
- * The cookie holds "expiry.signature"; the signature is HMAC-SHA256 over the expiry,
- * so it cannot be forged or extended without the secret.
+ * The cookie holds "expiry.fingerprint.signature". The signature is HMAC-SHA256 over
+ * expiry+fingerprint, so it cannot be forged or extended without the secret. The fingerprint
+ * is derived from the password hash, the signing secret and an optional epoch, so changing
+ * the password (or bumping ADMIN_SESSION_EPOCH) invalidates every existing session — the
+ * only cheap way to revoke a stolen cookie on a single-owner site.
  */
 
 // __Host- forbids a parent domain from setting/overwriting the cookie and requires
@@ -47,6 +50,15 @@ export async function verifyPassword(password: string, stored: string | undefine
 export const adminConfigured = () =>
   Boolean(process.env.ADMIN_PASSWORD_HASH) && (process.env.ADMIN_SESSION_SECRET ?? "").length >= 32;
 
+/** Short, non-reversible token binding a session to this deployment's credentials. */
+function fingerprint() {
+  return crypto
+    .createHash("sha256")
+    .update(`${process.env.ADMIN_PASSWORD_HASH ?? ""}|${process.env.ADMIN_SESSION_SECRET ?? ""}|${process.env.ADMIN_SESSION_EPOCH ?? "0"}`)
+    .digest("base64url")
+    .slice(0, 22);
+}
+
 function sign(payload: string) {
   const secret = process.env.ADMIN_SESSION_SECRET;
   if (!secret) return "";
@@ -55,8 +67,9 @@ function sign(payload: string) {
 
 export async function createSession() {
   const expires = String(Date.now() + MAX_AGE_S * 1000);
+  const payload = `${expires}.${fingerprint()}`;
   const jar = await cookies();
-  jar.set(COOKIE, `${expires}.${sign(expires)}`, {
+  jar.set(COOKIE, `${payload}.${sign(payload)}`, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -75,10 +88,14 @@ export async function isSignedIn() {
   if (!adminConfigured()) return false;
   const raw = (await cookies()).get(COOKIE)?.value;
   if (!raw) return false;
-  const [expires, signature] = raw.split(".");
-  if (!expires || !signature) return false;
-  const expected = sign(expires);
+  const [expires, print, signature] = raw.split(".");
+  if (!expires || !print || !signature) return false;
+  const expected = sign(`${expires}.${print}`);
   if (expected.length !== signature.length) return false;
   if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature))) return false;
+  // A password change, a rotated secret or a bumped epoch revokes every old cookie.
+  const current = fingerprint();
+  if (print.length !== current.length) return false;
+  if (!crypto.timingSafeEqual(Buffer.from(print), Buffer.from(current))) return false;
   return Number(expires) > Date.now();
 }

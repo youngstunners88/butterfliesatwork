@@ -31,7 +31,9 @@ export function OutboxProvider() {
           body: JSON.stringify({ kind: item.kind, fields: item.fields }),
         });
         const data = await res.json().catch(() => ({}));
-        if (data?.ok || data?.drop) removeItem(item.id);
+        // A 403 is a configuration/deployment problem, not a bad payload: keep the enquiry
+        // and retry rather than deleting something the customer believed was saved.
+        if (data?.ok || (data?.drop && res.status !== 403)) removeItem(item.id);
         else bumpTries(item.id);
       } catch {
         bumpTries(item.id); // still offline / transport failed — keep for next time
