@@ -259,9 +259,13 @@ check("AUTH-05", "Auth", "high", "No client-side-only authorisation", () => {
 });
 
 check("AUTH-06", "Auth", "medium", "A second factor is available for the owner", () => {
+  const actions = read("lib/admin/actions.ts");
+  // Either an emailed one-time code or an authenticator app counts as a second factor.
+  const emailOtp = exists("lib/admin/otp.ts") && /consumeOtp\s*\(/.test(actions) && /verifySignInCode/.test(actions);
+  if (emailOtp) return pass("Two-step sign-in: password + emailed one-time code");
   const hasCore = exists("lib/totp-core.ts") || exists("lib/totp.ts");
-  const wired = /verifyTotp/.test(read("lib/admin/actions.ts"));
-  if (!hasCore || !wired) return warn("Password only", "Add TOTP (or put Cloudflare Access in front of /admin).");
+  const wired = /verifyTotp/.test(actions);
+  if (!hasCore || !wired) return warn("Password only", "Add TOTP or an emailed code (or put Cloudflare Access in front of /admin).");
   return read(".env.example").includes("ADMIN_TOTP_SECRET")
     ? pass("TOTP implemented; enrol with pnpm totp")
     : warn("TOTP code exists but is not documented", "Add ADMIN_TOTP_SECRET to .env.example.");
