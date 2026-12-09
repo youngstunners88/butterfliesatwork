@@ -64,13 +64,6 @@ export async function effectivePasswordHash(): Promise<string | undefined> {
   return creds.passwordHash ?? process.env.ADMIN_PASSWORD_HASH;
 }
 
-/** The 2FA secret to verify against: dashboard override first, deployed env var second. */
-export async function effectiveTotpSecret(): Promise<string> {
-  const creds = await readCredentials();
-  const raw = creds.totpSecret ?? process.env.ADMIN_TOTP_SECRET ?? "";
-  return raw.replace(/[\s-]/g, "").toUpperCase();
-}
-
 export async function saveCredentials(patch: Partial<AdminCredentials>): Promise<AdminCredentials> {
   const current = await readCredentials();
   const next: AdminCredentials = {
@@ -83,9 +76,4 @@ export async function saveCredentials(patch: Partial<AdminCredentials>): Promise
   await s.set(KEY, JSON.stringify(next));
   memo = { at: Date.now(), value: next };
   return next;
-}
-
-/** True when either the dashboard or the deployment has a usable TOTP secret. */
-export async function totpActive(): Promise<boolean> {
-  return (await effectiveTotpSecret()).length >= 16;
 }

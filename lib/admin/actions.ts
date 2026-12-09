@@ -2,13 +2,21 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createSession, destroySession, isSignedIn, verifyAdminPassword } from "@/lib/auth";
-import { effectiveTotpSecret, saveCredentials, totpActive } from "@/lib/admin/credentials";
+import {
+  clearOtpChallenge,
+  createSession,
+  destroySession,
+  getOtpChallenge,
+  isSignedIn,
+  setOtpChallenge,
+  verifyAdminPassword,
+} from "@/lib/auth";
+import { saveCredentials } from "@/lib/admin/credentials";
 import { hashPassword } from "@/lib/auth";
+import { consumeOtp, issueOtp, sendOtpEmail } from "@/lib/admin/otp";
 import { passwordProblem } from "@/lib/admin/password-policy";
 import { rateLimit } from "@/lib/rate-limit";
 import { clientIp } from "@/lib/request";
-import { verifyTotp } from "@/lib/totp";
 import { advanceOrder, deleteOrder, getOrder, updateOrder } from "@/lib/orders";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/orders/types";
 
@@ -41,22 +49,76 @@ export async function signIn(_prev: LoginState, fd: FormData): Promise<LoginStat
     return { ok: false, message: "That password doesn't match. Try again." };
   }
 
-  // Second factor, only when the owner has enrolled. The same IP/global limits above
-  // bound code guessing, so a stolen password is not enough on its own.
-  if (await totpActive()) {
-    const code = String(fd.get("code") ?? "").trim();
-    if (!verifyTotp(await effectiveTotpSecret(), code)) {
-      await sleep(600);
-      return { ok: false, message: "That sign-in code didn't match. Open your authenticator app and try the current 6 digits." };
-    }
+  // Break-glass: set ADMIN_REQUIRE_EMAIL_CODE=off to sign in with the password alone when the
+  // mailbox or the blob store is down. Not a setting the dashboard can turn on by itself.
+  if ((process.env.ADMIN_REQUIRE_EMAIL_CODE ?? "on").toLowerCase() === "off") {
+    await createSession();
+    redirect("/admin");
   }
 
-  await createSession();
-  redirect("/admin");
+  // Second factor: a 6-digit code mailed to the owner. Proves control of the inbox, so a
+  // stolen password alone cannot open the dashboard.
+  const { id, code } = await issueOtp();
+  const sent = await sendOtpEmail(code);
+  if (!sent) {
+    return { ok: false, message: "We couldn't email your code just now. Wait a minute and try again." };
+  }
+  await setOtpChallenge(id);
+  redirect("/admin?code=1");
+}
+
+/** Step two of sign-in: the code that arrived by email. */
+export async function verifySignInCode(_prev: LoginState, fd: FormData): Promise<LoginState> {
+  const ip = await clientIp();
+  const burst = await rateLimit("otp-verify", ip, 10, 15 * 60);
+  const global = await rateLimit("otp-verify-global", "all", 120, 60 * 60);
+  if (!burst.ok || !global.ok) {
+    const mins = Math.max(1, Math.ceil(Math.max(burst.retryAfter, global.retryAfter) / 60));
+    return { ok: false, message: `Too many attempts. Try again in about ${mins} minute${mins === 1 ? "" : "s"}.` };
+  }
+
+  const id = await getOtpChallenge();
+  if (!id) return { ok: false, message: "That sign-in expired. Enter your password again." };
+
+  const code = String(fd.get("code") ?? "").replace(/\D/g, "").slice(0, 6);
+  if (code.length !== 6) return { ok: false, message: "Enter the 6 digits from the email." };
+
+  const result = await consumeOtp(id, code);
+  if (result === "ok") {
+    await clearOtpChallenge();
+    await createSession();
+    redirect("/admin");
+  }
+  if (result === "locked") {
+    await clearOtpChallenge();
+    return { ok: false, message: "Too many wrong codes. Start again with your password." };
+  }
+  if (result === "expired") {
+    await clearOtpChallenge();
+    return { ok: false, message: "That code expired. Start again with your password." };
+  }
+  await sleep(400);
+  return { ok: false, message: "That code didn't match. Check the email and try again." };
+}
+
+/** Send a fresh code without restarting, for when the email is slow or the code expired. */
+export async function resendSignInCode(_prev: LoginState, _fd: FormData): Promise<LoginState> {
+  const ip = await clientIp();
+  const limited = await rateLimit("otp-send", ip, 5, 15 * 60);
+  if (!limited.ok) {
+    const mins = Math.max(1, Math.ceil(limited.retryAfter / 60));
+    return { ok: false, message: `Too many codes requested. Try again in about ${mins} minute${mins === 1 ? "" : "s"}.` };
+  }
+  const { id, code } = await issueOtp();
+  const sent = await sendOtpEmail(code);
+  if (!sent) return { ok: false, message: "We couldn't email your code just now. Try again in a minute." };
+  await setOtpChallenge(id);
+  return { ok: false, message: "New code sent. It expires in 10 minutes." };
 }
 
 export async function signOut() {
   await destroySession();
+  await clearOtpChallenge();
   redirect("/admin");
 }
 
@@ -118,7 +180,6 @@ export async function changePassword(_prev: SecurityState, fd: FormData): Promis
   const current = String(fd.get("current") ?? "").slice(0, 200);
   const next = String(fd.get("next") ?? "").slice(0, 200);
   const confirm = String(fd.get("confirm") ?? "").slice(0, 200);
-  const code = String(fd.get("code") ?? "").trim();
 
   const ip = await clientIp();
   const limited = await rateLimit("password-change", ip, 5, 15 * 60);
@@ -133,13 +194,6 @@ export async function changePassword(_prev: SecurityState, fd: FormData): Promis
     return { ok: false, message: "That current password doesn't match." };
   }
 
-  if (await totpActive()) {
-    if (!verifyTotp(await effectiveTotpSecret(), code)) {
-      await sleep(600);
-      return { ok: false, message: "That authenticator code is wrong or has expired. Enter the current 6 digits." };
-    }
-  }
-
   const problem = passwordProblem(next);
   if (problem) return { ok: false, message: problem };
   if (next !== confirm) return { ok: false, message: "The two new passwords don't match." };
@@ -152,27 +206,8 @@ export async function changePassword(_prev: SecurityState, fd: FormData): Promis
   redirect("/admin?changed=1");
 }
 
-export async function enrolTotp(_prev: SecurityState, fd: FormData): Promise<SecurityState> {
-  if (!(await isSignedIn())) return { ok: false, message: "Your session ended. Sign in again." };
-  const secret = String(fd.get("secret") ?? "").replace(/[\s-]/g, "").toUpperCase();
-  const code = String(fd.get("code") ?? "").trim();
-  const password = String(fd.get("password") ?? "").slice(0, 200);
-
-  const ip = await clientIp();
-  const limited = await rateLimit("totp-enrol", ip, 5, 15 * 60);
-  if (!limited.ok) return { ok: false, message: "Too many attempts. Wait a few minutes and try again." };
-
-  if (!(await verifyAdminPassword(password))) {
-    await sleep(600);
-    return { ok: false, message: "That password doesn't match." };
-  }
-  if (secret.length < 16) return { ok: false, message: "That enrolment key looks incomplete. Reload this page and try again." };
-  if (!verifyTotp(secret, code)) {
-    await sleep(600);
-    return { ok: false, message: "That code didn't match. Codes change every 30 seconds — try the current one." };
-  }
-
-  await saveCredentials({ totpSecret: secret });
-  await destroySession();
-  redirect("/admin?twofactor=1");
+/** Abandon a pending code and go back to the password step. */
+export async function cancelSignIn() {
+  await clearOtpChallenge();
+  redirect("/admin");
 }

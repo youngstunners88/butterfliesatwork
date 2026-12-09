@@ -121,3 +121,46 @@ export async function isSignedIn() {
   if (!crypto.timingSafeEqual(Buffer.from(print), Buffer.from(current))) return false;
   return Number(expires) > Date.now();
 }
+
+/* ------------------------------------------------- email one-time codes */
+
+const OTP_COOKIE = process.env.NODE_ENV === "production" ? "__Host-baw_otp" : "baw_otp";
+const OTP_TTL_S = 10 * 60;
+
+/** Remember which pending challenge belongs to this browser. Signed, so it cannot be swapped. */
+export async function setOtpChallenge(id: string) {
+  const jar = await cookies();
+  jar.set(OTP_COOKIE, `${id}.${sign(`otp:${id}`)}`, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: OTP_TTL_S,
+    priority: "high",
+  });
+}
+
+export async function getOtpChallenge(): Promise<string | null> {
+  const raw = (await cookies()).get(OTP_COOKIE)?.value;
+  if (!raw) return null;
+  const dot = raw.lastIndexOf(".");
+  if (dot < 1) return null;
+  const id = raw.slice(0, dot);
+  const signature = raw.slice(dot + 1);
+  const expected = sign(`otp:${id}`);
+  if (expected.length !== signature.length) return null;
+  if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature))) return null;
+  return id;
+}
+
+export async function clearOtpChallenge() {
+  const jar = await cookies();
+  jar.set(OTP_COOKIE, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 0,
+    priority: "high",
+  });
+}

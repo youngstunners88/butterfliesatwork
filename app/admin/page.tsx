@@ -3,8 +3,8 @@ import Link from "next/link";
 import { ArrowRight, Download, Search } from "lucide-react";
 import { AdminLogin } from "@/components/admin/AdminLogin";
 import { Container } from "@/components/ui";
-import { adminReady, isSignedIn } from "@/lib/auth";
-import { totpActive } from "@/lib/admin/credentials";
+import { adminReady, getOtpChallenge, isSignedIn } from "@/lib/auth";
+import { maskEmail, recipient } from "@/lib/admin/otp";
 import { listOrders } from "@/lib/orders";
 import { listLeads } from "@/lib/leads";
 import { ORDER_STATUSES, orderTotal, statusLabel, statusTone, type Order } from "@/lib/orders/types";
@@ -67,10 +67,15 @@ function Row({ order }: { order: Order }) {
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string }> }) {
   if (!(await isSignedIn())) {
+    const pending = await getOtpChallenge();
     return (
       <div className="wash-warm grain relative min-h-[80vh]">
         <Container className="relative py-16">
-          <AdminLogin configured={await adminReady()} totp={await totpActive()} />
+          <AdminLogin
+            configured={await adminReady()}
+            step={pending ? "code" : "password"}
+            emailHint={pending ? maskEmail(recipient()) : undefined}
+          />
         </Container>
       </div>
     );
