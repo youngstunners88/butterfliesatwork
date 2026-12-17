@@ -162,8 +162,17 @@ test("checkout rejects empty carts and unlisted products and uses server prices"
   assert.equal(order.subtotal, product.price * 2);
   assert.equal(order.courier, null);
   assert.equal(mail.length, 2);
+  // Reference is a full BAW-<uuidv4> (40 chars, 122 random bits), not a short/sequential ID.
+  assert.equal(order.reference.length, 40);
+  assert.match(order.reference, /^BAW-[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}$/);
+  assert.match(order.accessKey ?? "", /^[\w-]{43}$/);
+  assert.notEqual(order.accessKey, order.reference);
+  assert.equal(paymentUrl.pathname, `/pay/${order.reference}`);
+  assert.equal(paymentUrl.searchParams.get("key"), order.accessKey);
   assert.equal(access.hasOrderAccess(order, paymentUrl.searchParams.get("key")), true);
   assert.equal(access.hasOrderAccess(order, order.reference), false);
+  assert.equal(access.hasOrderAccess(order, undefined), false);
+  assert.equal(access.hasOrderAccess(order, "A".repeat(43)), false);
   assert.equal((await checkout.placeOrder(null, payload({ ...base, items, name: "Different Fixture" }))).ok, false);
 
   await location(checkout.placeOrder(null, payload({ ...base, items, checkoutKey: randomUUID(), email: "another@example.test" })));
