@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { Container } from "@/components/ui";
 import { isSignedIn } from "@/lib/auth";
 import { readAnalytics } from "@/lib/analytics";
@@ -22,7 +22,7 @@ const pretty = (p: string) => {
 };
 
 export default async function AnalyticsPage() {
-  if (!(await isSignedIn())) redirect("/admin");
+  if (!(await isSignedIn())) notFound();
   const { days, totals } = await readAnalytics(30);
   const orders = await listOrders();
 
@@ -81,18 +81,22 @@ export default async function AnalyticsPage() {
             No visits recorded yet. Open the shop on your phone and this graph will start filling in.
           </p>
         ) : (
-          <div className="mt-5 flex h-40 items-end gap-1.5">
-            {window14.map((d) => (
-              <div key={d.date} className="group flex h-full flex-1 flex-col items-center justify-end gap-1">
-                <span className="text-[10px] tabular-nums text-muted opacity-0 transition-opacity group-hover:opacity-100">{d.views}</span>
-                <div
-                  className="w-full rounded-t-md bg-gradient-to-t from-rose to-lilac transition-all"
-                  style={{ height: `${Math.max(4, (d.views / max) * 100)}%` }}
-                  title={`${d.date}: ${d.views} views, ${d.visitors} visitors`}
-                />
-                <span className="text-[10px] text-muted">{d.date.slice(8)}</span>
-              </div>
-            ))}
+          <div className="mt-5">
+            <svg viewBox="0 0 140 100" preserveAspectRatio="none" className="h-36 w-full" role="img" aria-label="Daily page views over the last 14 days">
+              {window14.map((d, i) => {
+                const h = Math.max(4, (d.views / max) * 100);
+                return (
+                  <rect key={d.date} x={i * 10 + 1} y={100 - h} width="8" height={h} rx="1.5" className="fill-rose">
+                    <title>{`${d.date}: ${d.views} views, ${d.visitors} visitors`}</title>
+                  </rect>
+                );
+              })}
+            </svg>
+            <div className="mt-1 flex gap-1.5">
+              {window14.map((d) => (
+                <span key={d.date} className="flex-1 text-center text-[10px] text-muted">{d.date.slice(8)}</span>
+              ))}
+            </div>
           </div>
         )}
       </section>
@@ -105,9 +109,9 @@ export default async function AnalyticsPage() {
             {totals.pages.map(([path, n]) => (
               <li key={path} className="flex items-center gap-3 text-sm">
                 <span className="w-40 shrink-0 truncate capitalize">{pretty(path)}</span>
-                <span className="h-2 flex-1 overflow-hidden rounded-full bg-surface">
-                  <span className="block h-full rounded-full bg-rose" style={{ width: `${(n / (totals.pages[0]?.[1] || 1)) * 100}%` }} />
-                </span>
+                <svg viewBox="0 0 100 8" preserveAspectRatio="none" className="h-2 flex-1 overflow-hidden rounded-full bg-surface" aria-hidden="true">
+                  <rect x="0" y="0" width={Math.max(2, (n / (totals.pages[0]?.[1] || 1)) * 100)} height="8" rx="4" className="fill-rose" />
+                </svg>
                 <span className="w-10 text-right tabular-nums text-muted">{n}</span>
               </li>
             ))}

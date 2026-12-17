@@ -19,7 +19,7 @@ const SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explic
  * Renders Cloudflare Turnstile only when NEXT_PUBLIC_TURNSTILE_SITE_KEY is configured.
  * The widget injects its own hidden `cf-turnstile-response` input into the form.
  */
-export function Turnstile({ action = "form" }: { action?: string }) {
+export function Turnstile({ action = "form", onToken }: { action?: string; onToken?: (token: string) => void }) {
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
   const holder = useRef<HTMLDivElement>(null);
   const widget = useRef<string | null>(null);
@@ -35,6 +35,7 @@ export function Turnstile({ action = "form" }: { action?: string }) {
         action,
         theme: "light",
         size: "flexible",
+        ...(onToken ? { callback: onToken } : {}),
       });
     };
 
@@ -65,7 +66,7 @@ export function Turnstile({ action = "form" }: { action?: string }) {
         widget.current = null;
       }
     };
-  }, [siteKey, action]);
+  }, [siteKey, action, onToken]);
 
   // Tokens are single-use. After a validation error the customer must be able to submit
   // again, so quietly fetch a fresh token shortly after each submit.

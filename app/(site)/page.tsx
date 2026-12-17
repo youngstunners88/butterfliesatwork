@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { SafeImage as Image } from "@/components/SafeImage";
 import Link from "next/link";
 import { ArrowRight, Truck } from "lucide-react";
 import { HeroUnfold } from "@/components/brand/HeroUnfold";
@@ -73,7 +73,7 @@ export default async function HomePage() {
             </Link>
           </div>
           <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-4">
-            {featured.map((p, i) => <ProductCard key={p.slug} product={p} index={i} compact />)}
+            {featured.map((p) => <ProductCard key={p.slug} product={p} compact />)}
           </div>
         </Container>
       </section>

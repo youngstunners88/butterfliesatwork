@@ -1,4 +1,5 @@
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { isSignedIn } from "@/lib/auth";
 
 /**
  * Owner shortcut to the back office.
@@ -15,6 +16,7 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function OfficePage() {
+export default async function OfficePage() {
+  if (!(await isSignedIn())) notFound();
   redirect("/admin");
 }

@@ -36,6 +36,8 @@ export async function POST(request: Request) {
     if (
       !path.startsWith("/") ||
       path.startsWith("/admin") ||
+      path === "/office" ||
+      path === "/track" ||
       path.startsWith("/api") ||
       path.startsWith("/keystatic") ||
       path.startsWith("/pay/") ||

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import { SafeImage as Image } from "@/components/SafeImage";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink, ImagePlus, Trash2 } from "lucide-react";
 import { EditorForm, A, L, Sel, T, Toggle } from "@/components/admin/Editor";
 import { Container } from "@/components/ui";
@@ -27,7 +27,7 @@ export default async function ProductEditor({
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ saved?: string; uploaded?: string }>;
 }) {
-  if (!(await isSignedIn())) redirect("/admin");
+  if (!(await isSignedIn())) notFound();
   const { slug } = await params;
   const { saved, uploaded } = await searchParams;
   const isNew = slug === "new";

@@ -154,5 +154,19 @@
     "needs": "the actual phone number in Settings → WhatsApp number (the short link deliberately hides it)",
     "effect": "once set, every button pre-fills page/order-specific text",
     "cli": "pnpm whatsapp:set — hidden prompt, HMAC-signed endpoint /api/admin/settings/whatsapp, validates + revalidates; number never enters shell history."
+  },
+  "security_cleanout_2026_12_14": {
+    "base": "73112e2",
+    "status": "verified locally and on Vercel Preview with synthetic data",
+    "closeout": "docs/security/2026-12-14-cleanout.md",
+    "preview": "https://butterfliesatwork-n6obsj6s9-youngstunners88s-projects.vercel.app",
+    "follow_up": "docs/security/2026-12-14-follow-up.md",
+    "proof_limit": "4 MiB approved and verified on an isolated Preview in Chromium and emulated iPhone WebKit",
+    "proof_limit_preview": "https://butterfliesatwork-8rwc0dqs7-youngstunners88s-projects.vercel.app",
+    "preview_provider_checks": "private Blob, owner email-code enforcement, real Turnstile hostname-bound checkout, and Resend simulator delivery passed",
+    "real_provider_preview": "https://baw-provider-check-95676cc8a02e.vercel.app",
+    "production_release": "https://www.butterfliesatwork.co.za",
+    "production_checks": "security headers, protected routes, synthetic checkout and simulator receipt delivery verified; owner sign-in and live proof upload/download open",
+    "pending": ["live owner sign-in and proof smoke test", "physical iPhone and Safari proof test", "retention policy decision"]
   }
 }

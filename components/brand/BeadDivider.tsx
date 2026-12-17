@@ -13,7 +13,7 @@ export function BeadDivider({ className = "" }: { className?: string }) {
       <svg viewBox="0 0 600 24" className="bead-divider h-6 w-full" data-observe>
         <path d="M20 12 C 160 2, 160 22, 300 12 S 440 2, 580 12" stroke="var(--color-line)" strokeWidth="1.2" fill="none" />
         {beads.map((b, i) => (
-          <circle key={i} cx={b.x} cy={b.y} r={b.r} fill={COLOURS[i % COLOURS.length]} style={{ ["--b" as string]: i }} />
+          <circle key={i} cx={b.x} cy={b.y} r={b.r} fill={COLOURS[i % COLOURS.length]} />
         ))}
       </svg>
     </div>

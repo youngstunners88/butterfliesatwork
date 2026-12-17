@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { store } from "@/lib/orders/store";
 import { writeOverride } from "@/lib/content/overrides";
 import { getTestimonials, getSettings } from "@/lib/content";
@@ -23,52 +24,56 @@ export type Review = {
 
 const PENDING = "reviews/pending.json";
 
+async function readQueue() {
+  const stored = await (await store()).readVersion(PENDING);
+  const list: unknown = stored ? JSON.parse(stored.value) : [];
+  if (!Array.isArray(list)) throw new Error("Reviews queue is unreadable");
+  return { list: list as Review[], version: stored?.version ?? null };
+}
+
 export async function readPending(): Promise<Review[]> {
-  const raw = await (await store()).get(PENDING);
-  if (!raw) return [];
-  try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as Review[]) : [];
-  } catch {
-    return [];
+  return (await readQueue()).list;
+}
+
+async function changePending<T>(change: (list: Review[]) => { value: T; next?: Review[] }): Promise<T> {
+  const s = await store();
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const { list, version } = await readQueue();
+    const { value, next } = change(list);
+    if (!next || await s.compareAndSet(PENDING, version, JSON.stringify(next.slice(-200)))) return value;
   }
+  throw new Error("Reviews queue changed concurrently");
 }
 
-async function writePending(list: Review[]) {
-  await (await store()).set(PENDING, JSON.stringify(list.slice(-200)));
-}
-
-export async function addReview(input: { quote: string; name: string; context: string; rating: number }) {
-  const list = await readPending();
-  const review: Review = {
-    id: `r${Date.now().toString(36)}`,
-    quote: input.quote.slice(0, 600),
-    name: input.name.slice(0, 60),
-    context: input.context.slice(0, 80),
-    rating: Math.min(5, Math.max(1, Math.round(input.rating))),
-    submittedAt: new Date().toISOString(),
-  };
-  await writePending([...list, review]);
-  return review;
+export async function addReview(input: Pick<Review, "quote" | "name" | "context" | "rating">) {
+  const now = Date.now();
+  const review: Review = { ...input, id: randomUUID(), submittedAt: new Date(now).toISOString() };
+  return changePending<Review | null>((list) => {
+    const duplicate = list.some((entry) => entry.quote === input.quote && entry.name === input.name &&
+      entry.context === input.context && entry.rating === input.rating && now - Date.parse(entry.submittedAt) < 600_000);
+    return duplicate ? { value: null } : { value: review, next: [...list, review] };
+  });
 }
 
 /** Moves a pending review into the published list. */
 export async function approveReview(id: string) {
   const list = await readPending();
   const review = list.find((r) => r.id === id);
-  if (!review) return;
+  if (!review || review.approvedAt) return;
   const published = await getTestimonials();
   const next = [
     ...published,
-    { quote: review.quote, name: review.name, context: review.context || `${review.rating}★` },
+    { quote: review.quote, name: review.name.trim().split(/\s+/)[0], context: review.context || `${review.rating}★` },
   ];
   await writeOverride("testimonials", { items: next });
-  await writePending(list.map((r) => (r.id === id ? { ...r, approvedAt: new Date().toISOString() } : r)));
+  await changePending((current) => ({
+    value: undefined,
+    next: current.map((r) => (r.id === id ? { ...r, approvedAt: new Date().toISOString() } : r)),
+  }));
 }
 
 export async function rejectReview(id: string) {
-  const list = await readPending();
-  await writePending(list.filter((r) => r.id !== id));
+  await changePending((list) => ({ value: undefined, next: list.filter((r) => r.id !== id) }));
 }
 
 const esc = (v: string) =>

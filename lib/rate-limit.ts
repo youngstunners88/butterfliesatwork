@@ -62,7 +62,7 @@ async function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
  * @param limit  requests allowed inside the window
  * @param windowSec window length in seconds
  */
-export async function rateLimit(scope: string, key: string, limit: number, windowSec: number): Promise<LimitResult> {
+export async function rateLimit(scope: string, key: string, limit: number, windowSec: number, strict = false): Promise<LimitResult> {
   const now = Date.now();
   const windowMs = windowSec * 1000;
   const memKey = `${scope}:${hash(key)}`;
@@ -77,45 +77,50 @@ export async function rateLimit(scope: string, key: string, limit: number, windo
     // One small document per scope per day: bounded storage, no blob-per-IP sprawl.
     const day = new Date(now).toISOString().slice(0, 10);
     const storeKey = `rl/${scope}/${day}`;
-    const raw = await withTimeout(s.get(storeKey), 1500);
-    const doc: Record<string, Entry> = (() => {
-      if (!raw) return {};
-      try {
-        const parsed = JSON.parse(raw);
-        return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, Entry>) : {};
-      } catch {
-        return {};
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const current = await withTimeout(s.readVersion(storeKey), 1500);
+      const raw = current?.value;
+      const doc: Record<string, Entry> = (() => {
+        if (!raw) return {};
+        try {
+          const parsed = JSON.parse(raw);
+          return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, Entry>) : {};
+        } catch {
+          return {};
+        }
+      })();
+
+      const hashKey = hash(key);
+      let entry = doc[hashKey];
+      if (!entry || !Number.isFinite(entry.count) || !Number.isFinite(entry.reset) || entry.reset <= now) {
+        entry = { count: 0, reset: now + windowMs };
       }
-    })();
+      if (entry.count >= limit) {
+        return { ok: false, retryAfter: Math.max(1, Math.ceil((entry.reset - now) / 1000)), remaining: 0 };
+      }
+      entry.count += 1;
+      doc[hashKey] = entry;
 
-    const hashKey = hash(key);
-    let entry = doc[hashKey];
-    if (!entry || !Number.isFinite(entry.count) || !Number.isFinite(entry.reset) || entry.reset <= now) {
-      entry = { count: 0, reset: now + windowMs };
-    }
-    if (entry.count >= limit) {
-      return { ok: false, retryAfter: Math.max(1, Math.ceil((entry.reset - now) / 1000)), remaining: 0 };
-    }
-    entry.count += 1;
-    doc[hashKey] = entry;
+      // Prune expired counters and cap the document so one busy day cannot grow forever.
+      const keys = Object.keys(doc);
+      if (keys.length > 500) {
+        for (const k of keys) if (!doc[k] || doc[k].reset <= now) delete doc[k];
+        const left = Object.keys(doc);
+        if (left.length > 1000) {
+          left
+            .sort((a, b) => (doc[a]?.reset ?? 0) - (doc[b]?.reset ?? 0))
+            .slice(0, left.length - 1000)
+            .forEach((k) => delete doc[k]);
+        }
+      }
 
-    // Prune expired counters and cap the document so one busy day cannot grow forever.
-    const keys = Object.keys(doc);
-    if (keys.length > 500) {
-      for (const k of keys) if (!doc[k] || doc[k].reset <= now) delete doc[k];
-      const left = Object.keys(doc);
-      if (left.length > 1000) {
-        left
-          .sort((a, b) => (doc[a]?.reset ?? 0) - (doc[b]?.reset ?? 0))
-          .slice(0, left.length - 1000)
-          .forEach((k) => delete doc[k]);
+      if (await withTimeout(s.compareAndSet(storeKey, current?.version ?? null, JSON.stringify(doc)), 1500)) {
+        return { ok: true, retryAfter: 0, remaining: Math.max(0, limit - entry.count) };
       }
     }
-
-    await withTimeout(s.set(storeKey, JSON.stringify(doc)), 1500);
-    return { ok: true, retryAfter: 0, remaining: Math.max(0, limit - entry.count) };
+    throw new Error("Rate counter changed concurrently");
   } catch {
-    return local;
+    return strict ? { ok: false, retryAfter: 60, remaining: 0 } : local;
   }
 }
 

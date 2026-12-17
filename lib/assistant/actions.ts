@@ -34,7 +34,7 @@ const money = (n: number) => `R${n}`;
  * a price, or a promise the owner hasn't made.
  */
 export async function askFlutter(message: string, history: Turn[] = []): Promise<Reply> {
-  const q = message.trim().slice(0, 600);
+  const q = typeof message === "string" ? message.trim().slice(0, 600) : "";
   if (!q) return { text: [GREETING], chips: ["How do I pay?", "Delivery & courier", "Where's my order?"] };
 
   // A public model endpoint is a budget and a spam target. Throttle per IP before any
@@ -51,20 +51,20 @@ export async function askFlutter(message: string, history: Turn[] = []): Promise
 
   const lower = q.toLowerCase();
 
-  // 1. order status needs two facts before anything useful can be said
-  if (/order|track|where.*(parcel|stuff)|status|reference|baw-/.test(lower) && !/how (do|to) (i )?pay/.test(lower)) {
-    if (!/baw-|@/.test(lower)) {
-      return {
-        text: [
-          "I can look that up properly. I need two things: the order number from your confirmation email (it looks like BAW-261129-A7F3K9), and the email you used.",
-        ],
-        askFor: "order",
-      };
-    }
+  // Keep order identifiers, lookup results and payment links out of provider messages.
+  const privateData = /baw-[a-z0-9-]+|@|\/pay\/|(?:\+?27|0)(?:[ .()-]*\d){9}/i;
+  const orderQuestion = /\b(track|status|reference)\b|where.*(?:order|parcel|stuff)/.test(lower);
+  if (privateData.test(q) || orderQuestion) {
+    return {
+      text: ["Use your order number and the email from your confirmation to check the status."],
+      askFor: "order",
+    };
   }
 
-  // 1b. the real brain, grounded in the shop. Falls back if the gateway is unavailable.
-  const modelled = await askWithModel(q, history);
+  const safeHistory = (Array.isArray(history) ? history.slice(-6) : []).filter((turn) =>
+    turn && typeof turn.content === "string" && !privateData.test(turn.content),
+  );
+  const modelled = await askWithModel(q, safeHistory);
   if (modelled) return modelled;
 
   // 2. retrieve against the actual catalogue

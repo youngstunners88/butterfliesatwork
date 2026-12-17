@@ -1,37 +1,8 @@
 import { z } from "zod";
 
-export const ORDER_STATUSES = [
-  "new", // just placed, nothing paid
-  "awaiting_payment", // customer sent to the bank details / pay page
-  "paid", // owner confirmed the money landed
-  "making", // in production
-  "shipped", // courier collected
-  "delivered", // customer has it
-  "cancelled",
-] as const;
-
-export type OrderStatus = (typeof ORDER_STATUSES)[number];
-
-export const statusLabel: Record<OrderStatus, string> = {
-  new: "New",
-  awaiting_payment: "Awaiting payment",
-  paid: "Paid",
-  making: "Being made",
-  shipped: "Shipped",
-  delivered: "Delivered",
-  cancelled: "Cancelled",
-};
-
-/** Tailwind classes per status, used by both the admin dashboard and the customer pay page. */
-export const statusTone: Record<OrderStatus, string> = {
-  new: "bg-sky-soft text-sky-ink",
-  awaiting_payment: "bg-gold-soft text-gold-ink",
-  paid: "bg-sage-soft text-sage-ink",
-  making: "bg-lilac-soft text-lilac-ink",
-  shipped: "bg-sky-soft text-sky-ink",
-  delivered: "bg-sage text-white",
-  cancelled: "bg-surface text-muted",
-};
+import { ORDER_STATUSES } from "./status";
+import { PROVINCES } from "@/lib/forms/locations";
+export { ORDER_STATUSES, statusLabel, statusTone, type OrderStatus } from "./status";
 
 export const orderItemSchema = z.object({
   slug: z.string(),
@@ -59,8 +30,22 @@ export const customerSchema = z.object({
   marketingOptIn: z.boolean().default(false),
 });
 
+export const checkoutCustomerSchema = customerSchema.extend({
+  name: customerSchema.shape.name.max(120),
+  email: z.string().trim().max(254).toLowerCase().pipe(z.email("Please enter a valid email")),
+  phone: customerSchema.shape.phone.refine(
+    (value) => /^(?:0|\+27|27)[1-8]\d{8}$/.test(value.replace(/[\s()-]/g, "")),
+    "Please enter a South African phone number",
+  ),
+  address: customerSchema.shape.address.max(240),
+  city: customerSchema.shape.city.max(100),
+  province: z.enum(PROVINCES),
+});
+
 export const orderSchema = z.object({
   id: z.string(),
+  accessKey: z.string().regex(/^[\w-]{43}$/).optional(),
+  checkoutFingerprint: z.string().optional(),
   /** What the customer must type into their EFT reference. */
   reference: z.string(),
   createdAt: z.string(),
@@ -104,3 +89,7 @@ export type OrderItem = z.infer<typeof orderItemSchema>;
 export type Customer = z.infer<typeof customerSchema>;
 
 export const orderTotal = (o: Pick<Order, "subtotal" | "courier">) => o.subtotal + (o.courier ?? 0);
+
+export function isPayable(order: Order): boolean {
+  return !order.payment.paidAt && (order.status === "new" || order.status === "awaiting_payment");
+}

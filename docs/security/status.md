@@ -38,8 +38,8 @@ Legend: ✅ in place · ⚠️ partial / needs an owner action · ❌ open · �
 | Control | Status | Evidence |
 | --- | --- | --- |
 | Private Blob store; no public URLs | ✅ | store driver, media route |
-| Backup / restore | ⚠️ **schedule it** — script works, no schedule set | `pnpm store:backup`, drill tested |
-| POPIA deletion path | ✅ | `pnpm store:delete` dry-run + `--yes` |
+| Backup / restore | ⚠️ **schedule it** — script works, no schedule set | `pnpm store:backup --target vercel-blob`, local drill tested |
+| POPIA deletion path | ✅ | `pnpm store:delete --target vercel-blob` dry run + `--yes` |
 | Privacy notice names every processor | ✅ | `/privacy` |
 | Terms of sale | ✅ | `/terms` |
 | Security contact + disclosure policy | ✅ | `/security`, `security.txt` |
@@ -81,5 +81,5 @@ Do not call it launched until every line is true:
 3. `pnpm email:status` says **verified**, and a test order arrives in Gmail and Outlook.
 4. `pnpm domain:recon butterfliesatwork.co.za` has no critical/high findings.
 5. `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_CANONICAL_HOST` point at the apex.
-6. `pnpm store:backup` has run once and the archive is off Vercel.
+6. `pnpm store:backup --target vercel-blob` has run once and the archive is off Vercel.
 7. `ERROR_WEBHOOK_URL` is set and a deliberately thrown error produces one alert.

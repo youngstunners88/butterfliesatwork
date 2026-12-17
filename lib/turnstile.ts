@@ -12,7 +12,7 @@ import { siteUrl } from "@/lib/utils";
 export const turnstileEnabled = () => Boolean(process.env.TURNSTILE_SECRET_KEY);
 
 export async function verifyTurnstile(token: FormDataEntryValue | null, ip: string, action?: string): Promise<boolean> {
-  if (!turnstileEnabled()) return true;
+  if (!turnstileEnabled()) return !process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && process.env.TURNSTILE_REQUIRED !== "1";
   if (typeof token !== "string" || token.length < 10 || token.length > 4096) return false;
 
   try {
@@ -37,11 +37,11 @@ export async function verifyTurnstile(token: FormDataEntryValue | null, ip: stri
     // The site key is public, so a token could be farmed on an attacker's own page. Bind it
     // to our hostname (and the per-form action when the caller names one) to stop replay.
     const expectedHost = new URL(siteUrl).hostname;
-    if (data.hostname && data.hostname !== expectedHost) {
+    if (data.hostname !== expectedHost) {
       console.error("[turnstile] hostname mismatch", data.hostname);
       return false;
     }
-    if (action && data.action && data.action !== action) {
+    if (action && data.action !== action) {
       console.error("[turnstile] action mismatch", data.action);
       return false;
     }

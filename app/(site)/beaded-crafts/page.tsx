@@ -28,7 +28,7 @@ export default async function BeadedCraftsPage() {
         <ServiceAreaBadge kind="courier" text={settings.courierDetail} className="max-w-2xl" />
         <h2 className="mt-12 text-2xl font-semibold">All beaded pieces</h2>
         <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-8 lg:grid-cols-4">
-          {products.map((p, i) => <ProductCard key={p.slug} product={p} index={i % 4} priority={i === 0} compact />)}
+          {products.map((p, i) => <ProductCard key={p.slug} product={p} priority={i === 0} compact />)}
         </div>
       </Container>
       <BeadDivider className="mt-20" />

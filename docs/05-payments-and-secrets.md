@@ -67,8 +67,8 @@ If the bank variables are missing, the site does **not** break: the pay page swa
 ## 3. How a customer pays
 
 1. They build a basket and check out.
-2. An order is created with a reference like `BAW-261129-A7F3K9`.
-3. They land on `/pay/BAW-261129-A7F3K9`, which shows:
+2. An order is created with a `BAW-` reference. Use it as the bank transfer reference.
+3. They land on their private payment link. The receipt email includes the same link. While the order is payable, the page shows:
    - the amount due (subtotal; courier is quoted separately),
    - your account name, bank, account number, branch code, account type,
    - **Copy** buttons next to every field,
@@ -77,9 +77,11 @@ If the bank variables are missing, the site does **not** break: the pay page swa
 4. The QR encodes the URL of that same pay page. Scanning it with a phone camera opens the
    page on their phone, where the copy buttons put the details straight into their banking app.
    This is honest: it is not a card transaction, and no third party is involved.
-5. They upload a screenshot or PDF. You see it on the dashboard under the order.
+5. They upload a JPG, PNG or WebP screenshot, or a PDF, up to 6 MB. You can download it from the order in the dashboard.
 6. You check your bank statement, then set the order to **Paid**. They see it immediately on
-   their pay page.
+   their pay page. Paid and cancelled pages don’t offer banking details or uploads.
+
+A reference-only link opens tracking. For older orders, matching the reference and email from the receipt sends a private payment link to that address. The owner can copy a private link from the dashboard.
 
 ### Upgrading the QR to real card/app payments later
 
@@ -98,7 +100,7 @@ Nothing else in the site has to change: orders, the dashboard and the emails all
 
 ## 4. The owner dashboard
 
-- `/admin` — set your password with `pnpm secrets`, then sign in.
+- `/admin` — set your password with `pnpm secrets`. Use the password and the code sent to the owner inbox to sign in. `/office` is a shortcut to the same form.
 - Sessions last 12 hours and are signed with `ADMIN_SESSION_SECRET`. The cookie is
   `httpOnly`, `SameSite=Lax`, and `Secure` in production.
 - Passwords are compared with `crypto.timingSafeEqual`, and a wrong attempt sleeps 600 ms.
@@ -116,8 +118,7 @@ Changing the status is what updates the customer's pay page, so it's worth keepi
 
 ## 5. Where orders live
 
-- **Production (Netlify):** Netlify Blobs, a store named `baw-orders`, in your own Netlify
-  account. Survives deploys. No database bill.
+- **Production (Vercel):** Private Vercel Blob. The store holds orders and proofs across deploys. The legacy adapter supports Netlify Blobs.
 - **Local development:** plain JSON files under `.data/orders/`. Safe to delete.
 
 Neither is in git. Back up by exporting the CSV from `/admin` now and then.

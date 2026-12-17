@@ -1,6 +1,7 @@
+import { paymentPath } from "@/lib/orders/access";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { ArrowLeft, FileText, Mail, MapPin, Phone } from "lucide-react";
 import { CopyButton } from "@/components/admin/CopyButton";
 import { Container } from "@/components/ui";
@@ -22,7 +23,7 @@ async function loadTrackingTemplate() {
 }
 
 export default async function AdminOrderPage({ params }: { params: Promise<{ id: string }> }) {
-  if (!(await isSignedIn())) redirect("/admin");
+  if (!(await isSignedIn())) notFound();
   const { id } = await params;
   const order = await getOrder(id);
   if (!order) notFound();
@@ -38,7 +39,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   const needsMaking = stockNotes.some((s) => s.stock === 0);
   const template = await loadTrackingTemplate();
   const trackingUrl = order.shipping?.tracking && template ? template.replace("{tracking}", encodeURIComponent(order.shipping.tracking)) : "";
-  const paymentUrl = `${siteUrl}/pay/${order.reference}`;
+  const paymentUrl = `${siteUrl}${paymentPath(order) ?? "/track"}`;
   const firstName = order.customer.name.split(" ")[0];
 
   return (
@@ -152,7 +153,11 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
                     ))}
                   </select>
                 </label>
-                <input name="note" placeholder="note (optional)" className="min-w-40 flex-1 rounded-xl border border-line px-3 py-2 text-sm focus:border-rose focus:outline-none" />
+                <label className="min-w-40 flex-1 text-sm">
+                  <span className="text-muted">Note for the customer (optional)</span>
+                  <input name="note" maxLength={500} aria-describedby="status-note-visibility" className="mt-1 block w-full rounded-xl border border-line px-3 py-2 focus:border-rose focus:outline-none" />
+                  <span id="status-note-visibility" className="mt-1 block text-xs text-muted">Appears in the timeline on the customer’s receipt.</span>
+                </label>
                 <button className="inline-flex min-h-10 items-center rounded-full bg-rose px-4 text-sm font-semibold text-white hover:bg-rose-dark">
                   Update
                 </button>
@@ -294,12 +299,16 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
             </section>
 
             <section className="rounded-[var(--radius-card)] bg-white p-5 ring-1 ring-line">
-              <h2 className="text-lg font-semibold">Notes</h2>
+              <h2 className="text-lg font-semibold">Private order notes</h2>
+              <p id="private-notes-visibility" className="mt-1 text-sm text-muted">Visible to the owner in the dashboard.</p>
               <form action={saveNote} className="mt-2">
                 <input type="hidden" name="id" value={order.id} />
                 <textarea
                   name="note"
                   rows={5}
+                  maxLength={500}
+                  aria-label="Private order notes"
+                  aria-describedby="private-notes-visibility"
                   defaultValue={order.customer.notes}
                   className="block w-full rounded-2xl border border-line px-3 py-2 text-sm focus:border-rose focus:outline-none"
                   placeholder="Colours chosen, deadline, anything the customer told you…"

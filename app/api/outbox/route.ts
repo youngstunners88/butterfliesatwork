@@ -28,15 +28,34 @@ export async function POST(request: Request) {
   const limit = await rateLimit("outbox", ip, 12, 10 * 60);
   if (!limit.ok) return NextResponse.json({ ok: false, retry: true, message: "Too many replays" }, { status: 429 });
 
-  let body: { kind?: string; fields?: Record<string, string> };
+  if (!request.headers.get("content-type")?.startsWith("application/json")) {
+    return NextResponse.json({ ok: false, drop: true }, { status: 415 });
+  }
+  let body;
+
   try {
-    body = await request.json();
+    const reader = request.body?.getReader();
+    if (!reader) throw new Error("Missing body");
+    const decoder = new TextDecoder();
+    let size = 0;
+    let json = "";
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > 24_000) {
+        await reader.cancel();
+        return NextResponse.json({ ok: false, drop: true }, { status: 413 });
+      }
+      json += decoder.decode(value, { stream: true });
+    }
+    body = JSON.parse(json + decoder.decode());
   } catch {
     return NextResponse.json({ ok: false, drop: true }, { status: 400 });
   }
 
-  const kind = body.kind as Kind;
-  if (!kind || !(kind in ACTIONS) || !body.fields || typeof body.fields !== "object") {
+  const kind = body?.kind as Kind;
+  if (!kind || !Object.hasOwn(ACTIONS, kind) || !body.fields || typeof body.fields !== "object" || Array.isArray(body.fields)) {
     return NextResponse.json({ ok: false, drop: true }, { status: 400 });
   }
 
@@ -44,6 +63,8 @@ export async function POST(request: Request) {
   for (const [k, v] of Object.entries(body.fields)) {
     if (typeof v === "string" && k !== "company" && k !== "cf-turnstile-response") fd.set(k, v);
   }
+
+  if (typeof body.token === "string") fd.set("cf-turnstile-response", body.token);
 
   try {
     const result = await ACTIONS[kind](null, fd);

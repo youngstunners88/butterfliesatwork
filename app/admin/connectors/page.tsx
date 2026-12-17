@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { TestButton } from "@/components/admin/TestButton";
 import { ShareHelper } from "@/components/admin/ShareHelper";
@@ -27,7 +27,7 @@ function Status({ ok, children }: { ok: boolean; children: React.ReactNode }) {
 }
 
 export default async function ConnectorsPage() {
-  if (!(await isSignedIn())) redirect("/admin");
+  if (!(await isSignedIn())) notFound();
   const bank = getBankDetails();
   const settings = await getSettings();
   const connectors = await readConnectorSettings();

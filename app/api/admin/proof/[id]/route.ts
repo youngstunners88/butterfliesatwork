@@ -13,8 +13,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
   return new Response(new Uint8Array(file.bytes), {
     headers: {
-      "content-type": file.contentType,
-      "content-disposition": `inline; filename="${safeFilename(order.payment.proof?.filename ?? "proof")}"`,
+      "content-type": "application/octet-stream",
+      "content-security-policy": "sandbox; default-src 'none'",
+      "content-disposition": `attachment; filename="${safeFilename(order.payment.proof?.filename ?? "proof")}"`,
       "x-content-type-options": "nosniff",
       "cross-origin-resource-policy": "same-origin",
       "cache-control": "private, no-store, max-age=0",

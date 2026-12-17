@@ -11,12 +11,15 @@
  *
  *   node scripts/store-admin.mjs list
  *   node scripts/store-admin.mjs backup --out .backups/2026-12-02
- *   node scripts/store-admin.mjs restore --from .backups/2026-12-02 --yes
+ *   node scripts/store-admin.mjs restore --from .backups/2026-12-02 --data /tmp/baw-restore --yes
  *   node scripts/store-admin.mjs delete-customer --email someone@example.com          # dry run
  *   node scripts/store-admin.mjs delete-customer --email someone@example.com --yes
  *
- * Restore and delete are destructive and refuse to run without --yes.
+ * Without cloud credentials, list, backup and delete default to .data.
+ * Restore always requires an explicit destination.
+ * Remote writes use --target vercel-blob. Remote restore also requires --confirm-remote-restore.
  */
+import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -29,8 +32,67 @@ const flag = (name, fallback) => {
 const has = (name) => args.includes(`--${name}`);
 
 const DATA = path.resolve(flag("data", path.join(process.cwd(), ".data")));
-const onVercel = Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
+const remoteTarget = flag("target");
 const say = (s) => console.log(s);
+
+function selectTarget() {
+  for (const name of ["data", "target", "from", "out"]) {
+    if (has(name) && !flag(name)) throw new Error(`--${name} requires a value`);
+  }
+  if (remoteTarget && remoteTarget !== "vercel-blob") throw new Error("Use --target vercel-blob for remote access");
+  if (remoteTarget && has("data")) throw new Error("Choose one of --data and --target");
+  if (cmd === "restore" && remoteTarget && has("yes") && !has("confirm-remote-restore")) {
+    throw new Error("Remote restore requires --yes and --confirm-remote-restore");
+  }
+  if (!remoteTarget && !has("data")) {
+    if (cmd === "restore") throw new Error("Restore requires an explicit --data directory or --target vercel-blob");
+    if (process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID) {
+      throw new Error("Blob configuration is present. Choose an explicit --data directory or --target vercel-blob");
+    }
+  }
+}
+
+function validKey(key) {
+  return typeof key === "string" && key.split("/").every(
+    (part) => part && part !== "." && part !== ".." && !/[\\:\x00-\x1f\x7f]/.test(part),
+  );
+}
+
+// Check every component, including the root's ancestors and the final leaf.
+function checkedPath(root, key, { required = false, directory = false } = {}) {
+  if (!validKey(key)) throw new Error("Unsafe storage path");
+  const file = path.join(root, key);
+  const base = path.parse(file).root;
+  let current = base;
+  for (const part of file.slice(base.length).split(path.sep)) {
+    current = path.join(current, part);
+    const stat = fs.lstatSync(current, { throwIfNoEntry: false });
+    if (!stat && !required) break;
+    if (!stat) throw new Error("Missing file");
+    if (stat.isSymbolicLink() || !(current === file && !directory ? stat.isFile() : stat.isDirectory())) {
+      throw new Error("Expected a regular path without symlinks");
+    }
+  }
+  return file;
+}
+
+function contains(root, other) {
+  const relative = path.relative(root, other);
+  return !relative || (relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative));
+}
+
+function writeFile(file, bytes) {
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+  const temporary = path.join(path.dirname(file), `.backup-${randomUUID()}`);
+  try {
+    fs.writeFileSync(temporary, bytes, { mode: 0o600, flag: "wx" });
+    fs.renameSync(temporary, file);
+  } finally {
+    fs.rmSync(temporary, { force: true });
+  }
+}
+
+const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
 /* ------------------------------------------------------------------ drivers */
 
@@ -43,46 +105,52 @@ function fsDriver(root) {
         let entries;
         try {
           entries = fs.readdirSync(dir, { withFileTypes: true });
-        } catch {
-          return;
+        } catch (error) {
+          if (error.code === "ENOENT" && dir === root) return;
+          throw error;
         }
         for (const e of entries) {
+          if (dir === root && e.name === ".locks") continue;
           const full = path.join(dir, e.name);
           if (e.isDirectory()) walk(full);
-          else out.push(path.relative(root, full).split(path.sep).join("/"));
+          else if (e.isFile()) out.push(path.relative(root, full).split(path.sep).join("/"));
         }
       };
       walk(root);
       return out.filter((k) => k.startsWith(prefix));
     },
     async getBytes(key) {
-      return fs.readFileSync(path.join(root, key));
+      return fs.readFileSync(checkedPath(root, key, { required: true }));
     },
     async putBytes(key, bytes) {
-      const full = path.join(root, key);
-      fs.mkdirSync(path.dirname(full), { recursive: true });
-      fs.writeFileSync(full, bytes);
+      writeFile(checkedPath(root, key), bytes);
     },
     async del(key) {
-      fs.rmSync(path.join(root, key), { force: true });
+      fs.rmSync(checkedPath(root, key), { force: true });
     },
   };
 }
 
 async function vercelDriver() {
   const { list, get, put, del } = await import("@vercel/blob");
+  const token = process.env.BLOB_READ_WRITE_TOKEN;
+  const storeId = token ? /^vercel_blob_rw_([a-z0-9]+)_/i.exec(token)?.[1] : process.env.BLOB_STORE_ID;
+  if (!storeId || !/^(?:store_)?[a-z0-9]+$/i.test(storeId)) {
+    throw new Error("Remote targeting requires a Blob credential that identifies the store");
+  }
+  const auth = token ? { token } : { storeId };
   const all = async (prefix) => {
     const keys = [];
     let cursor;
     do {
-      const page = await list({ prefix, limit: 1000, cursor });
+      const page = await list({ ...auth, prefix, limit: 1000, cursor });
       keys.push(...page.blobs.map((b) => b.pathname));
       cursor = page.hasMore ? page.cursor : undefined;
     } while (cursor);
     return keys;
   };
   const read = async (key) => {
-    const found = await get(key, { access: "private" });
+    const found = await get(key, { ...auth, access: "private", useCache: false });
     if (!found || found.statusCode !== 200) return null;
     return {
       bytes: Buffer.from(await new Response(found.stream).arrayBuffer()),
@@ -90,13 +158,15 @@ async function vercelDriver() {
     };
   };
   return {
-    name: "vercel-blob (private)",
+    name: `vercel-blob (private, store ${storeId})`,
     list: all,
+    read,
     async getBytes(key) {
       return (await read(key))?.bytes ?? null;
     },
     async putBytes(key, bytes, contentType = "application/octet-stream") {
       await put(key, new Blob([new Uint8Array(bytes)], { type: contentType }), {
+        ...auth,
         access: "private",
         addRandomSuffix: false,
         allowOverwrite: true,
@@ -104,12 +174,12 @@ async function vercelDriver() {
       });
     },
     async del(key) {
-      await del(key);
+      await del(key, auth);
     },
   };
 }
 
-const driver = onVercel ? await vercelDriver() : fsDriver(DATA);
+let driver;
 
 const parse = async (key) => {
   const bytes = await driver.getBytes(key);
@@ -139,52 +209,98 @@ async function listStore() {
 
 async function backup() {
   const out = path.resolve(flag("out", path.join(process.cwd(), ".backups", new Date().toISOString().slice(0, 10))));
-  fs.mkdirSync(out, { recursive: true });
-  const keys = await driver.list("");
-  const manifest = { createdAt: new Date().toISOString(), driver: driver.name, keys: [] };
-  say(`Backing up ${keys.length} keys from ${driver.name} → ${out}`);
-  for (const key of keys) {
-    const file = path.join(out, "blobs", key);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    const bytes = await driver.getBytes(key);
-    if (!bytes) {
-      say(`  skip (unreadable): ${key}`);
-      continue;
-    }
-    fs.writeFileSync(file, bytes);
-    manifest.keys.push({ key, size: bytes.length });
+  if (!remoteTarget && (contains(DATA, out) || contains(out, DATA))) {
+    throw new Error("Backup and data directories must be separate");
   }
-  fs.writeFileSync(path.join(out, "manifest.json"), JSON.stringify(manifest, null, 2));
-  say(`Done: ${manifest.keys.length} keys, manifest at ${path.join(out, "manifest.json")}`);
-  say("Store this OFF the Vercel account (external drive or another provider) — a backup beside the original is not a backup.");
+  if (!remoteTarget) {
+    checkedPath(path.dirname(DATA), path.basename(DATA), { required: true, directory: true });
+  }
+  const manifestPath = checkedPath(out, "manifest.json");
+  if (fs.existsSync(manifestPath)) throw new Error("Choose a fresh backup directory");
+  const keys = await driver.list("");
+  const manifest = { version: 1, createdAt: new Date().toISOString(), driver: driver.name, keys: [] };
+  say(`Backing up ${keys.length} keys from ${driver.name} → ${out}`);
+  for (const [i, key] of keys.entries()) {
+    if (!validKey(key)) throw new Error(`Unsafe storage path at entry ${i + 1}`);
+    try {
+      const record = remoteTarget ? await driver.read(key) : { bytes: await driver.getBytes(key) };
+      if (!record) throw new Error("Missing entry");
+      const { bytes, contentType } = record;
+      writeFile(checkedPath(path.join(out, "blobs"), key), bytes);
+      manifest.keys.push({ key, size: bytes.length, sha256: digest(bytes), contentType });
+    } catch {
+      throw new Error(`Could not back up entry ${i + 1}. The archive is incomplete.`);
+    }
+  }
+  writeFile(manifestPath, JSON.stringify(manifest, null, 2));
+  say(`Done: ${manifest.keys.length} keys, manifest at ${manifestPath}`);
+  say("Store the archive securely off the hosting account.");
 }
 
 /* ----------------------------------------------------------------- restore */
 
+function readArchiveEntry(root, entry) {
+  const bytes = fs.readFileSync(checkedPath(root, entry.key, { required: true }));
+  if (bytes.length !== entry.size) throw new Error("Size mismatch");
+  if (entry.sha256 && digest(bytes) !== entry.sha256) throw new Error("Checksum mismatch");
+  return bytes;
+}
+
 async function restore() {
-  const from = path.resolve(flag("from", ""));
-  const manifestPath = path.join(from, "manifest.json");
-  if (!fs.existsSync(manifestPath)) {
-    console.error(`No manifest.json in ${from || "(missing --from)"}`);
-    process.exit(2);
+  if (!flag("from")) throw new Error("Restore requires --from");
+  const from = path.resolve(flag("from"));
+  if (!remoteTarget && (contains(DATA, from) || contains(from, DATA))) {
+    throw new Error("Archive and destination directories must be separate");
   }
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-  say(`Restoring ${manifest.keys.length} keys from ${manifest.createdAt} → ${driver.name}`);
-  if (!has("yes")) {
-    say("Dry run. Add --yes to actually write. This overwrites keys with the same name.");
-    process.exit(0);
+  say(`Restore source: ${from} → ${driver.name}`);
+  let manifest;
+  try {
+    manifest = JSON.parse(fs.readFileSync(checkedPath(from, "manifest.json", { required: true }), "utf8"));
+  } catch (error) {
+    throw new Error(error instanceof SyntaxError ? "Invalid manifest JSON" : `Cannot read manifest: ${error.code ?? error.message}`);
   }
-  let n = 0;
-  for (const entry of manifest.keys) {
-    const file = path.join(from, "blobs", entry.key);
-    if (!fs.existsSync(file)) {
-      say(`  missing in backup: ${entry.key}`);
-      continue;
+  if (!manifest || !Array.isArray(manifest.keys) || !Number.isFinite(Date.parse(manifest.createdAt))
+    || (manifest.version !== undefined && manifest.version !== 1)) {
+    throw new Error("Invalid backup manifest");
+  }
+  const archive = path.join(from, "blobs");
+  const visited = new Set();
+  const parents = new Set();
+  for (const [i, entry] of manifest.keys.entries()) {
+    try {
+      if (!entry || !validKey(entry.key) || !Number.isSafeInteger(entry.size) || entry.size < 0
+        || ((manifest.version === 1 || entry.sha256 !== undefined)
+          && (typeof entry.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(entry.sha256)))
+        || (entry.contentType !== undefined && (typeof entry.contentType !== "string"
+          || !/^[\x20-\x7e]{1,150}$/.test(entry.contentType)))) {
+        throw new Error("Invalid key, size, checksum or content type");
+      }
+      if (visited.has(entry.key) || parents.has(entry.key)) throw new Error("Duplicate or conflicting key");
+      for (let parent = path.posix.dirname(entry.key); parent !== "."; parent = path.posix.dirname(parent)) {
+        if (visited.has(parent)) throw new Error("Conflicting parent key");
+        parents.add(parent);
+      }
+      visited.add(entry.key);
+      readArchiveEntry(archive, entry);
+      if (!remoteTarget) checkedPath(DATA, entry.key);
+    } catch (error) {
+      throw new Error(`Archive entry ${i + 1}: ${error.code ?? error.message}`);
     }
-    await driver.putBytes(entry.key, fs.readFileSync(file));
-    n += 1;
   }
-  say(`Restored ${n} keys.`);
+  if (manifest.version === undefined) say("Legacy archive: entries without checksums were verified by size only.");
+  say(`Validated ${manifest.keys.length} entries.`);
+  if (!has("yes")) {
+    say(`Dry run. Add --yes${remoteTarget ? " and --confirm-remote-restore" : ""} to overwrite matching keys.`);
+    return;
+  }
+  for (const [i, entry] of manifest.keys.entries()) {
+    try {
+      await driver.putBytes(entry.key, readArchiveEntry(archive, entry), entry.contentType);
+    } catch {
+      throw new Error(`Restore stopped at entry ${i + 1}; ${i} earlier entries were restored.`);
+    }
+  }
+  say(`Restored ${manifest.keys.length} keys.`);
 }
 
 /* --------------------------------------------------------- delete customer */
@@ -244,20 +360,27 @@ async function deleteCustomer() {
 
 /* -------------------------------------------------------------------- main */
 
-switch (cmd) {
-  case "list":
-    await listStore();
-    break;
-  case "backup":
-    await backup();
-    break;
-  case "restore":
-    await restore();
-    break;
-  case "delete-customer":
-    await deleteCustomer();
-    break;
-  default:
-    console.error("Usage: node scripts/store-admin.mjs <list|backup|restore|delete-customer> [options]");
-    process.exit(2);
+try {
+  selectTarget();
+  driver = remoteTarget ? await vercelDriver() : fsDriver(DATA);
+  switch (cmd) {
+    case "list":
+      await listStore();
+      break;
+    case "backup":
+      await backup();
+      break;
+    case "restore":
+      await restore();
+      break;
+    case "delete-customer":
+      await deleteCustomer();
+      break;
+    default:
+      console.error("Usage: node scripts/store-admin.mjs <list|backup|restore|delete-customer> [options]");
+      process.exit(2);
+  }
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 2;
 }

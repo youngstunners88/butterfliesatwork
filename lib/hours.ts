@@ -16,7 +16,9 @@ export function todayISO(timeZone = "Africa/Johannesburg") {
 export function dayKind(isoDate: string): keyof OpeningHours | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
   if (!m) return null;
-  const dow = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay();
+  const date = new Date(`${isoDate}T00:00:00Z`);
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== isoDate) return null;
+  const dow = date.getUTCDay();
   return dow === 0 ? "sunday" : dow === 6 ? "saturday" : "weekdays";
 }
 

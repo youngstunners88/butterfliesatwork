@@ -135,7 +135,7 @@ or headers. Run it as a separate pass so a design change does not get mixed into
 commit.
 
 ```bash
-cd ~/Documents/GitHub/butterflies-at-work
+cd "$HOME/Documents/Butterflies at Work"
 npx impeccable install
 # then: /impeccable init, /impeccable audit the shop and checkout pages
 ```

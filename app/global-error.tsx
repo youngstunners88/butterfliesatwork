@@ -7,17 +7,13 @@
 export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <html lang="en-ZA">
-      <body style={{ margin: 0, fontFamily: "system-ui, sans-serif", background: "#fffbf7", color: "#3a2f2a" }}>
-        <div style={{ maxWidth: "32rem", margin: "0 auto", padding: "4rem 1.25rem", textAlign: "center" }}>
-          <h1 style={{ fontSize: "1.5rem" }}>Something went wrong</h1>
-          <p style={{ color: "#6b5d57", lineHeight: 1.6 }}>
+      <body className="global-error-body">
+        <div className="global-error-wrap">
+          <h1>Something went wrong</h1>
+          <p className="global-error-text">
             The shop hit an unexpected error. Please try again, or message us on WhatsApp and we’ll help.
           </p>
-          <button
-            type="button"
-            onClick={reset}
-            style={{ marginTop: "1.5rem", minHeight: "2.75rem", padding: "0 1.5rem", borderRadius: "9999px", border: 0, background: "#e8a0b4", color: "#fff", fontWeight: 600, cursor: "pointer" }}
-          >
+          <button type="button" onClick={reset} className="global-error-button">
             Try again
           </button>
         </div>

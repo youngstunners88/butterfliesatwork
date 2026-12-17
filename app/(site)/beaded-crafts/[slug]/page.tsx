@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft, Clock, Hand, MessageCircle, ShieldCheck } from "lucide-react";
@@ -9,9 +10,8 @@ import { serializeJsonLd, siteUrl, whatsappHref } from "@/lib/utils";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export async function generateStaticParams() {
-  return (await getProducts("beaded")).map((p) => ({ slug: p.slug }));
-}
+// Next must render the product document with the nonce from this request.
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = (await getProduct((await params).slug));
@@ -25,6 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProductPage({ params }: Props) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   const product = (await getProduct((await params).slug));
   if (!product || product.category !== "beaded") notFound();
   const settings = (await getSettings());
@@ -50,7 +51,7 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
+      <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       <Container className="pt-6">
         <Link href="/beaded-crafts" className="inline-flex min-h-11 items-center gap-1 rounded-lg text-muted hover:text-rose">
           <ChevronLeft className="h-4 w-4" aria-hidden="true" /> All beaded crafts
@@ -105,7 +106,7 @@ export default async function ProductPage({ params }: Props) {
         <Container className="mt-24">
           <h2 className="text-2xl font-semibold">You might also love</h2>
           <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-            {others.map((p, i) => <ProductCard key={p.slug} product={p} index={i} />)}
+            {others.map((p) => <ProductCard key={p.slug} product={p} />)}
           </div>
         </Container>
       )}

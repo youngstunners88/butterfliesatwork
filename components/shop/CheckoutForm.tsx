@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { SafeImage as Image } from "@/components/SafeImage";
 import Link from "next/link";
 import { useActionState } from "react";
 import { Lock, ShieldCheck } from "lucide-react";
@@ -8,23 +8,14 @@ import { ErrorSummary, Field, FormMessage, Honeypot, Select, Submit, TextArea } 
 import { Turnstile } from "@/components/forms/Turnstile";
 import { Container } from "@/components/ui";
 import { placeOrder, type CheckoutState } from "@/lib/orders/actions";
+import { PROVINCES } from "@/lib/forms/locations";
 import { formatPrice } from "@/lib/utils";
 import { useCart } from "./CartProvider";
 
-const PROVINCES = [
-  "Gauteng",
-  "Western Cape",
-  "KwaZulu-Natal",
-  "Eastern Cape",
-  "Free State",
-  "Limpopo",
-  "Mpumalanga",
-  "North West",
-  "Northern Cape",
-].map((p) => ({ value: p, label: p }));
+const provinces = PROVINCES.map((p) => ({ value: p, label: p }));
 
 export function CheckoutForm({ paymentsReady }: { paymentsReady: boolean }) {
-  const { lines, subtotal, ready } = useCart();
+  const { lines, subtotal, ready, clear, checkoutKey } = useCart();
   // Checkout is a payment flow, so it is never auto-replayed from the outbox. Instead an
   // offline submit is caught here: the basket (localStorage) and the typed details are kept,
   // and the customer is told to reconnect — no crash, no lost order, no silent duplicate.
@@ -33,10 +24,17 @@ export function CheckoutForm({ paymentsReady }: { paymentsReady: boolean }) {
     if (typeof navigator !== "undefined" && !navigator.onLine) {
       return { ok: false, message: "You’re offline. Your basket is saved on this device — reconnect and press Place order again, or WhatsApp us.", values };
     }
+    fd.set("checkoutKey", checkoutKey);
     try {
       return await placeOrder(prev, fd);
     } catch (e) {
-      if (typeof e === "object" && e !== null && "digest" in e) throw e; // redirect — let React handle it
+      if (typeof e === "object" && e !== null && "digest" in e && String(e.digest).startsWith("NEXT_REDIRECT")) {
+        // placeOrder only redirects after the order has been saved (or on the honeypot
+        // path), so this is the moment the basket stops being useful - empty it before the
+        // navigation so a refresh, back-button or second order cannot duplicate it.
+        clear();
+        throw e; // redirect — let React handle it
+      }
       return { ok: false, message: "We couldn’t reach the shop just now. Your basket is saved — please try again, or WhatsApp us.", values };
     }
   }, null);
@@ -95,7 +93,7 @@ export function CheckoutForm({ paymentsReady }: { paymentsReady: boolean }) {
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <Field name="address" label="Street address" required autoComplete="street-address" defaultValue={v.address} error={state?.errors?.address} className="sm:col-span-2" />
               <Field name="city" label="Town or city" required autoComplete="address-level2" defaultValue={v.city} error={state?.errors?.city} />
-              <Select name="province" label="Province" required options={PROVINCES} placeholder="Choose a province" defaultValue={v.province} error={state?.errors?.province} />
+              <Select name="province" label="Province" required options={provinces} placeholder="Choose a province" defaultValue={v.province} error={state?.errors?.province} />
               <Field name="postalCode" label="Postal code" required inputMode="numeric" autoComplete="postal-code" defaultValue={v.postalCode} error={state?.errors?.postalCode} />
             </div>
             <div className="mt-4">

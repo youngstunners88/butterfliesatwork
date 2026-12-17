@@ -2,6 +2,7 @@ import "server-only";
 import { generateText } from "ai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { getProducts, getSettings } from "@/lib/content";
+import { rateLimit } from "@/lib/rate-limit";
 import { research } from "./research";
 import type { Reply } from "./actions";
 
@@ -125,11 +126,12 @@ function statusOf(error: unknown): number | null {
 async function shopBrief() {
   const [products, settings] = await Promise.all([getProducts("beaded"), getSettings()]);
   const catalogue = products
+    .slice(0, 40)
     .map(
       (p) =>
         `- ${p.name} (link /shop/${p.slug}): ${
           p.priceConfirmed ? `R${p.price}${p.priceFrom ? "+" : ""}` : "price on request"
-        }. ${p.summary} ${
+        }. ${p.summary.slice(0, 240)} ${
           p.stock === 0 ? "Currently out of stock, made to order." : p.stock ? `${p.stock} in stock.` : "Made to order."
         }`,
     )
@@ -184,6 +186,8 @@ async function attempt(
 
 export async function askWithModel(message: string, history: Turn[] = []): Promise<Reply | null> {
   if (!hasGroq() && !hasOpenRouter() && !hasGateway()) return null;
+  const cap = await rateLimit("assistant-model-global", "all", 200, 60 * 60, true);
+  if (!cap.ok) return null;
 
   const { hits } = await research(message);
   const system = await shopBrief();
@@ -197,7 +201,8 @@ export async function askWithModel(message: string, history: Turn[] = []): Promi
   ];
 
   const deadline = Date.now() + 15_000;
-  const budget = () => Math.min(7_000, deadline - Date.now());
+  let attempts = 0;
+  const budget = () => attempts < 3 ? Math.min(7_000, deadline - Date.now()) : 0;
 
   // 1. Groq, every configured key in turn.
   for (const account of groqAccounts()) {
@@ -207,6 +212,7 @@ export async function askWithModel(message: string, history: Turn[] = []): Promi
       const left = budget();
       if (left < 1_500 || isDown(`groq:${account.index}:${id}`)) continue;
       try {
+        attempts += 1;
         const text = await attempt(
           provider(id),
           system,
@@ -217,8 +223,7 @@ export async function askWithModel(message: string, history: Turn[] = []): Promi
         if (text) return shape(text, hits);
       } catch (e) {
         const status = statusOf(e);
-        const msg = (e as Error).message.slice(0, 140);
-        console.warn(`[flutter] groq ${account.label} ${id} failed (${status ?? "error"}): ${msg}`);
+        console.warn(`[flutter] groq ${account.label} ${id} failed (${status ?? "error"})`);
 
         if (status === 401) {
           // This particular key is rejected: skip to the next account.
@@ -242,11 +247,12 @@ export async function askWithModel(message: string, history: Turn[] = []): Promi
       const left = budget();
       if (left < 1_500 || isDown(`openrouter:${id}`)) continue;
       try {
+        attempts += 1;
         const text = await attempt(provider(id), system, messages, left);
         if (text) return shape(text, hits);
       } catch (e) {
         const status = statusOf(e);
-        console.warn(`[flutter] openrouter ${id} failed (${status ?? "error"}): ${(e as Error).message.slice(0, 120)}`);
+        console.warn(`[flutter] openrouter ${id} failed (${status ?? "error"})`);
         if (status === 429) trip(`openrouter:${id}`, 60_000);
       }
     }
@@ -258,7 +264,7 @@ export async function askWithModel(message: string, history: Turn[] = []): Promi
       const text = await attempt(DEFAULT_GATEWAY_MODEL, system, messages, budget());
       if (text) return shape(text, hits);
     } catch (e) {
-      console.warn(`[flutter] gateway failed: ${(e as Error).message.slice(0, 120)}`);
+      console.warn(`[flutter] gateway failed (${statusOf(e) ?? "error"})`);
       trip("gateway", 60_000);
     }
   }

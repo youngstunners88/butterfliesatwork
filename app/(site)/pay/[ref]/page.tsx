@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
 
-import { AlertCircle, CheckCircle2, Clock, MessageCircle, Smartphone } from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock, MessageCircle, Smartphone, XCircle } from "lucide-react";
 import { CopyRow, ProofUpload } from "@/components/shop/PayPanel";
 import { Container } from "@/components/ui";
 import { getOrder } from "@/lib/orders";
-import { orderTotal, statusLabel, statusTone } from "@/lib/orders/types";
+import { hasOrderAccess, paymentPath } from "@/lib/orders/access";
+import { isPayable, orderTotal, statusLabel, statusTone } from "@/lib/orders/types";
 import { getBankDetails } from "@/lib/payments";
 import { qrSvg } from "@/lib/qr";
 import { getSettings } from "@/lib/content";
@@ -24,11 +26,12 @@ const maskEmail = (e: string) => {
 };
 const maskPhone = (p: string) => (p.length <= 4 ? p : `${p.slice(0, 3)}•••${p.slice(-3)}`);
 
-export default async function PayPage({ params }: { params: Promise<{ ref: string }> }) {
+export default async function PayPage({ params, searchParams }: { params: Promise<{ ref: string }>; searchParams: Promise<{ key?: string | string[] }> }) {
   const { ref } = await params;
+  const { key } = await searchParams;
 
-  // The reference is a capability, but throttle lookups so refs cannot be enumerated to
-  // harvest customer details (security audit #2). Generous for a real customer reloading.
+  // The 43-char ?key= is the private capability; the reference alone never unlocks bank
+  // details. Throttle per IP (and per IP+ref below) so lookups cannot be enumerated.
   const ip = await clientIp();
   const limit = await rateLimit("pay-page", ip, 30, 10 * 60);
   if (!limit.ok) {
@@ -47,38 +50,21 @@ export default async function PayPage({ params }: { params: Promise<{ ref: strin
     );
   }
 
+  if (key === undefined) redirect("/track");
+  if (typeof key !== "string" || !/^[\w-]{43}$/.test(key)) notFound();
   const order = await getOrder(ref);
-
-  if (!order) {
-    return (
-      <div className="wash-warm grain relative min-h-[60vh]">
-        <Container className="relative py-16">
-          <div className="mx-auto max-w-lg rounded-[var(--radius-card)] bg-white p-7 ring-1 ring-line">
-            <h1 className="text-2xl font-semibold">We can’t find that order</h1>
-            <p className="mt-2 text-muted">
-              Check the reference in your confirmation email — it looks like <span className="font-mono">BAW-261129-A7F3K9</span>.
-              References are not case-sensitive.
-            </p>
-            <div className="mt-5 flex flex-wrap gap-3">
-              <Link href="/shop" className="inline-flex min-h-11 items-center rounded-full bg-rose px-5 font-semibold text-white hover:bg-rose-dark">
-                Back to the catalogue
-              </Link>
-              <Link href="/about-contact" className="inline-flex min-h-11 items-center rounded-full border border-line px-5 font-semibold hover:border-rose hover:text-rose">
-                Ask us to find it
-              </Link>
-            </div>
-          </div>
-        </Container>
-      </div>
-    );
-  }
+  if (!order || !hasOrderAccess(order, key)) notFound();
 
   const bank = getBankDetails();
   const settings = (await getSettings());
   const total = orderTotal(order);
   const courierUnknown = order.courier === null;
-  const paid = order.status === "paid" || order.status === "making" || order.status === "shipped" || order.status === "delivered";
-  const qr = await qrSvg(`${siteUrl}/pay/${order.reference}`);
+  const paid = !isPayable(order) && order.status !== "cancelled";
+  const cancelled = order.status === "cancelled";
+  // Only pay an order that can still be paid: a cancelled one must never show bank details
+  // or a proof upload, or the customer could send money for something that no longer exists.
+  const payable = isPayable(order);
+  const qr = payable && bank ? await qrSvg(`${siteUrl}${paymentPath(order)}`) : "";
 
   return (
     <div className="wash-warm grain relative min-h-[70vh]">
@@ -87,16 +73,18 @@ export default async function PayPage({ params }: { params: Promise<{ ref: strin
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.14em] text-gold-ink">Order {order.reference}</p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
-              {paid ? "Thank you — you’re all paid up." : "Almost yours."}
+              {cancelled ? "This order was cancelled." : paid ? "Thank you — you’re all paid up." : "Almost yours."}
             </h1>
             <p className="mt-2 max-w-xl text-muted">
-              {paid
-                ? "We're on it. You’ll hear from us on WhatsApp when your piece is ready to go out."
-                : "Pay by EFT with your reference, then send us the proof. Nothing ships until we’ve confirmed the whole total, including courier."}
+              {cancelled
+                ? "Nothing is due on this order. If you didn’t expect it to be cancelled, message us with your reference and we’ll sort it out."
+                : paid
+                  ? "We're on it. You’ll hear from us on WhatsApp when your piece is ready to go out."
+                  : "Pay by EFT with your reference, then send us the proof. Nothing ships until we’ve confirmed the whole total, including courier."}
             </p>
           </div>
           <span className={cn("inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold", statusTone[order.status])}>
-            {paid ? <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> : <Clock className="h-4 w-4" aria-hidden="true" />}
+            {cancelled ? <XCircle className="h-4 w-4" aria-hidden="true" /> : paid ? <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> : <Clock className="h-4 w-4" aria-hidden="true" />}
             {statusLabel[order.status]}
           </span>
         </div>
@@ -106,8 +94,8 @@ export default async function PayPage({ params }: { params: Promise<{ ref: strin
           <section className="rounded-[var(--radius-card)] bg-white p-5 ring-1 ring-line sm:p-7">
             <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-5">
               <div>
-                <p className="text-sm text-muted">Due now (excluding courier)</p>
-                <p className="text-3xl font-bold tabular-nums text-rose-dark">{formatPrice(total)}</p>
+                <p className="text-sm text-muted">{cancelled ? "Order subtotal (nothing to pay)" : paid ? "Order subtotal" : "Due now (excluding courier)"}</p>
+                <p className="text-3xl font-bold tabular-nums text-rose-dark">{formatPrice(order.subtotal)}</p>
               </div>
               {courierUnknown && (
                 <p className="inline-flex max-w-[16rem] items-start gap-2 rounded-2xl bg-gold-soft px-3 py-2 text-xs font-medium text-gold-ink">
@@ -117,7 +105,31 @@ export default async function PayPage({ params }: { params: Promise<{ ref: strin
               )}
             </div>
 
-            {bank ? (
+            {cancelled ? (
+              <div className="mt-5 rounded-[var(--radius-card)] bg-surface p-5">
+                <p className="font-semibold">No payment is due on this order.</p>
+                <p className="mt-1 text-sm text-muted">
+                  Please don’t send an EFT for this reference. If this was cancelled by mistake, or you’d like to order the
+                  same pieces again, message us and we’ll help.
+                </p>
+                <a
+                  href={whatsappHref(settings, `Hi! My order ${order.reference} was cancelled — can you help?`)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#1F7A4D] px-5 text-sm font-semibold text-white"
+                >
+                  <MessageCircle className="h-4 w-4" aria-hidden="true" /> WhatsApp us
+                </a>
+              </div>
+            ) : paid ? (
+              <div className="mt-5 rounded-[var(--radius-card)] bg-sage-soft p-5">
+                <p className="font-semibold text-sage-ink">We have your payment — thank you.</p>
+                <p className="mt-1 text-sm text-sage-ink/90">
+                  There’s nothing left to pay online. Keep an eye on WhatsApp for the courier quote and dispatch details; you
+                  can reopen this page any time with the address in your receipt.
+                </p>
+              </div>
+            ) : bank ? (
               <>
                 <div className="mt-4">
                   <CopyRow label="Your payment reference" value={order.reference} mono />
@@ -162,7 +174,7 @@ export default async function PayPage({ params }: { params: Promise<{ ref: strin
               </div>
             )}
 
-            {!paid && bank && <ProofUpload orderId={order.id} />}
+            {payable && bank && <ProofUpload orderId={order.id} orderKey={key} whatsapp={whatsappHref(settings, `Hi! I’d like to send proof for order ${order.reference}.`)} />}
           </section>
 
           {/* ---------------------------------------------------------- your order */}

@@ -17,41 +17,56 @@ Blobs or `.data/` at runtime. `scripts/store-admin.mjs` speaks the same key layo
 ## Commands
 
 ```bash
-pnpm store:list                                   # driver + counts
-pnpm store:backup --out .backups/2026-12-02       # all keys + manifest.json
-pnpm store:restore --from .backups/2026-12-02     # dry run
-pnpm store:restore --from .backups/2026-12-02 --yes
-pnpm store:delete --email someone@example.com     # dry run
-pnpm store:delete --email someone@example.com --yes
+pnpm store:list --data /path/to/local-data
+pnpm store:backup --data /path/to/local-data --out /path/to/new-archive
+pnpm store:restore --from /path/to/new-archive --data /path/to/restore
+pnpm store:restore --from /path/to/new-archive --data /path/to/restore --yes
+pnpm store:list --target vercel-blob
+pnpm store:delete --target vercel-blob --email someone@example.test # dry run
 ```
 
-For a local filesystem store, point it at any directory with `--data <dir>` (handy for a
-restore drill). For Vercel Blob, the script uses `BLOB_READ_WRITE_TOKEN` / `BLOB_STORE_ID`
-from the environment; there is no `--data` in that mode.
+An explicit `--data <dir>` always uses the filesystem. Restore always requires a
+destination. When Blob configuration is inherited, all commands require an explicit
+filesystem or Blob target.
+For private Vercel Blob use `--target vercel-blob` with a read-write token for the intended store
+or scoped OIDC credentials and its store ID. The dry run identifies the destination and validates
+archive paths, sizes and checksums. Older manifests support size checks for entries without a
+checksum. For an approved remote restore, verify the displayed store ID and add both `--yes` and
+`--confirm-remote-restore`. The CLI supports filesystem and private Vercel Blob stores.
+
+Quiesce writers during backup and restore. Keep archive and local destination directories private,
+separate and under your control. Restore overwrites matching keys, and a storage failure can leave
+an incomplete restore. Confirm counts and representative proof downloads before reopening writes.
 
 ## Scheduling
 
-Pick one and write it down:
+Assign a recovery owner and approve the backup destination, schedule and rotation window before
+enabling automation. Use encryption and keep the archive off the Vercel account. Provide a
+store-scoped credential through the job's secret manager. Archives can contain customer data and
+credential material, including private order links and runtime owner settings.
 
-```cron
-# Owner's machine, daily 02:10, keeps 30 days
-10 2 * * * cd ~/Documents/GitHub/butterflies-at-work && BLOB_READ_WRITE_TOKEN=… pnpm store:backup --out ~/backups/baw/$(date +\%F) && find ~/backups/baw -maxdepth 1 -type d -mtime +30 -exec rm -rf {} +
+
+The scheduler can invoke the encrypted backup command below with a store-scoped
+`BLOB_READ_WRITE_TOKEN` from its secret manager. Import the recovery owner's
+public GPG key and verify its full fingerprint through a trusted channel. Use
+Node 22 and a private, off-Vercel destination directory.
+
+```bash
+bash scripts/backup-encrypted.sh <expected-store-id> <off-vercel-directory> <gpg-fingerprint>
 ```
 
-Or a GitHub Action with the Blob token as a secret, uploading the archive as an artifact or
-to another storage provider. Either way, the backup must leave the Vercel account.
+The command checks the source store ID, stages the archive privately, and
+publishes the encrypted file after encryption succeeds. It does not rotate
+archives. Apply the approved backup retention policy at the destination.
+For verification, decrypt a copy into a private working directory and run
+the restore command without write confirmation to validate the manifest and hashes.
 
 ## Restore drill (quarterly)
 
-```bash
-pnpm store:backup --out /tmp/baw-drill
-mkdir -p /tmp/baw-restore
-pnpm store:restore --from /tmp/baw-drill --data /tmp/baw-restore --yes
-pnpm store:list --data /tmp/baw-restore     # counts must match
-```
-
-Do not drill against production. A restore that overwrites live orders is worse than no
-backup.
+Run `node --test scripts/store-admin.test.mjs` on Node 22. It creates synthetic orders and proofs
+in temporary directories and verifies their restored bytes. For a hosted drill, use an approved
+synthetic source and a dedicated empty private target with its own scoped credentials, compare
+the store ID before restoring, and verify owner-only proof downloads against the restored fixture.
 
 ## POPIA deletion
 

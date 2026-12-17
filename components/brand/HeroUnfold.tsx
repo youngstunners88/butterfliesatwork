@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { SafeImage as Image } from "@/components/SafeImage";
 import butterfly from "@/public/images/brand/butterfly-full.png";
 
 /**

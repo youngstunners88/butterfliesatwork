@@ -46,6 +46,7 @@ next-env.d.ts
 
 # local order store (dev only)
 /.data
+/.backups/
 # owner photo drops and render scratch
 /assets/flow-in
 /assets/generated

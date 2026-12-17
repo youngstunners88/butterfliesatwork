@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { SafeImage as Image } from "@/components/SafeImage";
 import Link from "next/link";
 import { MapPin, Truck } from "lucide-react";
 import type { NailService, Product, SizedImage } from "@/lib/content/schema";
@@ -41,11 +41,11 @@ export function FramedImage({ img, sizes, priority, className }: { img: SizedIma
   );
 }
 
-export function ProductCard({ product, index = 0, priority, compact }: { product: Product; index?: number; priority?: boolean; compact?: boolean }) {
+export function ProductCard({ product, priority, compact }: { product: Product; priority?: boolean; compact?: boolean }) {
   const img = product.images[0];
   const href = product.category === "beaded" ? `/shop/${product.slug}` : `/custom-orders#${product.slug}`;
   return (
-    <article className="reveal group" style={{ ["--i" as string]: index }} id={product.category === "custom" ? product.slug : undefined}>
+    <article className="reveal group" id={product.category === "custom" ? product.slug : undefined}>
       <Link href={href} className="block rounded-[var(--radius-card)]">
         <div className="sparkle relative aspect-[4/5] overflow-hidden rounded-[var(--radius-card)] bg-surface shadow-[var(--shadow-soft)] transition-shadow group-hover:shadow-[var(--shadow-lift)]">
           <FramedImage
@@ -105,8 +105,7 @@ export function StickyCta({ href, label }: { href: string; label: string }) {
   return (
     <aside
       aria-label="Quick action"
-      style={{ paddingBottom: "calc(max(0.75rem, env(safe-area-inset-bottom)) + var(--badge-h, 0px))" }}
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 px-4 pt-3 backdrop-blur md:hidden"
+      className="sticky-cta fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 px-4 pt-3 backdrop-blur md:hidden"
     >
       <Link href={href} className="mr-16 flex min-h-12 items-center justify-center rounded-full bg-rose font-semibold text-white">
         {label}

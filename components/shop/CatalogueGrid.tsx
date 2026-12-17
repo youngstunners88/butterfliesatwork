@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { SafeImage as Image } from "@/components/SafeImage";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Check, Plus, Sparkles } from "lucide-react";
@@ -64,7 +64,7 @@ function AddButton({ product, className }: { product: Product; className?: strin
   );
 }
 
-function Card({ product, index }: { product: Product; index: number }) {
+function Card({ product }: { product: Product }) {
   const [hovered, setHovered] = useState(false);
   const styled = product.styledOn[0];
   const photo = product.images[0];
@@ -77,7 +77,6 @@ function Card({ product, index }: { product: Product; index: number }) {
   return (
     <article
       className="group relative"
-      style={{ ["--i" as string]: index }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
@@ -196,8 +195,8 @@ export function CatalogueGrid({ products }: { products: Product[] }) {
       </div>
 
       <div className="mt-8 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((p, i) => (
-          <Card key={p.slug} product={p} index={i} />
+        {filtered.map((p) => (
+          <Card key={p.slug} product={p} />
         ))}
       </div>
 

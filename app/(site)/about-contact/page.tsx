@@ -28,8 +28,8 @@ export default async function AboutContactPage() {
         </div>
         {about.values.length > 0 && (
           <ul className="grid content-start gap-4">
-            {about.values.map((v, i) => (
-              <li key={v.title} className="reveal rounded-[var(--radius-card)] border border-line bg-white p-5" style={{ ["--i" as string]: i }}>
+            {about.values.map((v) => (
+              <li key={v.title} className="reveal rounded-[var(--radius-card)] border border-line bg-white p-5">
                 <h2 className="font-semibold">{v.title}</h2>
                 <p className="mt-1 text-muted">{v.text}</p>
               </li>

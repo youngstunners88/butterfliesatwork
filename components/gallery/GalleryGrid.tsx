@@ -1,5 +1,5 @@
 "use client";
-import Image from "next/image";
+import { SafeImage as Image } from "@/components/SafeImage";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -37,7 +37,7 @@ export function GalleryGrid({ items }: { items: GalleryCard[] }) {
     <>
       <ul className="columns-2 gap-3 sm:gap-5 lg:columns-3">
         {items.map((item, i) => (
-          <li key={item.id} className="reveal mb-4 break-inside-avoid sm:mb-6" style={{ ["--i" as string]: i % 6 }}>
+          <li key={item.id} className="reveal mb-4 break-inside-avoid sm:mb-6">
             <figure>
               <button
                 type="button"

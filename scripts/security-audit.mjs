@@ -377,19 +377,23 @@ check("API-05", "API", "high", "No wildcard CORS on authenticated routes", () =>
 /* ------------------------------------------------------- 7. headers / web */
 
 check("HDR-01", "Headers", "high", "CSP, HSTS, nosniff and frame denial are configured", () => {
-  const cfg = read("next.config.ts");
+  const cfg = read("next.config.ts") + read("middleware.ts");
   const missing = ["Content-Security-Policy", "Strict-Transport-Security", "X-Content-Type-Options", "frame-ancestors"].filter((h) => !cfg.includes(h));
-  return missing.length ? fail(`Missing: ${missing.join(", ")}`, "Add them to next.config.ts headers().") : pass();
+  return missing.length ? fail(`Missing: ${missing.join(", ")}`, "Check the Next.js header and middleware configuration.") : pass();
 });
 
 check("HDR-02", "Headers", "medium", "Production CSP has no 'unsafe-eval'", () => {
-  const cfg = read("next.config.ts");
-  return /isProd \? "" : " 'unsafe-eval'"/.test(cfg) || !/unsafe-eval/.test(cfg) ? pass() : warn("unsafe-eval may reach production", "Gate it behind NODE_ENV !== 'production'.");
+  const mw = read("middleware.ts");
+  return /NODE_ENV === "production" \? "" : " 'unsafe-eval'"/.test(mw)
+    ? pass()
+    : warn("Could not verify the development-only CSP exception", "Check the production CSP response.");
 });
 
 check("HDR-03", "Headers", "medium", "Inline script execution is constrained", () => {
-  const cfg = read("next.config.ts");
-  return cfg.includes("script-src-attr 'none'") ? pass() : warn("script-src allows 'unsafe-inline' without script-src-attr 'none'", "Add `script-src-attr 'none'`; nonces would require dynamic rendering on this static site.");
+  const mw = read("middleware.ts");
+  return mw.includes("script-src-attr 'none'") && mw.includes("'nonce-")
+    ? pass()
+    : warn("Script nonce or attribute restriction missing", "Verify the CSP on a built page.");
 });
 
 check("HDR-04", "Headers", "medium", "Preview deployments are not indexable", () => {

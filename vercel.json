@@ -1,0 +1,1 @@
+{"framework":"nextjs","installCommand":"npx --yes pnpm@9.15.9 install --frozen-lockfile --config.node-linker=hoisted","buildCommand":"npx --yes pnpm@9.15.9 build"}

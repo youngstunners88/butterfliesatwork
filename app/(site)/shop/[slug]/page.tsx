@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
@@ -7,9 +8,8 @@ import { Container } from "@/components/ui";
 import { getProduct, getProducts } from "@/lib/content";
 import { serializeJsonLd, siteUrl } from "@/lib/utils";
 
-export async function generateStaticParams() {
-  return (await getProducts("beaded")).map((p) => ({ slug: p.slug }));
-}
+// Next must render the product document with the nonce from this request.
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -34,6 +34,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   const { slug } = await params;
   const product = (await getProduct(slug));
   if (!product || product.category !== "beaded") notFound();
@@ -63,7 +64,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
   return (
     <div className="wash-warm grain relative">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
+      <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       <Container className="relative pt-6 pb-16 sm:pt-8">
         <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-1 text-sm text-muted">
           <Link href="/shop" className="hover:text-ink">

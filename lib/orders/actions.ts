@@ -1,17 +1,20 @@
 "use server";
 
+import { MAX_PROOF_BYTES, PROOF_TOO_LARGE } from "./proof-limit";
+import { createHash } from "node:crypto";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 import { getProduct, getSettings } from "@/lib/content";
-import { sniffFile, safeFilename } from "@/lib/files";
+import { prepareProof } from "./proof";
 import { sendEmail } from "@/lib/forms/email";
 import { rateLimit } from "@/lib/rate-limit";
 import { clientIp, headerSafe } from "@/lib/request";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { siteUrl } from "@/lib/utils";
 import { attachProof, createOrder, getOrder } from "./index";
-import { customerSchema, orderTotal, type OrderItem } from "./types";
+import { hasOrderAccess, paymentPath } from "./access";
+import { checkoutCustomerSchema, isPayable, orderTotal, type OrderItem } from "./types";
 
 export type CheckoutState =
   | {
@@ -35,7 +38,7 @@ const cartSchema = z
   .max(20);
 
 /* Durable, Cloudflare-aware throttle + optional Turnstile. */
-async function checkoutGuard(fd: FormData): Promise<CheckoutState> {
+async function checkoutGuard(values: Record<string, string>): Promise<CheckoutState> {
   const ip = await clientIp();
   const short = await rateLimit("checkout", ip, 8, 10 * 60);
   const long = await rateLimit("checkout-hour", ip, 24, 60 * 60);
@@ -43,14 +46,7 @@ async function checkoutGuard(fd: FormData): Promise<CheckoutState> {
     return {
       ok: false,
       message: "Too many attempts. Please try again in a few minutes, or message us on WhatsApp.",
-      values: Object.fromEntries(fd) as Record<string, string>,
-    };
-  }
-  if (!(await verifyTurnstile(fd.get("cf-turnstile-response"), ip, "checkout"))) {
-    return {
-      ok: false,
-      message: "The spam check didn't complete. Please try again, or message us on WhatsApp.",
-      values: Object.fromEntries(fd) as Record<string, string>,
+      values,
     };
   }
   return null;
@@ -69,23 +65,62 @@ function itemsTable(items: OrderItem[]) {
 }
 
 export async function placeOrder(_prev: CheckoutState, fd: FormData): Promise<CheckoutState> {
-  const values = Object.fromEntries(fd) as Record<string, string>;
+  const fields = ["name", "email", "phone", "address", "city", "province", "postalCode", "notes", "marketingOptIn"];
+  const values = Object.fromEntries(fields.map((field) => [field, String(fd.get(field) ?? "").slice(0, 1001)]));
 
   // honeypot
   if (String(fd.get("company") ?? "") !== "") redirect("/thank-you?type=order");
-  const limited = await checkoutGuard(fd);
+  const limited = await checkoutGuard(values);
   if (limited) return limited;
 
   // 1. cart -> real products
   let cartRaw: unknown;
   try {
-    cartRaw = JSON.parse(String(fd.get("items") ?? "[]"));
+    const raw = String(fd.get("items") ?? "[]");
+    if (raw.length > 8000) throw new Error("Basket payload too large");
+    cartRaw = JSON.parse(raw);
   } catch {
     return { ok: false, message: "Your basket couldn't be read. Please refresh and try again." };
   }
   const cart = cartSchema.safeParse(cartRaw);
   if (!cart.success || cart.data.length === 0) {
     return { ok: false, message: "Your basket is empty." };
+  }
+
+  // 2. customer
+  const parsed = checkoutCustomerSchema.safeParse({
+    name: values.name ?? "",
+    email: values.email ?? "",
+    phone: values.phone ?? "",
+    address: values.address ?? "",
+    city: values.city ?? "",
+    province: values.province ?? "",
+    postalCode: values.postalCode ?? "",
+    notes: values.notes ?? "",
+    marketingOptIn: values.marketingOptIn === "on",
+  });
+  if (!parsed.success) {
+    const errors: Record<string, string> = {};
+    for (const i of parsed.error.issues) errors[String(i.path[0] ?? "form")] ??= i.message;
+    return { ok: false, errors, values };
+  }
+
+  const requestKey = z.uuidv4().safeParse(fd.get("checkoutKey"));
+  if (!requestKey.success) return { ok: false, message: "Refresh checkout and try again.", values };
+  const hash = (value: string) => createHash("sha256").update(value).digest("hex");
+  // The browser's checkout key is a crypto.randomUUID() v4. Use it in full as the order
+  // reference/id: 122 bits of randomness, 40 chars with the BAW- prefix, still idempotent
+  // for double submits, and long enough to be unguessable. Never use a short/sequential ref.
+  const id = `BAW-${requestKey.data.toUpperCase()}`;
+  const checkoutFingerprint = hash(JSON.stringify([cart.data, parsed.data]));
+  const previous = await getOrder(id);
+  if (previous) {
+    const path = previous.checkoutFingerprint === checkoutFingerprint ? paymentPath(previous) : null;
+    if (path) redirect(path);
+    return { ok: false, message: "This checkout already went through. Check your receipt or open a new basket.", values };
+  }
+  if (!(await verifyTurnstile(fd.get("cf-turnstile-response"), await clientIp(), "checkout"))) {
+    return { ok: false, message: "The spam check didn't complete. Please try again, or message us on WhatsApp.", values };
   }
 
   const items: OrderItem[] = [];
@@ -105,38 +140,23 @@ export async function placeOrder(_prev: CheckoutState, fd: FormData): Promise<Ch
     });
   }
 
-  // 2. customer
-  const parsed = customerSchema.safeParse({
-    name: values.name ?? "",
-    email: values.email ?? "",
-    phone: values.phone ?? "",
-    address: values.address ?? "",
-    city: values.city ?? "",
-    province: values.province ?? "",
-    postalCode: values.postalCode ?? "",
-    notes: values.notes ?? "",
-    marketingOptIn: values.marketingOptIn === "on",
-  });
-  if (!parsed.success) {
-    const errors: Record<string, string> = {};
-    for (const i of parsed.error.issues) errors[String(i.path[0] ?? "form")] ??= i.message;
-    return { ok: false, errors, values };
-  }
-
-  const s = (await getSettings());
+  const s = await getSettings();
   const subtotal = items.reduce((n, i) => n + i.price * i.quantity, 0);
 
-  let order;
+  let result;
   try {
-    order = await createOrder({ items, customer: parsed.data, subtotal });
-  } catch (e) {
-    console.error("[orders] could not save the order", e);
+    result = await createOrder({ id, checkoutFingerprint, items, customer: parsed.data, subtotal });
+  } catch {
+    console.error("[orders] could not save checkout");
     return {
       ok: false,
-      message: `We couldn't save your order just now. Please try again, or send it to us on WhatsApp and we'll take it down by hand.`,
+      message: "We couldn't save your order just now. Please try again, or send it to us on WhatsApp.",
       values,
     };
   }
+  const { order, created } = result;
+  const path = paymentPath(order)!;
+  if (!created) redirect(path);
 
   // 2b. mirror the order into the owner's Google Sheet, if they connected one.
   //     `after()` keeps the work alive past the response without delaying the customer.
@@ -190,12 +210,12 @@ export async function placeOrder(_prev: CheckoutState, fd: FormData): Promise<Ch
       itemsTable(items) +
       `<p><b>Subtotal ${money(subtotal)}.</b> Courier is quoted separately and paid by you.</p>` +
       `<p>Next: pay by EFT using <b>${esc(order.reference)}</b> as your reference. ${payLine()}</p>` +
-      `<p><a href="${siteUrl}/pay/${order.reference}">Open your payment page</a> for the bank details, QR code and proof upload.</p>` +
+      `<p><a href="${siteUrl}${path}">Open your payment page</a> for the bank details, QR code and proof upload.</p>` +
       `<p>${esc(s.responsePromise)}</p>` +
       `<p>With care,<br>${esc(s.businessName)}</p>`,
   });
 
-  redirect(`/pay/${order.reference}`);
+  redirect(path);
 }
 
 function payLine() {
@@ -205,7 +225,7 @@ function payLine() {
 }
 
 export type TrackState =
-  | { ok: true; order: { reference: string; status: string; total: number; itemCount: number; placed: string; hasProof: boolean; courierQuoted: boolean } }
+  | { ok: true; order: { reference: string; status: string; total: number; itemCount: number; placed: string; hasProof: boolean; courierQuoted: boolean; paymentMessage?: string } }
   | { ok: false; message: string }
   | null;
 
@@ -214,19 +234,27 @@ export async function trackOrder(_prev: TrackState, fd: FormData): Promise<Track
   const reference = String(fd.get("reference") ?? "").trim().slice(0, 40);
   const email = String(fd.get("email") ?? "").trim().slice(0, 200);
   if (!reference || !email) return { ok: false, message: "Enter your order number and the email you used." };
-  const found = await lookupOrder(reference, email);
+  const found = await findTrackedOrder(reference, email, true);
   if (!found) {
     return {
       ok: false,
       message: "We couldn't match that order number with that email. Check the confirmation from us, or message us on WhatsApp.",
     };
   }
-  return { ok: true, order: found };
+  const { legacyPaymentPath, ...summary } = found;
+  let paymentMessage: string | undefined;
+  if (legacyPaymentPath && (await rateLimit("legacy-payment-email", summary.reference, 2, 60 * 60, true)).ok) {
+    const sent = await sendEmail({
+      to: email.toLowerCase(),
+      subject: "Your Butterflies @ Work payment link",
+      html: `<p><a href="${siteUrl}${legacyPaymentPath}">Open your private payment page</a>.</p>`,
+    });
+    if (sent) paymentMessage = "We’ve emailed a private link to your payment page.";
+  }
+  return { ok: true, order: { ...summary, paymentMessage } };
 }
 
 export type ProofState = { ok: false; message?: string } | { ok: true; message: string } | null;
-
-const MAX_PROOF_BYTES = 6 * 1024 * 1024;
 
 export async function uploadProof(_prev: ProofState, fd: FormData): Promise<ProofState> {
   const ip = await clientIp();
@@ -237,33 +265,24 @@ export async function uploadProof(_prev: ProofState, fd: FormData): Promise<Proo
   }
 
   const id = String(fd.get("orderId") ?? "").trim().toUpperCase();
+  if (!/^[\w-]{43}$/.test(String(fd.get("orderKey") ?? ""))) return { ok: false, message: "Open the private link in your receipt to upload proof." };
+  const existing = await getOrder(id);
+  if (!existing || !hasOrderAccess(existing, fd.get("orderKey"))) return { ok: false, message: "Open the private link in your receipt to upload proof." };
+  if (existing.status === "cancelled") return { ok: false, message: "This order was cancelled. No payment or proof is due." };
+  if (!isPayable(existing)) return { ok: true, message: "This order is already marked paid. Thank you!" };
+
   const file = fd.get("proof");
   if (!(file instanceof File) || file.size === 0) return { ok: false, message: "Please choose a screenshot or PDF of your payment." };
-  if (file.size > MAX_PROOF_BYTES) return { ok: false, message: "That file is over 6 MB. Please send a smaller screenshot." };
+  if (file.size > MAX_PROOF_BYTES) return { ok: false, message: PROOF_TOO_LARGE };
 
-  // Cap uploads per order as well as per IP: a leaked screenshot link or an
-  // enumerating script should not be able to churn storage on one reference.
   const perOrder = await rateLimit("proof-order", id, 5, 60 * 60);
   if (!perOrder.ok) return { ok: false, message: "Too many uploads for this order. Please WhatsApp us the proof instead." };
 
-  const existing = await getOrder(id);
-  if (!existing) return { ok: false, message: "We couldn't find that order. Check the reference and try again." };
-  if (existing.payment.paidAt || ["paid", "making", "shipped", "delivered", "cancelled"].includes(existing.status)) {
-    return { ok: true, message: "This order is already marked paid — there's nothing else to send. Thank you!" };
-  }
+  const proof = await prepareProof(new Uint8Array(await file.arrayBuffer()));
+  if (!proof) return { ok: false, message: "Please upload a valid JPG, PNG, WebP or PDF file." };
 
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const safe = sniffFile(bytes);
-  if (!safe || !["image/jpeg", "image/png", "image/webp", "image/heic", "application/pdf"].includes(safe.contentType)) {
-    return { ok: false, message: "Please upload a JPG, PNG, WebP, HEIC photo or a PDF." };
-  }
-
-  const order = await attachProof(id, {
-    filename: safeFilename(file.name, `proof.${safe.ext}`),
-    contentType: safe.contentType,
-    bytes,
-  });
-  if (!order) return { ok: false, message: "We couldn't find that order. Check the reference and try again." };
+  const order = await attachProof(id, proof);
+  if (!order) return { ok: false, message: "This order no longer accepts uploads. Please contact us on WhatsApp if you need help." };
 
   const s = await getSettings();
   await sendEmail({
@@ -280,6 +299,14 @@ export async function uploadProof(_prev: ProofState, fd: FormData): Promise<Proo
  *  Requires the reference AND the email the order was placed with, so a guessed
  *  reference doesn't leak anyone's order. Rate-limited against enumeration. */
 export async function lookupOrder(reference: string, email: string) {
+  const result = await findTrackedOrder(reference, email, false);
+  if (!result) return null;
+  delete result.legacyPaymentPath;
+  return result;
+}
+
+async function findTrackedOrder(reference: string, email: string, legacyLink: boolean) {
+  if (typeof reference !== "string" || typeof email !== "string") return null;
   const ip = await clientIp();
   const allowed = await rateLimit("order-lookup", ip, 12, 10 * 60);
   if (!allowed.ok) return null;
@@ -287,6 +314,10 @@ export async function lookupOrder(reference: string, email: string) {
   const ref = reference.trim().toUpperCase().slice(0, 40);
   const addr = email.trim().toLowerCase().slice(0, 200);
   if (!/^BAW-[A-Z0-9-]+$/.test(ref) || !addr) return null;
+
+  // Extra per-IP+reference throttle slows enumeration of one order even below the IP cap.
+  const perReference = await rateLimit("order-lookup-ref", `${ip}:${ref}`, 6, 10 * 60);
+  if (!perReference.ok) return null;
 
   const order = await getOrder(ref);
   if (!order) return null;
@@ -299,5 +330,6 @@ export async function lookupOrder(reference: string, email: string) {
     placed: order.createdAt,
     hasProof: !!order.payment.proof,
     courierQuoted: order.courier !== null,
+    ...(legacyLink && !order.accessKey ? { legacyPaymentPath: paymentPath(order) ?? undefined } : {}),
   };
 }

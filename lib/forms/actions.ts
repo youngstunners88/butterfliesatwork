@@ -47,7 +47,7 @@ async function guard(scope: string, fd: FormData, action?: string): Promise<Form
 function toValues(fd: FormData) {
   const v: Record<string, string> = {};
   fd.forEach((val, key) => {
-    if (typeof val === "string" && key !== "company" && key !== "cf-turnstile-response") v[key] = val;
+    if (typeof val === "string" && key !== "company" && key !== "cf-turnstile-response" && !key.startsWith("$ACTION") && Object.keys(v).length < 30) v[key] = val.slice(0, 4000);
   });
   return v;
 }
@@ -82,15 +82,16 @@ export async function submitOrder(_prev: FormState, fd: FormData): Promise<FormS
     return { ok: false, errors: { description: "Tell us a bit about what you'd like made" }, values: toValues(fd) };
   }
   const product = d.item ? (await getProduct(d.item)) : undefined;
+  if (d.type === "product" && !product?.available) return { ok: false, errors: { item: "Please choose an available product." }, values: toValues(fd) };
   const s = (await getSettings());
   const itemLabel = product ? `${product.name} (R${product.price}${product.priceFrom ? "+" : ""})` : d.item || "Custom piece";
 
   const limited = await guard("form-order", fd, "order-request");
   if (limited) return limited;
 
-  let lead;
+  let result;
   try {
-    lead = await saveLead({
+    result = await saveLead({
       type: "order",
       name: d.name,
       phone: d.phone,
@@ -115,6 +116,9 @@ ${d.city}, ${d.province}, ${d.postalCode}` },
     console.error("[forms] could not save order lead", (e as Error).message);
     return { ok: false, message: FAIL, values: toValues(fd) };
   }
+
+  const { lead, created } = result;
+  if (!created) redirect(`/thank-you?type=${d.type === "custom" ? "custom" : "order"}`);
 
   const sent = await sendEmail({
     to: process.env.OWNER_EMAIL || s.email, // OWNER_EMAIL = optional override of settings.email
@@ -153,6 +157,10 @@ export async function submitBooking(_prev: FormState, fd: FormData): Promise<For
 
   const s = (await getSettings());
   const kind = dayKind(d.date)!;
+  const alternate = dayKind(d.altDate);
+  if (d.altDate && (!alternate || d.altDate <= today || s.openingHours[alternate].closed)) {
+    return { ok: false, errors: { altDate: "Please choose a future alternative date when we're open." }, values: toValues(fd) };
+  }
   if (s.openingHours[kind].closed) return { ok: false, errors: { date: "We're closed that day. Please choose another date." }, values: toValues(fd) };
   const slot = s.timeWindows.find((w) => w.label === d.timeWindow);
   if (!slot) return { ok: false, errors: { timeWindow: "Please choose one of the listed times" }, values: toValues(fd) };
@@ -160,14 +168,15 @@ export async function submitBooking(_prev: FormState, fd: FormData): Promise<For
     return { ok: false, errors: { timeWindow: `That time is outside our hours on that day (${s.bookingHours}). Please choose another.` }, values: toValues(fd) };
   }
   const service = (await getNailService(d.service));
+  if (!service) return { ok: false, errors: { service: "Please choose a listed service." }, values: toValues(fd) };
   const label = service ? `${service.name} (${servicePriceLabel(service)}, ~${service.durationMins} min)` : d.service;
 
   const limited = await guard("form-booking", fd, "nail-booking");
   if (limited) return limited;
 
-  let lead;
+  let result;
   try {
-    lead = await saveLead({
+    result = await saveLead({
       type: "booking",
       name: d.name,
       phone: d.phone,
@@ -189,6 +198,9 @@ export async function submitBooking(_prev: FormState, fd: FormData): Promise<For
     console.error("[forms] could not save booking lead", (e as Error).message);
     return { ok: false, message: FAIL, values: toValues(fd) };
   }
+
+  const { lead, created } = result;
+  if (!created) redirect("/thank-you?type=booking");
 
   const sent = await sendEmail({
     to: process.env.OWNER_EMAIL || s.email, // OWNER_EMAIL = optional override of settings.email
@@ -227,9 +239,9 @@ export async function submitContact(_prev: FormState, fd: FormData): Promise<For
   const limited = await guard("form-contact", fd, "contact");
   if (limited) return limited;
 
-  let lead;
+  let result;
   try {
-    lead = await saveLead({
+    result = await saveLead({
       type: "contact",
       name: d.name,
       phone: d.phone,
@@ -246,6 +258,9 @@ export async function submitContact(_prev: FormState, fd: FormData): Promise<For
     console.error("[forms] could not save contact lead", (e as Error).message);
     return { ok: false, message: FAIL, values: toValues(fd) };
   }
+
+  const { lead, created } = result;
+  if (!created) redirect("/thank-you?type=contact");
 
   const sent = await sendEmail({
     to: process.env.OWNER_EMAIL || s.email, // OWNER_EMAIL = optional override of settings.email

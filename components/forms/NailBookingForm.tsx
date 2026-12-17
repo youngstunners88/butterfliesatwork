@@ -60,7 +60,7 @@ export function NailBookingForm({
             options={slots.map((t) => ({ value: t.label, label: t.label }))}
           />
         </div>
-        <Field name="altDate" label="Alternative date" type="date" min={minDate} defaultValue={v.altDate} className="sm:max-w-[calc(50%-0.625rem)]" />
+        <Field name="altDate" label="Alternative date" type="date" min={minDate} defaultValue={v.altDate} error={e.altDate} className="sm:max-w-[calc(50%-0.625rem)]" />
         <Field name="suburb" label="Your suburb / area" autoComplete="address-level3" required defaultValue={v.suburb} error={e.suburb} placeholder="e.g. Randburg" />
       </fieldset>
 

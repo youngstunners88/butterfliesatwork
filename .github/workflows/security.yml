@@ -2,7 +2,7 @@ name: Security
 
 on:
   push:
-    branches: [main]
+    branches: [main, master]
   pull_request:
   schedule:
     # Mondays, 06:00 UTC — catches a new advisory even when nothing changed.
@@ -45,10 +45,14 @@ jobs:
       - name: TOTP vectors
         run: pnpm test:totp
 
+      - name: Checkout, owner and form regressions
+        run: NODE_ENV=production node scripts/cleanout.test.cjs
+
       - name: Type, lint and build
         run: |
           pnpm lint
           pnpm build
+          pnpm exec tsc --noEmit
 
       # Same checks as --live, against the build we just made, so a header or auth-guard
       # regression fails the pipeline without needing network access to production.
@@ -59,6 +63,7 @@ jobs:
             curl -fsS -o /dev/null http://127.0.0.1:3100/api/health && break
             sleep 1
           done
+          node scripts/storefront-links.mjs
           SECURITY_TARGET=http://127.0.0.1:3100 node scripts/security-audit.mjs --live --fail-on=high
           node scripts/redteam.mjs --target http://127.0.0.1:3100
 

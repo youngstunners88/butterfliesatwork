@@ -12,9 +12,9 @@ import { sendEmail } from "@/lib/forms/email";
  * password.
  *
  * Rules that make a 6-digit code safe here:
- *   - 10 minute expiry, single use, and it is deleted the moment it is used
+ *   - 10 minute expiry, single use, and it is invalidated when used
  *   - only the HMAC of the code is stored, never the digits
- *   - 5 wrong tries destroys the challenge, so 1-in-a-million becomes 1-in-200k with a lockout
+ *   - 5 wrong tries locks the challenge, so 1-in-a-million becomes 1-in-200k with a lockout
  *   - issuing a new code replaces the old one (no parallel valid codes)
  *   - issuing and guessing are both rate-limited per IP by the caller
  */
@@ -27,10 +27,14 @@ type Challenge = {
   hash: string;
   expiresAt: number;
   tries: number;
-  createdAt: string;
+  used?: boolean;
 };
 
-const secret = () => process.env.ADMIN_SESSION_SECRET ?? "insecure-dev-secret";
+function secret() {
+  const value = process.env.ADMIN_SESSION_SECRET;
+  if (!value || value.length < 32) throw new Error("Owner session secret is missing");
+  return value;
+}
 
 const hash = (id: string, code: string) =>
   crypto.createHmac("sha256", secret()).update(`${id}:${code}`).digest("hex");
@@ -44,56 +48,52 @@ export function maskEmail(address: string) {
   return `${name.slice(0, 1)}${"*".repeat(Math.max(2, name.length - 1))}@${domain}`;
 }
 
-export async function issueOtp(): Promise<{ id: string; code: string }> {
-  const id = crypto.randomBytes(18).toString("base64url");
-  const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
-  const record: Challenge = {
-    id,
-    hash: hash(id, code),
-    expiresAt: Date.now() + TTL_MS,
-    tries: 0,
-    createdAt: new Date().toISOString(),
-  };
-  await (await store()).set(KEY, JSON.stringify(record));
-  return { id, code };
+async function readChallenge() {
+  const stored = await (await store()).readVersion(KEY);
+  if (!stored) return null;
+  return { record: JSON.parse(stored.value) as Challenge, version: stored.version };
 }
 
-async function read(): Promise<Challenge | null> {
-  try {
-    const raw = await (await store()).get(KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Challenge;
-    if (!parsed?.id || !parsed?.hash) return null;
-    return parsed;
-  } catch {
-    return null;
+export async function issueOtp(previousId?: string) {
+  const s = await store();
+  const id = crypto.randomBytes(18).toString("base64url");
+  const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
+  const record: Challenge = { id, hash: hash(id, code), expiresAt: Date.now() + TTL_MS, tries: 0 };
+
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const current = await readChallenge();
+    if (previousId && (!current || current.record.id !== previousId || current.record.used ||
+      current.record.tries >= MAX_TRIES || Date.now() >= current.record.expiresAt)) return null;
+    if (await s.compareAndSet(KEY, current?.version ?? null, JSON.stringify(record))) return { id, code };
   }
+  return null;
 }
 
 export type OtpResult = "ok" | "bad" | "expired" | "locked";
 
 export async function consumeOtp(id: string, code: string): Promise<OtpResult> {
-  const record = await read();
-  if (!record || record.id !== id) return "expired";
-  if (Date.now() > record.expiresAt) {
-    await (await store()).del(KEY).catch(() => {});
-    return "expired";
+  const s = await store();
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const current = await readChallenge();
+    if (!current) return "expired";
+    const { record, version } = current;
+    if (record.id !== id || record.used || Date.now() >= record.expiresAt) return "expired";
+    if (record.tries >= MAX_TRIES) return "locked";
+
+    const expected = Buffer.from(record.hash, "hex");
+    const actual = Buffer.from(hash(id, code), "hex");
+    const matched = expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+    if (matched) {
+      record.used = true;
+      record.hash = "";
+    } else {
+      record.tries += 1;
+    }
+    if (await s.compareAndSet(KEY, version, JSON.stringify(record))) {
+      return matched ? "ok" : record.tries >= MAX_TRIES ? "locked" : "bad";
+    }
   }
-  if (record.tries >= MAX_TRIES) return "locked";
-
-  const expected = Buffer.from(record.hash, "hex");
-  const actual = Buffer.from(hash(id, code.trim()), "hex");
-  const matched = expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
-
-  if (!matched) {
-    record.tries += 1;
-    await (await store()).set(KEY, JSON.stringify(record)).catch(() => {});
-    return record.tries >= MAX_TRIES ? "locked" : "bad";
-  }
-
-  // Single use: burn it before the session is created.
-  await (await store()).del(KEY).catch(() => {});
-  return "ok";
+  return "expired";
 }
 
 export async function sendOtpEmail(code: string): Promise<boolean> {

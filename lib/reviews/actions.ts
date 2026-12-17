@@ -27,7 +27,7 @@ export async function submitReview(_prev: ReviewState, fd: FormData): Promise<Re
 
   const parsed = schema.safeParse({
     name: fd.get("name"),
-    context: fd.get("context"),
+    context: fd.get("context") ?? undefined,
     quote: fd.get("quote"),
     rating: fd.get("rating"),
   });
@@ -45,7 +45,7 @@ export async function submitReview(_prev: ReviewState, fd: FormData): Promise<Re
   }
 
   const review = await addReview(parsed.data);
-  await notifyOwnerOfReview(review);
+  if (review) await notifyOwnerOfReview(review);
 
   return {
     ok: true,

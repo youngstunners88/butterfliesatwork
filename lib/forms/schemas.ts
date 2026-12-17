@@ -1,3 +1,5 @@
+import { dayKind } from "@/lib/hours";
+import { PROVINCES } from "@/lib/forms/locations";
 import { z } from "zod";
 
 /**
@@ -6,8 +8,11 @@ import { z } from "zod";
  * them too. Every free-text field has an upper bound so a 10 MB body can never be stored or
  * emailed (security audit #6).
  */
-export const phone = z.string().trim().regex(/^[+\d][\d\s()-]{8,18}$/, "Please enter a valid phone number");
-export const optionalEmail = z.union([z.literal(""), z.email("Please enter a valid email")]);
+export const phone = z.string().trim().max(20).refine((value) => /^(?:0|\+27|27)[1-8]\d{8}$/.test(value.replace(/[\s()-]/g, "")), "Please enter a South African phone number");
+export const optionalEmail = z.union([z.literal(""), z.email("Please enter a valid email").max(254)]);
+
+const date = z.string().refine((value) => dayKind(value) !== null, "Please pick a valid date");
+const optionalDate = z.union([z.literal(""), date]).default("");
 
 export const orderSchema = z.object({
   type: z.enum(["product", "custom"]),
@@ -16,14 +21,14 @@ export const orderSchema = z.object({
   quantity: z.coerce.number().int().min(1, "At least 1").max(200, "For more than 200 pieces, message us on WhatsApp"),
   description: z.string().trim().max(2000).default(""),
   colours: z.string().trim().max(200).default(""),
-  neededBy: z.string().trim().max(20).default(""),
+  neededBy: optionalDate,
   budget: z.string().trim().max(40).default(""),
   name: z.string().trim().min(2, "Please tell us your name").max(120, "That name is too long"),
   phone,
   email: optionalEmail,
   address: z.string().trim().min(8, "We need a delivery address for the courier quote").max(300, "That address is too long"),
   city: z.string().trim().min(2, "Town or city please").max(120, "That city name is too long"),
-  province: z.string().trim().min(2, "Please choose a province").max(60, "That province name is too long"),
+  province: z.enum(PROVINCES),
   postalCode: z.string().trim().regex(/^\d{4}$/, "4-digit postal code"),
   notes: z.string().trim().max(1000).default(""),
   courierAck: z.literal("on", { error: "Please confirm you understand courier costs are extra" }),
@@ -31,9 +36,9 @@ export const orderSchema = z.object({
 
 export const bookingSchema = z.object({
   service: z.string().trim().min(1, "Please choose a service").max(120),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Please pick a date"),
+  date,
   timeWindow: z.string().trim().min(1, "Please choose a time").max(60),
-  altDate: z.string().max(20).default(""),
+  altDate: optionalDate,
   suburb: z.string().trim().min(2, "Which suburb/area are you in?").max(120, "That area name is too long"),
   name: z.string().trim().min(2, "Please tell us your name").max(120, "That name is too long"),
   phone,

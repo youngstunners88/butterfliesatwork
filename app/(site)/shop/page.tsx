@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import { SafeImage as Image } from "@/components/SafeImage";
 import Link from "next/link";
 import { Heart, Package, ShieldCheck, Sparkles } from "lucide-react";
 import { CatalogueGrid } from "@/components/shop/CatalogueGrid";

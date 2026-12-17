@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import localFont from "next/font/local";
 import { CartProvider } from "@/components/shop/CartProvider";
 import { OutboxProvider } from "@/components/OutboxProvider";
@@ -51,6 +52,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = { themeColor: "#fffbf7", width: "device-width", initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   const settings = (await getSettings());
   const home = (await getHome());
   const prices = (await getProducts()).filter((p) => p.available).map((p) => p.price);
@@ -88,12 +90,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             2) Netlify's edge injects an HTML comment (plus line breaks) into <head> on *.netlify.app; React then
                sees text it didn't render and throws hydration error #418. Strip comment/whitespace nodes first. */}
         <script
+          nonce={nonce}
           dangerouslySetInnerHTML={{
             __html:
               "document.documentElement.classList.add('js');for(var n=document.head.firstChild;n;){var x=n.nextSibling;if(n.nodeType===8||(n.nodeType===3&&!n.nodeValue.trim()))n.remove();n=x}",
           }}
         />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
+        <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       </head>
       <body className="min-h-dvh">
         <CartProvider>{children}</CartProvider>

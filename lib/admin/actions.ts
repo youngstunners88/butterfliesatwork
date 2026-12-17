@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
+  adminReady,
   clearOtpChallenge,
   createSession,
   destroySession,
@@ -27,17 +28,18 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function signIn(_prev: LoginState, fd: FormData): Promise<LoginState> {
   const password = String(fd.get("password") ?? "").slice(0, 200);
+  if (!(await adminReady())) return { ok: false, message: "Owner sign-in is unavailable right now." };
   if (!password) return { ok: false, message: "Enter your password." };
 
   // A single shared password is the whole security boundary: throttle guessing hard,
   // per IP, and again over a longer window.
   const ip = await clientIp();
-  const burst = await rateLimit("login", ip, 5, 15 * 60);
-  const daily = await rateLimit("login-hour", ip, 20, 60 * 60);
+  const burst = await rateLimit("login", ip, 5, 15 * 60, true);
+  const daily = await rateLimit("login-hour", ip, 20, 60 * 60, true);
   // Cross-IP backstop: even if an attacker rotates spoofed/source IPs, the whole site gets
   // a bounded number of guesses per window. Generous enough that one owner is never locked
   // out by a burst, but it caps distributed brute force (security audit #1/#5).
-  const global = await rateLimit("login-global", "all", 200, 60 * 60);
+  const global = await rateLimit("login-global", "all", 200, 60 * 60, true);
   if (!burst.ok || !daily.ok || !global.ok) {
     const mins = Math.max(1, Math.ceil(Math.max(burst.retryAfter, daily.retryAfter, global.retryAfter) / 60));
     return { ok: false, message: `Too many attempts. Try again in about ${mins} minute${mins === 1 ? "" : "s"}.` };
@@ -58,20 +60,22 @@ export async function signIn(_prev: LoginState, fd: FormData): Promise<LoginStat
 
   // Second factor: a 6-digit code mailed to the owner. Proves control of the inbox, so a
   // stolen password alone cannot open the dashboard.
-  const { id, code } = await issueOtp();
+  const challenge = await issueOtp();
+  if (!challenge) return { ok: false, message: "Sign-in is busy. Wait a moment and try again." };
+  const { id, code } = challenge;
   const sent = await sendOtpEmail(code);
   if (!sent) {
     return { ok: false, message: "We couldn't email your code just now. Wait a minute and try again." };
   }
   await setOtpChallenge(id);
-  redirect("/admin?code=1");
+  redirect("/owner-login?code=1");
 }
 
 /** Step two of sign-in: the code that arrived by email. */
 export async function verifySignInCode(_prev: LoginState, fd: FormData): Promise<LoginState> {
   const ip = await clientIp();
-  const burst = await rateLimit("otp-verify", ip, 10, 15 * 60);
-  const global = await rateLimit("otp-verify-global", "all", 120, 60 * 60);
+  const burst = await rateLimit("otp-verify", ip, 10, 15 * 60, true);
+  const global = await rateLimit("otp-verify-global", "all", 120, 60 * 60, true);
   if (!burst.ok || !global.ok) {
     const mins = Math.max(1, Math.ceil(Math.max(burst.retryAfter, global.retryAfter) / 60));
     return { ok: false, message: `Too many attempts. Try again in about ${mins} minute${mins === 1 ? "" : "s"}.` };
@@ -80,8 +84,8 @@ export async function verifySignInCode(_prev: LoginState, fd: FormData): Promise
   const id = await getOtpChallenge();
   if (!id) return { ok: false, message: "That sign-in expired. Enter your password again." };
 
-  const code = String(fd.get("code") ?? "").replace(/\D/g, "").slice(0, 6);
-  if (code.length !== 6) return { ok: false, message: "Enter the 6 digits from the email." };
+  const code = String(fd.get("code") ?? "").trim().replace(/^(\d{3}) (\d{3})$/, "$1$2");
+  if (!/^\d{6}$/.test(code)) return { ok: false, message: "Enter the 6 digits from the email." };
 
   const result = await consumeOtp(id, code);
   if (result === "ok") {
@@ -102,24 +106,28 @@ export async function verifySignInCode(_prev: LoginState, fd: FormData): Promise
 }
 
 /** Send a fresh code without restarting, for when the email is slow or the code expired. */
-export async function resendSignInCode(_prev: LoginState, _fd: FormData): Promise<LoginState> {
+export async function resendSignInCode(): Promise<LoginState> {
+  const previous = await getOtpChallenge();
+  if (!previous) return { ok: false, message: "That sign-in expired. Enter your password again." };
   const ip = await clientIp();
-  const limited = await rateLimit("otp-send", ip, 5, 15 * 60);
+  const limited = await rateLimit("otp-send", ip, 5, 15 * 60, true);
   if (!limited.ok) {
     const mins = Math.max(1, Math.ceil(limited.retryAfter / 60));
     return { ok: false, message: `Too many codes requested. Try again in about ${mins} minute${mins === 1 ? "" : "s"}.` };
   }
-  const { id, code } = await issueOtp();
+  const challenge = await issueOtp(previous);
+  if (!challenge) return { ok: false, message: "That sign-in expired. Enter your password again." };
+  const { id, code } = challenge;
+  await setOtpChallenge(id);
   const sent = await sendOtpEmail(code);
   if (!sent) return { ok: false, message: "We couldn't email your code just now. Try again in a minute." };
-  await setOtpChallenge(id);
   return { ok: false, message: "New code sent. It expires in 10 minutes." };
 }
 
 export async function signOut() {
   await destroySession();
   await clearOtpChallenge();
-  redirect("/admin");
+  redirect("/owner-login");
 }
 
 async function requireAdmin() {
@@ -131,7 +139,7 @@ export async function changeStatus(fd: FormData) {
   const id = String(fd.get("id") ?? "");
   const status = String(fd.get("status") ?? "") as OrderStatus;
   if (!ORDER_STATUSES.includes(status)) return;
-  const note = String(fd.get("note") ?? "");
+  const note = String(fd.get("note") ?? "").slice(0, 500);
   await advanceOrder(id, status, note || `Set to ${status} by the owner`);
   revalidatePath("/admin");
   revalidatePath(`/admin/orders/${id}`);
@@ -182,7 +190,7 @@ export async function changePassword(_prev: SecurityState, fd: FormData): Promis
   const confirm = String(fd.get("confirm") ?? "").slice(0, 200);
 
   const ip = await clientIp();
-  const limited = await rateLimit("password-change", ip, 5, 15 * 60);
+  const limited = await rateLimit("password-change", ip, 5, 15 * 60, true);
   if (!limited.ok) {
     const mins = Math.max(1, Math.ceil(limited.retryAfter / 60));
     return { ok: false, message: `Too many attempts. Try again in about ${mins} minute${mins === 1 ? "" : "s"}.` };
@@ -203,11 +211,11 @@ export async function changePassword(_prev: SecurityState, fd: FormData): Promis
   // Changing the password bumps the credential epoch, which invalidates every existing
   // session cookie — including this one. Send the owner back to sign in again.
   await destroySession();
-  redirect("/admin?changed=1");
+  redirect("/owner-login?changed=1");
 }
 
 /** Abandon a pending code and go back to the password step. */
 export async function cancelSignIn() {
   await clearOtpChallenge();
-  redirect("/admin");
+  redirect("/owner-login");
 }

@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
+import { sameOrigin } from "@/lib/request";
 import { getSettings } from "@/lib/content";
 import { settingsSchema } from "@/lib/content/schema";
 import { writeOverride } from "@/lib/content/overrides";
@@ -29,6 +30,7 @@ function normalise(raw: string): string | null {
 }
 
 export async function POST(request: Request) {
+  if (!sameOrigin(request)) return new Response("Forbidden", { status: 403 });
   const secret = process.env.ADMIN_SESSION_SECRET ?? "";
   if (secret.length < 32) return NextResponse.json({ ok: false, error: "Admin session secret is not configured." }, { status: 503 });
 

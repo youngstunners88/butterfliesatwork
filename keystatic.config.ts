@@ -19,7 +19,7 @@ const hoursField = (label: string) =>
   );
 
 export default config({
-  storage: isProd ? { kind: "github", repo: { owner: "OWNER", name: "butterflies-at-work" } } : { kind: "local" },
+  storage: isProd ? { kind: "github", repo: { owner: "youngstunners88", name: "butterflies-at-work" } } : { kind: "local" },
   ui: {
     brand: { name: "Butterflies @ Work" },
     navigation: { Shop: ["products"], Nails: ["nailServices"], Gallery: ["gallery"], "Site text": ["settings", "home", "customOrders", "about", "testimonials"] },

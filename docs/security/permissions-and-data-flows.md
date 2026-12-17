@@ -13,17 +13,17 @@ Who can reach each resource, how that is verified, and what a compromise would e
 
 | Resource | Verification | What it exposes | Abuse bound |
 | --- | --- | --- | --- |
-| `/`, `/shop`, `/shop/[slug]`, `/about-contact`, `/nails`, `/our-work`, `/privacy`, `/terms` | none — public content | catalogue, prices, policy text | static/ISR, no writes |
+| `/`, `/shop`, `/shop/[slug]`, `/about-contact`, `/nails`, `/our-work`, `/privacy`, `/terms` | none — public content | catalogue, prices, policy text | server-rendered with a per-response nonce, no writes |
 | `POST /api/track` | `sameOrigin` + bot UA filter + 120/min per IP (in-process) | nothing (writes an aggregate count) | bounded strings, no PII stored |
 | `POST /api/outbox` | `sameOrigin` + 12/10 min per IP | replays the three enquiry actions | same validation as the forms |
 | `/api/media/products/<slug>/<file>` | path regex + exact key lookup | one published product photo | immutable, no listing |
 | `/api/health` | none | `{ok, service}` only | tiny response |
-| `/pay/[ref]` | the reference itself is the secret | bank details, total, proof upload for *that* order | reference is `BAW-YYMMDD-XXXXXX` (32^6, random) |
+| `/pay/[ref]` | order-specific 256-bit key in the receipt link | bank details, total, proof upload for *that* order | 30/10 min per IP, private no-store, no referrer |
 | `/track` | reference **and** email must match | status, total, item count | 12/10 min per IP in `lookupOrder` |
-| `askFlutter()` | 20/10 min + 60/h per IP | catalogue answers | no tools, no order data |
+| `askFlutter()` | 20/10 min + 60/h per IP | catalogue answers | no model tools, order lookup stays server-side; 200 model requests/h globally |
 | `submitOrder` / `submitBooking` / `submitContact` | zod + honeypot + 5/10 min + 20/h + Turnstile | saves a lead, emails the owner | rate limited before any work |
-| `submitReview` | zod + rate limit | a pending review | not published until approved |
-| `uploadProof` | 10/h per IP, 5/h per order, status gate, magic-byte sniff | attaches one file to a known reference | no overwrite once paid |
+| `submitReview` | zod + honeypot + rate limit + Turnstile | a pending review | not published until approved |
+| `uploadProof` | private order key, 10/h per IP, 5/h per order, payable status, decoded image or PDF checks | attaches one private proof to its order | paid and cancelled orders reject changes |
 
 ### Owner only
 
@@ -41,7 +41,7 @@ Who can reach each resource, how that is verified, and what a compromise would e
 | Service | Credential | Reaches | Notes |
 | --- | --- | --- | --- |
 | Vercel Blob | `BLOB_READ_WRITE_TOKEN` / store id | orders, leads, proofs, overrides, analytics | private store; reads only through authenticated routes |
-| Resend | `RESEND_API_KEY` | outbound mail | domain currently **unverified** |
+| Resend | `RESEND_API_KEY` | outbound mail | production delivery and sender verification require owner access |
 | Groq / OpenRouter / AI Gateway | provider keys | outbound model calls | server-only; never in the client bundle |
 | Cloudflare Turnstile | secret | siteverify | fails closed when configured |
 | Google Sheets webhook | owner-set URL | outbound POST after an order | SSRF is owner-only; still validate the URL shape if this ever becomes multi-user |
@@ -50,16 +50,16 @@ Who can reach each resource, how that is verified, and what a compromise would e
 
 | Key | Content | PII | Retention |
 | --- | --- | --- | --- |
-| `orders/<id>.json` | customer, address, items, status, timeline | **yes** | accounting period |
-| `orders/<id>/proof-*` | payment screenshot/PDF | **yes** | until payment confirmed + record period |
-| `leads/LD-*.json` | name, phone, email, message | **yes** | until handled + a short tail |
+| `orders/<id>/order.json` | customer, address, items, status, timeline | **yes** | accounting period |
+| `orders/<id>/proof-*` | payment screenshot/PDF | **yes** | replacement/deletion is implemented; closed-order expiry awaits policy |
+| `leads/LD-*.json` | name, phone, email, message | **yes** | manual deletion; schedule awaits policy |
 | `content/overrides.json` | owner edits | no | until replaced |
 | `media/products/*` | product photos | no | until replaced |
 | `connectors/settings` | Sheets URL, courier template | no | until replaced |
-| `analytics/YYYY-MM-DD` | page counts, referrer host, hashed visitor keys | pseudonymous | rolling |
-| `rl/<scope>/<day>` | hashed IP counters | pseudonymous | one day |
+| `analytics/YYYY-MM-DD` | page counts, referrer host, hashed visitor keys | pseudonymous | no automatic purge configured in source |
+| `rl/<scope>/<day>` | hashed IP counters | pseudonymous | counter windows expire; daily files have no automatic purge |
 
-Deletion request: remove the `orders/<id>.json`, its `proof-*` key, and any `leads/` entry;
+Deletion request: remove the `orders/<id>/order.json`, its `proof-*` key, and any `leads/` entry;
 they are independent blobs, so a script must delete each explicitly.
 
 ---
@@ -71,15 +71,15 @@ Every path from user input to a sensitive sink.
 | Input | Entry | Validation | Sink | Verdict |
 | --- | --- | --- | --- | --- |
 | Checkout cart JSON | hidden field → `placeOrder` | `cartSchema` (slug ≤80, qty 1–20, ≤20 lines), then **price/stock re-read** from content | order record, email | safe — the browser cannot set a price |
-| Customer name/address/notes | checkout form | `customerSchema` (zod), length caps | Blob JSON, email HTML (**escaped**) | safe |
+| Customer name/address/notes | checkout form | `checkoutCustomerSchema` (zod), length caps | Blob JSON, email HTML (**escaped**) | safe |
 | Order reference | `/pay/[ref]`, `/track`, proof upload | `^BAW-[A-Z0-9-]+$`, uppercase, ≤40 | Blob key, lookup | safe |
 | Email | `/track`, assistant lookup | slice ≤200, lowercased, exact match against stored email | comparison only | safe |
-| Uploaded proof | multipart | ≤6 MB, `sniffFile()` magic bytes (JPEG/PNG/WebP/HEIC/PDF), extension from sniff, filename sanitised | private Blob, `nosniff` on read | safe |
+| Uploaded proof | multipart | ≤6 MB, images decoded and re-encoded as WebP without metadata; PDF header and end marker checked | private Blob, attachment-only download with `nosniff` and sandbox | safe |
 | Product image | admin multipart | ≤8 MB, sniffed, slugified path | private Blob under `media/products/<slug>/` | safe |
 | Content fields | admin forms | zod schemas per document | public pages (React escapes) | safe today; a rich-text field would need sanitising |
 | Review text | public form | zod + length, stored pending | public page after approval (escaped) | safe |
 | Assistant message | server action | trim ≤600, rate limited, no tools | LLM prompt + retrieval | prompt-injection possible, but no privileged action |
-| `x-forwarded-for` / `cf-connecting-ip` | headers | platform header preferred; `cleanIp()` charset + length; Cloudflare only when `TRUST_CLOUDFLARE=1` | rate-limit key (hashed) | safe on Vercel; direct-to-origin is the caveat |
+| platform IP / `cf-connecting-ip` | headers | `cleanIp()` charset/length; public forwarded headers ignored; Cloudflare explicitly enabled only on a locked origin | rate-limit key (hashed) | safe on Vercel; direct-to-origin is the caveat |
 | WhatsApp number | HMAC endpoint | normalise to E.164-ish, zod | public content | owner-only |
 | Sheets URL | admin connector | string, used in server-side `fetch` | outbound request | owner-only SSRF; acceptable single-owner |
 | CSV export | admin download | cells prefixed when starting `= + - @` | spreadsheet | safe |

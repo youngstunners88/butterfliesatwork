@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { bumpTries, outboxCount, readOutbox, removeItem } from "@/lib/outbox";
+import { Turnstile } from "@/components/forms/Turnstile";
+import { bumpTries, readOutbox, removeItem, type OutboxItem } from "@/lib/outbox";
 
 /**
  * App-wide offline awareness + outbox flusher.
@@ -9,34 +10,45 @@ import { bumpTries, outboxCount, readOutbox, removeItem } from "@/lib/outbox";
  *  - replays queued enquiries to /api/outbox on reconnect (and periodically while online)
  * Mounted once in the root layout. Pure client; never blocks rendering.
  */
+const CHALLENGE = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
+const ACTION = { order: "order-request", booking: "nail-booking", contact: "contact" } as const;
+
 export function OutboxProvider() {
   const [online, setOnline] = useState(true);
-  const [queued, setQueued] = useState(0);
+  const [items, setItems] = useState<OutboxItem[]>([]);
+  const [blocked, setBlocked] = useState(false);
+  const queued = items.length;
   const [sending, setSending] = useState(false);
   const flushing = useRef(false);
 
-  const refresh = useCallback(() => setQueued(outboxCount()), []);
+  const refresh = useCallback(() => setItems(readOutbox()), []);
 
-  const flush = useCallback(async () => {
+  const flush = useCallback(async (token?: string, checkedId?: string) => {
     if (flushing.current || typeof navigator === "undefined" || !navigator.onLine) return;
     const items = readOutbox();
-    if (!items.length) return;
+    if (!items.length || (CHALLENGE && (!token || items[0].id !== checkedId))) return;
     flushing.current = true;
     setSending(true);
-    for (const item of items) {
+    for (const item of CHALLENGE ? items.slice(0, 1) : items) {
       try {
         const res = await fetch("/api/outbox", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ kind: item.kind, fields: item.fields }),
+          body: JSON.stringify({ kind: item.kind, fields: item.fields, token }),
         });
         const data = await res.json().catch(() => ({}));
         // A 403 is a configuration/deployment problem, not a bad payload: keep the enquiry
         // and retry rather than deleting something the customer believed was saved.
-        if (data?.ok || (data?.drop && res.status !== 403)) removeItem(item.id);
-        else bumpTries(item.id);
+        if (data?.ok || (data?.drop && res.status !== 403)) {
+          removeItem(item.id);
+          setBlocked(false);
+        } else {
+          bumpTries(item.id);
+          setBlocked(true);
+        }
       } catch {
-        bumpTries(item.id); // still offline / transport failed — keep for next time
+        bumpTries(item.id);
+        setBlocked(true);
       }
     }
     flushing.current = false;
@@ -49,6 +61,7 @@ export function OutboxProvider() {
     refresh();
     const goOnline = () => {
       setOnline(true);
+      refresh();
       flush();
     };
     const goOffline = () => setOnline(false);
@@ -74,15 +87,25 @@ export function OutboxProvider() {
     };
   }, [flush, refresh]);
 
+  const first = items[0];
+  const firstId = first?.id;
+  const checked = useCallback((token: string) => {
+    if (firstId) void flush(token, firstId);
+  }, [firstId, flush]);
+
   if (online && queued === 0) return null;
 
   const text = !online
     ? queued > 0
-      ? `You’re offline. ${queued} ${queued === 1 ? "enquiry is" : "enquiries are"} saved on this device and will send automatically when you reconnect.`
-      : "You’re offline. Saved pages and your basket still work; anything you send is kept until you reconnect."
+      ? `You’re offline. ${queued} ${queued === 1 ? "enquiry is" : "enquiries are"} saved in this tab until you reconnect.`
+      : "You’re offline. Saved pages and your basket still work. You can save enquiries in this tab for up to an hour."
     : sending
       ? `Sending ${queued} saved ${queued === 1 ? "enquiry" : "enquiries"}…`
-      : `${queued} ${queued === 1 ? "enquiry" : "enquiries"} saved on this device — sending now.`;
+      : blocked
+        ? "We couldn’t send your saved enquiry yet."
+        : CHALLENGE
+          ? "Complete the spam check to send your saved enquiry."
+          : `${queued} ${queued === 1 ? "enquiry" : "enquiries"} saved in this tab.`;
 
   return (
     <div
@@ -93,6 +116,12 @@ export function OutboxProvider() {
       }`}
     >
       {text}
+      {online && CHALLENGE && first && !blocked && (
+        <Turnstile key={first.id} action={ACTION[first.kind]} onToken={checked} />
+      )}
+      {online && CHALLENGE && blocked && (
+        <button type="button" className="ml-2 underline" onClick={() => setBlocked(false)}>Try again</button>
+      )}
     </div>
   );
 }

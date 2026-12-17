@@ -28,25 +28,27 @@ export type Lead = {
 };
 
 const key = (id: string) => `leads/${id}.json`;
-const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const DEDUP_MS = 10 * 60 * 1000;
 
-export function newLeadId(now = new Date()) {
-  const d = now.toISOString().slice(0, 10).replace(/-/g, "").slice(2);
-  const rand = Array.from(crypto.randomBytes(5))
-    .map((b) => alphabet[b % alphabet.length])
-    .join("");
-  return `LD-${d}-${rand}`;
-}
-
-export async function saveLead(input: Omit<Lead, "id" | "createdAt" | "handledAt">): Promise<Lead> {
-  const lead: Lead = {
-    ...input,
-    id: newLeadId(),
-    createdAt: new Date().toISOString(),
-    handledAt: null,
+export async function saveLead(input: Omit<Lead, "id" | "createdAt" | "handledAt">) {
+  const now = new Date();
+  const period = Math.floor(now.getTime() / DEDUP_MS);
+  const fingerprint = crypto.createHash("sha256").update(JSON.stringify(input)).digest("hex").slice(0, 20).toUpperCase();
+  const idFor = (window: number) => {
+    const date = new Date(window * DEDUP_MS).toISOString().slice(2, 10).replaceAll("-", "");
+    return `LD-${date}-${window.toString(36).toUpperCase()}-${fingerprint}`;
   };
-  await (await store()).set(key(lead.id), JSON.stringify(lead));
-  return lead;
+  const s = await store();
+  const previous = await s.readVersion(key(idFor(period - 1)));
+  if (previous) {
+    const lead: Lead = JSON.parse(previous.value);
+    if (now.getTime() - Date.parse(lead.createdAt) < DEDUP_MS) return { lead, created: false };
+  }
+  const lead: Lead = { ...input, id: idFor(period), createdAt: now.toISOString(), handledAt: null };
+  if (await s.compareAndSet(key(lead.id), null, JSON.stringify(lead))) return { lead, created: true };
+  const existing = await s.readVersion(key(lead.id));
+  if (!existing) throw new Error("Lead changed concurrently");
+  return { lead: JSON.parse(existing.value) as Lead, created: false };
 }
 
 export async function getLead(id: string): Promise<Lead | null> {

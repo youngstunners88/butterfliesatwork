@@ -50,13 +50,13 @@ export async function verifyPassword(password: string, stored: string | undefine
 
 /** Async form: the owner may have rotated the password from the dashboard. */
 export async function adminReady() {
-  const hash = await effectivePasswordHash();
+  const hash = await effectivePasswordHash().catch(() => undefined);
   return Boolean(hash) && (process.env.ADMIN_SESSION_SECRET ?? "").length >= 32;
 }
 
 /** Verify a sign-in attempt against the effective credential (dashboard override or env). */
 export async function verifyAdminPassword(password: string) {
-  return verifyPassword(password, await effectivePasswordHash());
+  return verifyPassword(password, await effectivePasswordHash().catch(() => undefined));
 }
 
 /** Short, non-reversible token binding a session to this deployment's credentials. */
@@ -111,7 +111,7 @@ export async function isSignedIn() {
   const raw = (await cookies()).get(COOKIE)?.value;
   if (!raw) return false;
   const [expires, print, signature] = raw.split(".");
-  if (!expires || !print || !signature) return false;
+  if (!/^\d{13}$/.test(expires ?? "") || !/^[\w-]{22}$/.test(print ?? "") || !/^[\w-]{43}$/.test(signature ?? "")) return false;
   const expected = sign(`${expires}.${print}`);
   if (expected.length !== signature.length) return false;
   if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature))) return false;
@@ -130,7 +130,7 @@ const OTP_TTL_S = 10 * 60;
 /** Remember which pending challenge belongs to this browser. Signed, so it cannot be swapped. */
 export async function setOtpChallenge(id: string) {
   const jar = await cookies();
-  jar.set(OTP_COOKIE, `${id}.${sign(`otp:${id}`)}`, {
+  jar.set(OTP_COOKIE, `${id}.${sign(`otp:${id}:${await fingerprint()}`)}`, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -141,13 +141,15 @@ export async function setOtpChallenge(id: string) {
 }
 
 export async function getOtpChallenge(): Promise<string | null> {
+  if (!(await adminReady())) return null;
   const raw = (await cookies()).get(OTP_COOKIE)?.value;
   if (!raw) return null;
   const dot = raw.lastIndexOf(".");
   if (dot < 1) return null;
   const id = raw.slice(0, dot);
   const signature = raw.slice(dot + 1);
-  const expected = sign(`otp:${id}`);
+  if (!/^[\w-]{24}$/.test(id) || !/^[\w-]{43}$/.test(signature)) return null;
+  const expected = sign(`otp:${id}:${await fingerprint()}`);
   if (expected.length !== signature.length) return null;
   if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature))) return null;
   return id;

@@ -1,11 +1,11 @@
 "use client";
 import { useState } from "react";
+import { PROVINCES } from "@/lib/forms/locations";
 import { submitOrder } from "@/lib/forms/actions";
 import { useOfflineForm } from "./useOfflineForm";
 import { Check, ErrorSummary, Field, FormMessage, Honeypot, Select, Submit, TextArea } from "./fields";
 import { Turnstile } from "./Turnstile";
 
-const PROVINCES = ["Gauteng", "Western Cape", "KwaZulu-Natal", "Eastern Cape", "Free State", "Limpopo", "Mpumalanga", "North West", "Northern Cape"];
 
 export type OrderableProduct = { slug: string; name: string; priceLabel: string; options: { name: string; values: string[] }[] };
 
@@ -64,7 +64,7 @@ export function OrderRequestForm({
             <TextArea name="description" label="Describe your piece" required defaultValue={v.description} error={e.description} placeholder="e.g. a bracelet and matching phone charm in gold and blush, for a birthday" />
             <div className="grid gap-5 sm:grid-cols-2">
               <Field name="colours" label="Colours" defaultValue={v.colours} />
-              <Field name="neededBy" label="Needed by" type="date" defaultValue={v.neededBy} />
+              <Field name="neededBy" label="Needed by" type="date" defaultValue={v.neededBy} error={e.neededBy} />
             </div>
             <Field name="budget" label="Budget (optional)" defaultValue={v.budget} maxLength={40} placeholder="Not sure yet is fine" />
           </>

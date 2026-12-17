@@ -85,8 +85,8 @@ pnpm redteam:browser                   # cart/auth/IDOR/prompt-injection in Chro
 pnpm redteam:heavy                     # load, slowloris, bombs, origin matrix (local only)
 pnpm gauntlet --rounds 3 --include-extreme   # everything, fresh server each round
 pnpm domain:recon butterfliesatwork.co.za   # DNS, TLS, email auth, panels
-pnpm store:backup --out .backups/$(date +%F)  # off-Vercel copy of orders, proofs, leads
-pnpm store:delete --email someone@example.com  # POPIA dry run
+pnpm store:backup --target vercel-blob --out /path/to/new-archive
+pnpm store:delete --target vercel-blob --email someone@example.test  # POPIA dry run
 ```
 
 The scanner is `scripts/security-audit.mjs`, has no dependencies, and is safe to run in CI.
@@ -97,10 +97,10 @@ or a `skip` (not applicable).
 
 ## Backups and deletion
 
-`pnpm store:backup` exports every key with a manifest, from Vercel Blob or the local store.
-Keep the archive off the Vercel account; test a restore quarterly into a throwaway directory.
-`pnpm store:delete --email … --yes` removes an order, its payment proofs and matching leads
-for a POPIA request. Details: `docs/security/backup-and-retention.md`.
+`pnpm store:backup` defaults to the local store without Blob configuration. Pass `--target vercel-blob` to export
+from a private Vercel store. Keep the archive encrypted and off the Vercel account and
+test a restore quarterly into a throwaway directory. For approved deletion requests,
+use the target-specific dry run and confirmation in the [backup and retention runbook](docs/security/backup-and-retention.md).
 
 ## If something goes wrong
 

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { BreakEven, BulkQuote, PriceBuilder } from "@/components/admin/Calculators";
 import { Container } from "@/components/ui";
 import { isSignedIn } from "@/lib/auth";
@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Pricing tools", robots: { index: fal
 export const dynamic = "force-dynamic";
 
 export default async function ToolsPage() {
-  if (!(await isSignedIn())) redirect("/admin");
+  if (!(await isSignedIn())) notFound();
 
   return (
     <Container className="py-8 sm:py-10">

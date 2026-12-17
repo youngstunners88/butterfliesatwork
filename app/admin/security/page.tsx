@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { Container } from "@/components/ui";
 import { isSignedIn } from "@/lib/auth";
 import { readCredentials } from "@/lib/admin/credentials";
@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Security", robots: { index: false, f
 export const dynamic = "force-dynamic";
 
 export default async function SecurityAdmin({ searchParams }: { searchParams: Promise<{ changed?: string }> }) {
-  if (!(await isSignedIn())) redirect("/admin");
+  if (!(await isSignedIn())) notFound();
 
   const { changed } = await searchParams;
   const creds = await readCredentials();

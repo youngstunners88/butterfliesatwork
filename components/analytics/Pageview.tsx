@@ -16,7 +16,15 @@ export function Pageview() {
     last.current = pathname;
     if (navigator.doNotTrack === "1" || (navigator as unknown as { globalPrivacyControl?: boolean }).globalPrivacyControl) return;
 
-    const body = JSON.stringify({ path: pathname, referrer: document.referrer });
+    if (/^\/(?:pay|track|admin|office|checkout|cart|keystatic)(?:\/|$)/.test(pathname)) return;
+    let referrer = "";
+    try {
+      const url = new URL(document.referrer);
+      if (url.origin !== location.origin) referrer = url.origin;
+    } catch {
+      /* No external referrer. */
+    }
+    const body = JSON.stringify({ path: pathname, referrer });
     try {
       if (navigator.sendBeacon) navigator.sendBeacon("/api/track", new Blob([body], { type: "application/json" }));
       else void fetch("/api/track", { method: "POST", body, headers: { "content-type": "application/json" }, keepalive: true });

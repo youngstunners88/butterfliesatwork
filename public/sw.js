@@ -10,7 +10,7 @@
  * Cart state lives in localStorage (components/shop/CartProvider) and form submissions made
  * offline are queued by components/OutboxProvider, so neither needs the worker.
  */
-const VERSION = "baw-v1";
+const VERSION = "baw-v2";
 const SHELL = `${VERSION}-shell`;
 const PAGES = `${VERSION}-pages`;
 const ASSETS = `${VERSION}-assets`;
@@ -19,11 +19,11 @@ const ASSETS = `${VERSION}-assets`;
 // (the basket is client-side), so they are safe to cache; /pay is NOT (per-order PII).
 const PRECACHE_PAGES = [
   "/", "/shop", "/our-work", "/nails", "/nails/book", "/custom-orders",
-  "/about-contact", "/track", "/cart", "/checkout", "/privacy", "/order",
+  "/about-contact", "/cart", "/checkout", "/privacy", "/order",
 ];
 const PRECACHE_SHELL = ["/offline", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
-const PRIVATE = /^\/(admin|api|keystatic|pay)(\/|$)/;
+const PRIVATE = /^\/(admin|office|api|keystatic|pay|track)(\/|$)/;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

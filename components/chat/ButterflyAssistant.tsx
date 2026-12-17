@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { SafeImage as Image } from "@/components/SafeImage";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { ArrowRight, MessageCircle, Send, X } from "lucide-react";
@@ -240,7 +240,7 @@ export function ButterflyAssistant({ contact }: { contact: Contact }) {
             {pending && (
               <div className="flex gap-1.5 pl-1" aria-label="Flutter is thinking">
                 {[0, 1, 2].map((i) => (
-                  <span key={i} className="h-2 w-2 animate-bounce rounded-full bg-rose/40" style={{ animationDelay: `${i * 120}ms` }} />
+                  <span key={i} className={`typing-dot typing-dot-${i} h-2 w-2 animate-bounce rounded-full bg-rose/40`} />
                 ))}
               </div>
             )}
@@ -255,7 +255,7 @@ export function ButterflyAssistant({ contact }: { contact: Contact }) {
                   id="bf-ref"
                   value={ref}
                   onChange={(e) => setRef(e.target.value)}
-                  placeholder="BAW-261129-A7F3K9"
+                  placeholder="BAW-3F2C1A7E-9D4B-4C61-8A2E-7B5D0F1C9E63"
                   className="mt-1 block w-full rounded-xl border border-line px-3 py-2 font-mono text-sm focus:border-rose focus:outline-none"
                 />
                 <label className="mt-2 block text-xs font-medium text-muted" htmlFor="bf-email">

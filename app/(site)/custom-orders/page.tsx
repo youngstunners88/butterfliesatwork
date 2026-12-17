@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import { SafeImage as Image } from "@/components/SafeImage";
 import { Clock } from "lucide-react";
 import { Price, ServiceAreaBadge, StickyCta } from "@/components/commerce";
 import { BeadDivider } from "@/components/brand/BeadDivider";
@@ -66,8 +66,8 @@ export default async function CustomOrdersPage() {
         <Container>
           <h2 id="examples-heading" className="text-3xl font-semibold">Ideas to start from</h2>
           <div className="mt-8 grid gap-10">
-            {items.map((p, i) => (
-              <article key={p.slug} id={p.slug} className="reveal grid scroll-mt-24 gap-6 md:grid-cols-[1fr_1.2fr] md:items-center md:gap-12" style={{ ["--i" as string]: i }}>
+            {items.map((p) => (
+              <article key={p.slug} id={p.slug} className="reveal grid scroll-mt-24 gap-6 md:grid-cols-[1fr_1.2fr] md:items-center md:gap-12">
                 <div className="sparkle relative aspect-[4/5] overflow-hidden rounded-[var(--radius-card)] bg-surface md:aspect-[4/3]">
                   <Image src={p.images[0].src} alt={p.images[0].alt} fill sizes="(min-width: 768px) 45vw, 92vw" className="object-cover" />
                 </div>

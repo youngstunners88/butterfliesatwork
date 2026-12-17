@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { CheckCircle2, Clock, Inbox, Mail, MessageCircle, Phone, Trash2 } from "lucide-react";
 import { Container } from "@/components/ui";
 import { isSignedIn } from "@/lib/auth";
@@ -87,7 +87,7 @@ function LeadCard({ lead }: { lead: Lead }) {
 }
 
 export default async function InboxPage() {
-  if (!(await isSignedIn())) redirect("/admin");
+  if (!(await isSignedIn())) notFound();
   const leads = await listLeads();
   const open = leads.filter((l) => !l.handledAt);
   const handled = leads.filter((l) => l.handledAt);

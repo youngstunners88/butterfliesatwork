@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { ArrowRight, Download, Search } from "lucide-react";
-import { AdminLogin } from "@/components/admin/AdminLogin";
 import { Container } from "@/components/ui";
-import { adminReady, getOtpChallenge, isSignedIn } from "@/lib/auth";
-import { maskEmail, recipient } from "@/lib/admin/otp";
+import { isSignedIn } from "@/lib/auth";
 import { listOrders } from "@/lib/orders";
 import { listLeads } from "@/lib/leads";
 import { ORDER_STATUSES, orderTotal, statusLabel, statusTone, type Order } from "@/lib/orders/types";
@@ -66,20 +65,8 @@ function Row({ order }: { order: Order }) {
 }
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string }> }) {
-  if (!(await isSignedIn())) {
-    const pending = await getOtpChallenge();
-    return (
-      <div className="wash-warm grain relative min-h-[80vh]">
-        <Container className="relative py-16">
-          <AdminLogin
-            configured={await adminReady()}
-            step={pending ? "code" : "password"}
-            emailHint={pending ? maskEmail(recipient()) : undefined}
-          />
-        </Container>
-      </div>
-    );
-  }
+  // Never reveal the dashboard or a login form here: unauthenticated callers get a 404.
+  if (!(await isSignedIn())) notFound();
 
   const { status = "all", q = "" } = await searchParams;
   const orders = await listOrders();

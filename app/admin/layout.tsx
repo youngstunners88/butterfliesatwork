@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { ButterflyMark } from "@/components/brand/ButterflyMark";
+import { isSignedIn } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: { default: "Owner dashboard", template: "%s · Owner dashboard" },
@@ -8,7 +10,9 @@ export const metadata: Metadata = {
 };
 
 /** A quiet, tool-like shell: no shop navigation, no marketing, nothing to click by accident. */
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  // Belt-and-braces: never render the owner shell (or a login prompt) without a real session.
+  if (!(await isSignedIn())) notFound();
   return (
     <div className="min-h-dvh bg-bg">
       <header className="border-b border-line bg-white">

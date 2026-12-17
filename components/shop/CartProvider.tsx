@@ -14,11 +14,13 @@ export type CartLine = {
 };
 
 const KEY = "baw.cart.v1";
+const CHECKOUT_KEY = "baw.checkout.v1";
 const MAX_QTY = 20;
 
 type CartContext = {
   lines: CartLine[];
   ready: boolean;
+  checkoutKey: string;
   count: number;
   subtotal: number;
   add: (line: Omit<CartLine, "quantity">, quantity?: number) => void;
@@ -49,10 +51,19 @@ function read(): CartLine[] {
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>([]);
+  const [checkoutKey, setCheckoutKey] = useState("");
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     setLines(read());
+    const fresh = crypto.randomUUID();
+    try {
+      const saved = sessionStorage.getItem(CHECKOUT_KEY);
+      sessionStorage.setItem(CHECKOUT_KEY, saved || fresh);
+      setCheckoutKey(saved || fresh);
+    } catch {
+      setCheckoutKey(fresh);
+    }
     setReady(true);
   }, []);
 
@@ -87,12 +98,23 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setLines((prev) => prev.filter((l) => lineKey(l) !== lineKey({ slug, option })));
   }, []);
 
-  const clear = useCallback(() => setLines([]), []);
+  const clear = useCallback(() => {
+    const fresh = crypto.randomUUID();
+    setCheckoutKey(fresh);
+    setLines([]);
+    try {
+      sessionStorage.setItem(CHECKOUT_KEY, fresh);
+      localStorage.removeItem(KEY);
+    } catch {
+      /* Storage may be unavailable. */
+    }
+  }, []);
 
   const value = useMemo<CartContext>(
     () => ({
       lines,
       ready,
+      checkoutKey,
       count: lines.reduce((n, l) => n + l.quantity, 0),
       subtotal: lines.reduce((n, l) => n + l.price * l.quantity, 0),
       add,
@@ -100,7 +122,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       remove,
       clear,
     }),
-    [lines, ready, add, setQuantity, remove, clear],
+    [lines, ready, checkoutKey, add, setQuantity, remove, clear],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

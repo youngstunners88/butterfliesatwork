@@ -110,6 +110,65 @@ body {
 .js .bead-divider.is-in path {
   stroke-dashoffset: 0;
 }
+/* Stagger the 21 beads without inline style attributes (CSP nonce-only style-src). */
+.bead-divider circle:nth-of-type(1) { --b: 0; }
+.bead-divider circle:nth-of-type(2) { --b: 1; }
+.bead-divider circle:nth-of-type(3) { --b: 2; }
+.bead-divider circle:nth-of-type(4) { --b: 3; }
+.bead-divider circle:nth-of-type(5) { --b: 4; }
+.bead-divider circle:nth-of-type(6) { --b: 5; }
+.bead-divider circle:nth-of-type(7) { --b: 6; }
+.bead-divider circle:nth-of-type(8) { --b: 7; }
+.bead-divider circle:nth-of-type(9) { --b: 8; }
+.bead-divider circle:nth-of-type(10) { --b: 9; }
+.bead-divider circle:nth-of-type(11) { --b: 10; }
+.bead-divider circle:nth-of-type(12) { --b: 11; }
+.bead-divider circle:nth-of-type(13) { --b: 12; }
+.bead-divider circle:nth-of-type(14) { --b: 13; }
+.bead-divider circle:nth-of-type(15) { --b: 14; }
+.bead-divider circle:nth-of-type(16) { --b: 15; }
+.bead-divider circle:nth-of-type(17) { --b: 16; }
+.bead-divider circle:nth-of-type(18) { --b: 17; }
+.bead-divider circle:nth-of-type(19) { --b: 18; }
+.bead-divider circle:nth-of-type(20) { --b: 19; }
+.bead-divider circle:nth-of-type(21) { --b: 20; }
+
+/* Fixed controls that sit above the host badge (--badge-h is set by JS CSSOM, allowed by CSP). */
+.wa-fab {
+  bottom: calc(max(1rem, env(safe-area-inset-bottom)) + var(--badge-h, 0px));
+}
+.sticky-cta {
+  padding-bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + var(--badge-h, 0px));
+}
+.typing-dot-1 { animation-delay: 120ms; }
+.typing-dot-2 { animation-delay: 240ms; }
+
+/* Last-resort error boundary (kept outside Tailwind theme so it still reads if CSS is missing). */
+.global-error-body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #fffbf7;
+  color: #3a2f2a;
+}
+.global-error-wrap {
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 4rem 1.25rem;
+  text-align: center;
+}
+.global-error-wrap h1 { font-size: 1.5rem; }
+.global-error-text { color: #6b5d57; line-height: 1.6; }
+.global-error-button {
+  margin-top: 1.5rem;
+  min-height: 2.75rem;
+  padding: 0 1.5rem;
+  border-radius: 9999px;
+  border: 0;
+  background: #e8a0b4;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
 
 /* ---------- Hero butterfly: papercraft hinge unfold ---------- */
 /* One transform animation per element (two on one element can't be composited):

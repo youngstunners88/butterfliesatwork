@@ -4,51 +4,7 @@ import type { NextConfig } from "next";
 // Next treat the whole home directory as the workspace root.
 const projectRoot = process.cwd();
 
-const isProd = process.env.NODE_ENV === "production";
-// `next start` is also NODE_ENV=production on localhost. Only upgrade requests when the
-// public URL is actually https (or the platform is a known https host), otherwise local QA
-// would try to load https://localhost.
-// Preview deployments get Vercel's toolbar (vercel.live). Production does not.
-const vercelLive = process.env.VERCEL_ENV === "preview";
-const vercelLiveOrigins = vercelLive ? " https://vercel.live" : "";
-
-const secureDeployment =
-  (process.env.NEXT_PUBLIC_SITE_URL ?? "").startsWith("https://") ||
-  process.env.VERCEL === "1" ||
-  process.env.NETLIFY === "true" ||
-  process.env.CF_PAGES === "1";
-
-/**
- * Security headers.
- *
- * `script-src` keeps 'unsafe-inline' because Next.js hydrates with inline bootstrap scripts
- * and the site's one tiny head script; everything else is locked to self. Turnstile is the
- * only third-party script allowed, and only its own frame/connect origins are opened.
- * `upgrade-insecure-requests` is production-only so localhost http still works.
- */
-const csp = [
-  "default-src 'self'",
-  "base-uri 'self'",
-  "object-src 'none'",
-  "frame-ancestors 'none'",
-  "form-action 'self' https://wa.me https://api.whatsapp.com",
-  "img-src 'self' data: blob:",
-  "font-src 'self' data:",
-  "style-src 'self' 'unsafe-inline'",
-  `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com${vercelLiveOrigins}${isProd ? "" : " 'unsafe-eval'"}`,
-  // React attaches listeners in JS; nothing in this app needs an inline on* handler.
-  // Blocking them removes a whole class of "stored XSS via an attribute" payloads.
-  "script-src-attr 'none'",
-  `connect-src 'self' https://challenges.cloudflare.com${vercelLiveOrigins}`,
-  `frame-src 'self' https://challenges.cloudflare.com${vercelLiveOrigins}`,
-  "media-src 'self'",
-  "manifest-src 'self'",
-  "worker-src 'self' blob:",
-  ...(secureDeployment ? ["upgrade-insecure-requests"] : []),
-].join("; ");
-
 const security = [
-  { key: "Content-Security-Policy", value: csp },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   // Legacy plugins (Flash/PDF) have no business fetching cross-domain policy files.
@@ -75,6 +31,14 @@ const privateHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   outputFileTracingRoot: projectRoot,
+  // Trace Sharp's native files in both the flat Vercel install and the pnpm
+  // virtual store. Avoid tracing through sharp's symlinked dependency directory.
+  outputFileTracingIncludes: {
+    "/pay/*": [
+      "./node_modules/@img/{sharp-linux-x64,sharp-libvips-linux-x64,colour}/**/*",
+      "./node_modules/.pnpm/@img+{sharp-linux-x64,sharp-libvips-linux-x64,colour}@*/node_modules/@img/**/*",
+    ],
+  },
   turbopack: { root: projectRoot },
   compress: true,
   // Proof-of-payment screenshots and owner product uploads are validated in code; the
@@ -94,6 +58,8 @@ const nextConfig: NextConfig = {
     // The brief-era catalogue lives at /beaded-crafts; /shop is the canonical route now.
     // Permanent redirects stop Google indexing two copies of every piece.
     return [
+      { source: "/custom", destination: "/custom-orders", statusCode: 301 },
+      { source: "/about", destination: "/about-contact", statusCode: 301 },
       { source: "/beaded-crafts", destination: "/shop", permanent: true },
       { source: "/beaded-crafts/:slug", destination: "/shop/:slug", permanent: true },
     ];
@@ -102,10 +68,15 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: security },
       // Never let a CDN or a shared browser cache hand one customer's pay page to another.
+      { source: "/office", headers: privateHeaders },
+      { source: "/track", headers: privateHeaders },
+      { source: "/api/outbox", headers: privateHeaders },
+      { source: "/api/keystatic/:path*", headers: privateHeaders },
+      { source: "/api/health", headers: privateHeaders },
       { source: "/admin/:path*", headers: privateHeaders },
       { source: "/api/admin/:path*", headers: privateHeaders },
       { source: "/keystatic/:path*", headers: privateHeaders },
-      { source: "/pay/:path*", headers: privateHeaders },
+      { source: "/pay/:path*", headers: [...privateHeaders, { key: "Referrer-Policy", value: "no-referrer" }] },
       { source: "/checkout", headers: privateHeaders },
       { source: "/cart", headers: privateHeaders },
       { source: "/api/track", headers: [{ key: "Cache-Control", value: "no-store, max-age=0" }] },

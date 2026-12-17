@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import { headers } from "next/headers";
+import { SafeImage as Image } from "@/components/SafeImage";
 import { ServiceList, StickyCta } from "@/components/commerce";
 import { BeadDivider } from "@/components/brand/BeadDivider";
 import { ButtonLink, Container, Eyebrow } from "@/components/ui";
@@ -14,6 +15,7 @@ export const metadata: Metadata = {
 };
 
 export default async function NailsPage() {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   const services = (await getNailServices());
   const settings = (await getSettings());
   const work = (await getGallery()).filter((g) => g.category === "nails").slice(0, 6);
@@ -37,7 +39,7 @@ export default async function NailsPage() {
   };
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
+      <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       {/* Area rule FIRST (brief §6) */}
       <div className="border-b border-sage/20 bg-sage-soft">
         <Container className="flex items-start gap-3 py-3.5 text-sage-ink">

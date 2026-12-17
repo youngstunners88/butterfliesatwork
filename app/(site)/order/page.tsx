@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import { SafeImage as Image } from "@/components/SafeImage";
 import { OrderRequestForm } from "@/components/forms/OrderRequestForm";
 import { Price } from "@/components/commerce";
 import { Container, PageIntro } from "@/components/ui";

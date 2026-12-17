@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { Container } from "@/components/ui";
 import { isSignedIn } from "@/lib/auth";
 import { getCustomers } from "@/lib/crm";
@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Customers", robots: { index: false, 
 export const dynamic = "force-dynamic";
 
 export default async function CrmPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  if (!(await isSignedIn())) redirect("/admin");
+  if (!(await isSignedIn())) notFound();
   const { q = "" } = await searchParams;
   const all = await getCustomers();
   const needle = q.trim().toLowerCase();

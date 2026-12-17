@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -15,6 +16,8 @@ import path from "node:path";
 export type StoreDriver = {
   /** Returns null when the key doesn't exist. */
   get(key: string): Promise<string | null>;
+  readVersion(key: string): Promise<{ value: string; version: string } | null>;
+  compareAndSet(key: string, version: string | null, value: string): Promise<boolean>;
   set(key: string, value: string): Promise<void>;
   del(key: string): Promise<void>;
   /** Key names only, no values. */
@@ -27,7 +30,7 @@ export type StoreDriver = {
 };
 
 const STORE_NAME = "baw-orders";
-const DATA_DIR = path.join(process.cwd(), ".data");
+const DATA_DIR = process.env.BAW_LOCAL_DATA_DIR ?? path.join(process.cwd(), ".data");
 
 /* --------------------------------------------------------------- selection */
 
@@ -47,17 +50,49 @@ export const onNetlify = Boolean(
 /* ------------------------------------------------------------------ vercel */
 
 async function vercel(): Promise<StoreDriver> {
-  const { put, del, list, get } = await import("@vercel/blob");
+  const { put, del, list, get, BlobPreconditionFailedError } = await import("@vercel/blob");
 
   const guard = <T>(p: Promise<T>, ms = 10000): Promise<T> =>
     Promise.race([p, new Promise<T>((_, reject) => setTimeout(() => reject(new Error(`blob timeout after ${ms}ms`)), ms))]);
 
   const streamText = async (stream: ReadableStream<Uint8Array>) => new Response(stream).text();
 
+  async function readVersion(key: string) {
+    // Blob can send a weak ETag for compressed JSON. Conditional writes need the strong
+    // version of these exact bytes. A signal also keeps Next from memoizing a retry's read.
+    const found = await get(key, {
+      access: "private",
+      useCache: false,
+      headers: { "accept-encoding": "identity" },
+      abortSignal: AbortSignal.timeout(10_000),
+    });
+    if (!found || found.statusCode !== 200) return null;
+    const version = found.blob.etag;
+    if (!version || version.startsWith("W/")) throw new Error("Missing strong blob version");
+    return { value: await streamText(found.stream), version };
+  }
+
   return {
     async has(key) {
       const { blobs } = await guard(list({ prefix: key, limit: 1 }));
       return blobs.some((b) => b.pathname === key);
+    },
+    readVersion,
+    async compareAndSet(key, version, value) {
+      try {
+        await guard(put(key, value, {
+          access: "private",
+          addRandomSuffix: false,
+          ...(version === null ? { allowOverwrite: false } : { ifMatch: version }),
+          contentType: "application/json",
+        }));
+        return true;
+      } catch (error) {
+        if (error instanceof BlobPreconditionFailedError) return false;
+        // A create-only conflict can be reported as an ordinary BlobError.
+        if (version === null && await readVersion(key)) return false;
+        throw error;
+      }
     },
     async get(key) {
       const found = await guard(get(key, { access: "private" }));
@@ -110,7 +145,7 @@ async function vercel(): Promise<StoreDriver> {
 
 async function netlify(): Promise<StoreDriver> {
   const { getStore } = await import("@netlify/blobs");
-  const store = getStore({ name: STORE_NAME });
+  const store = getStore({ name: STORE_NAME, consistency: "strong" });
   const guard = <T>(p: Promise<T>, ms = 10000): Promise<T> =>
     Promise.race([p, new Promise<T>((_, reject) => setTimeout(() => reject(new Error(`blobs timeout after ${ms}ms`)), ms))]);
 
@@ -122,6 +157,17 @@ async function netlify(): Promise<StoreDriver> {
   return {
     async has(key) {
       return exists(key);
+    },
+    async readVersion(key) {
+      if (!(await exists(key))) return null;
+      const found = await guard(store.getWithMetadata(key, { type: "text" }));
+      if (!found) return null;
+      if (!found.etag) throw new Error("Missing blob version");
+      return { value: found.data, version: found.etag };
+    },
+    async compareAndSet(key, version, value) {
+      const result = await guard(store.set(key, value, version === null ? { onlyIfNew: true } : { onlyIfMatch: version }));
+      return result.modified;
     },
     async get(key) {
       // A read of a missing key never resolves on this runtime; ask first.
@@ -178,6 +224,17 @@ function guessType(key: string) {
 }
 
 async function files(): Promise<StoreDriver> {
+  async function readVersion(key: string) {
+    let value: string;
+    try {
+      value = await fs.readFile(fsPath(key), "utf8");
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+      throw error;
+    }
+    return { value, version: createHash("sha256").update(value).digest("hex") };
+  }
+
   return {
     async has(key) {
       try {
@@ -194,9 +251,35 @@ async function files(): Promise<StoreDriver> {
         return null;
       }
     },
+    readVersion,
+    async compareAndSet(key, version, value) {
+      const p = fsPath(key);
+      const lock = path.join(DATA_DIR, ".locks", createHash("sha256").update(key).digest("hex"));
+      await fs.mkdir(path.dirname(lock), { recursive: true, mode: 0o700 });
+      for (let attempt = 0; ; attempt++) {
+        try {
+          await fs.mkdir(lock);
+          break;
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== "EEXIST" || attempt >= 40) throw error;
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        }
+      }
+      const temp = path.join(path.dirname(lock), randomUUID());
+      try {
+        if (((await readVersion(key))?.version ?? null) !== version) return false;
+        await fs.mkdir(path.dirname(p), { recursive: true, mode: 0o700 });
+        await fs.writeFile(temp, value, { mode: 0o600 });
+        await fs.rename(temp, p);
+        return true;
+      } finally {
+        await fs.rm(temp, { force: true });
+        await fs.rmdir(lock);
+      }
+    },
     async set(key, value) {
       const p = fsPath(key);
-      await fs.mkdir(path.dirname(p), { recursive: true });
+      await fs.mkdir(path.dirname(p), { recursive: true, mode: 0o700 });
       await fs.writeFile(p, value, "utf8");
     },
     async del(key) {
@@ -212,6 +295,7 @@ async function files(): Promise<StoreDriver> {
           return;
         }
         for (const e of entries) {
+          if (e.name === ".locks") continue;
           const full = path.join(dir, e.name);
           if (e.isDirectory()) await walk(full);
           else out.push(full.slice(DATA_DIR.length + 1).split(path.sep).join("/"));
@@ -222,8 +306,8 @@ async function files(): Promise<StoreDriver> {
     },
     async putFile(key, bytes) {
       const p = fsPath(key);
-      await fs.mkdir(path.dirname(p), { recursive: true });
-      await fs.writeFile(p, bytes);
+      await fs.mkdir(path.dirname(p), { recursive: true, mode: 0o700 });
+      await fs.writeFile(p, bytes, { mode: 0o600 });
     },
     async getFile(key) {
       try {

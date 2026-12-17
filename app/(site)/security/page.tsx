@@ -23,7 +23,7 @@ export default async function SecurityPage() {
         <p>
           Email <a className="text-rose underline" href={`mailto:${s.email}`}>{s.email}</a> with a short
           description, the page or endpoint, and the steps to reproduce. If you prefer, message us on WhatsApp.
-          Please do not include anyone else&apos;s personal information, and do not test against real orders.
+          Use synthetic examples and omit private receipt links, payment proofs, sign-in details and customer information from reports.
         </p>
 
         <h2>What we ask</h2>

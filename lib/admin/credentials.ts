@@ -34,7 +34,7 @@ export async function readCredentials(): Promise<AdminCredentials> {
   if (memo && Date.now() - memo.at < TTL_MS) return memo.value;
   try {
     const s = await store();
-    const raw = await s.get(KEY);
+    const raw = (await s.readVersion(KEY))?.value;
     if (!raw) {
       memo = { at: Date.now(), value: EMPTY };
       return EMPTY;
@@ -49,8 +49,7 @@ export async function readCredentials(): Promise<AdminCredentials> {
     memo = { at: Date.now(), value };
     return value;
   } catch {
-    // A store outage must never lock the owner out: fall back to the deployed credential.
-    return EMPTY;
+    throw new Error("Owner credentials unavailable");
   }
 }
 

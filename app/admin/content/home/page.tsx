@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { EditorForm, A, T } from "@/components/admin/Editor";
 import { Container } from "@/components/ui";
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Home page", robots: { index: false, 
 export const dynamic = "force-dynamic";
 
 export default async function HomeEditor({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
-  if (!(await isSignedIn())) redirect("/admin");
+  if (!(await isSignedIn())) notFound();
   const { saved } = await searchParams;
   const home = await getHome();
   const products = await getProducts("beaded");

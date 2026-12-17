@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { Plus, Settings2, Sparkles, Type } from "lucide-react";
 import { Container } from "@/components/ui";
 import { isSignedIn } from "@/lib/auth";
@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Edit website", robots: { index: fals
 export const dynamic = "force-dynamic";
 
 export default async function ContentHub({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
-  if (!(await isSignedIn())) redirect("/admin");
+  if (!(await isSignedIn())) notFound();
   const { deleted } = await searchParams;
   const products = await getProducts();
   const settings = await getSettings();

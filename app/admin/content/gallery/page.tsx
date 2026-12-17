@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { Container } from "@/components/ui";
 import { isSignedIn } from "@/lib/auth";
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Gallery", robots: { index: false, fo
 export const dynamic = "force-dynamic";
 
 export default async function GalleryEditor({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
-  if (!(await isSignedIn())) redirect("/admin");
+  if (!(await isSignedIn())) notFound();
   const { saved } = await searchParams;
   const gallery = await getGallery();
 

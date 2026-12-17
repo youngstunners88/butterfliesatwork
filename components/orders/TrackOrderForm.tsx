@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState } from "react";
 import { CheckCircle2, Clock, MessageCircle } from "lucide-react";
 import { trackOrder, type TrackState } from "@/lib/orders/actions";
-import { statusLabel, statusTone, type OrderStatus } from "@/lib/orders/types";
+import { statusLabel, statusTone, type OrderStatus } from "@/lib/orders/status";
 import { cn, formatPrice } from "@/lib/utils";
 import { formatDate } from "@/lib/format-date";
 
@@ -21,7 +20,7 @@ export function TrackOrderForm({ waHref }: { waHref: string }) {
           id="track-reference"
           name="reference"
           required
-          placeholder="BAW-261129-A7F3"
+          placeholder="BAW-3F2C1A7E-9D4B-4C61-8A2E-7B5D0F1C9E63"
           autoComplete="off"
           className="mt-1.5 block w-full rounded-xl border border-line px-3 py-2.5 font-mono text-sm focus:border-rose focus:outline-none focus:ring-2 focus:ring-rose/25"
         />
@@ -86,9 +85,7 @@ export function TrackOrderForm({ waHref }: { waHref: string }) {
           </dl>
           {!state.order.courierQuoted && <p className="mt-3 text-xs text-muted">Courier is still to be quoted.</p>}
           <div className="mt-4 flex flex-wrap gap-2">
-            <Link href={`/pay/${state.order.reference}`} className="inline-flex min-h-10 items-center rounded-full bg-ink px-4 text-sm font-semibold text-white hover:bg-rose-dark">
-              Open order &amp; pay
-            </Link>
+            <p className="text-sm text-muted">{state.order.paymentMessage ?? "Use the private link in your receipt to open the payment page."}</p>
             <a
               href={waHref}
               target="_blank"
