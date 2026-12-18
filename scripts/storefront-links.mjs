@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 
-const port = process.env.BAW_LOCAL_PORT ?? "3100";
+const port = process.env.BAW_LOCAL_PORT || "3100";
 assert.match(port, /^\d{1,5}$/);
+assert.ok(Number(port) >= 1 && Number(port) <= 65535);
 const base = `http://127.0.0.1:${port}`;
 const home = await fetch(base);
 assert.equal(home.status, 200);

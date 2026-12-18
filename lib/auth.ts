@@ -1,4 +1,5 @@
 import "server-only";
+import { store } from "@/lib/orders/store";
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { effectivePasswordHash, readCredentials } from "@/lib/admin/credentials";
@@ -10,11 +11,9 @@ import { effectivePasswordHash, readCredentials } from "@/lib/admin/credentials"
  * (ADMIN_PASSWORD_HASH) plus a signing secret (ADMIN_SESSION_SECRET), both set by
  * `pnpm secrets` - never committed, never rendered into a page.
  *
- * The cookie holds "expiry.fingerprint.signature". The signature is HMAC-SHA256 over
- * expiry+fingerprint, so it cannot be forged or extended without the secret. The fingerprint
- * is derived from the password hash, the signing secret and an optional epoch, so changing
- * the password (or bumping ADMIN_SESSION_EPOCH) invalidates every existing session — the
- * only cheap way to revoke a stolen cookie on a single-owner site.
+ * Each signed cookie includes a random nonce. Only its digest and expiry are
+ * persisted, so a session can be revoked independently of other devices.
+ * Credential rotation still invalidates all devices.
  */
 
 // __Host- forbids a parent domain from setting/overwriting the cookie and requires
@@ -76,11 +75,41 @@ function sign(payload: string) {
   return crypto.createHmac("sha256", secret).update(payload).digest("base64url");
 }
 
+const SESSION_KEY = "security/sessions.json";
+type Session = { digest: string; expires: number };
+const digest = (raw: string) => crypto.createHash("sha256").update(raw).digest("hex");
+
+function activeSessions(value: string | undefined): Session[] {
+  if (value === undefined) return [];
+  const rows = JSON.parse(value);
+  if (!Array.isArray(rows) || rows.some(row => !row || typeof row.digest !== "string" ||
+      !/^[a-f0-9]{64}$/.test(row.digest) || !Number.isSafeInteger(row.expires))) {
+    throw new Error("Invalid owner session registry");
+  }
+  return rows.filter(row => row.expires > Date.now());
+}
+
+async function updateSessions(raw: string, expires?: number) {
+  const driver = await store();
+  const id = digest(raw);
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const current = await driver.readVersion(SESSION_KEY);
+    const active = activeSessions(current?.value);
+    const next = active.filter(row => row.digest !== id);
+    if (expires) next.push({ digest: id, expires });
+    else if (active.length === next.length) return;
+    if (await driver.compareAndSet(SESSION_KEY, current?.version ?? null, JSON.stringify(next))) return;
+  }
+  throw new Error("Could not update owner sessions");
+}
+
 export async function createSession() {
   const expires = String(Date.now() + MAX_AGE_S * 1000);
-  const payload = `${expires}.${await fingerprint()}`;
+  const payload = `${expires}.${await fingerprint()}.${crypto.randomBytes(24).toString("base64url")}`;
+  const raw = `${payload}.${sign(payload)}`;
+  await updateSessions(raw, Number(expires));
   const jar = await cookies();
-  jar.set(COOKIE, `${payload}.${sign(payload)}`, {
+  jar.set(COOKIE, raw, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -95,6 +124,7 @@ export async function destroySession() {
   // Set-Cookie that also carries Secure and Path=/. Next's plain delete() omits Secure, so
   // browsers reject it and the session survives — which is exactly what "Sign out" did.
   const jar = await cookies();
+  const raw = jar.get(COOKIE)?.value;
   jar.set(COOKIE, "", {
     httpOnly: true,
     sameSite: "lax",
@@ -103,6 +133,7 @@ export async function destroySession() {
     maxAge: 0,
     priority: "high",
   });
+  if (raw) await updateSessions(raw);
 }
 
 /** True only for a cookie this server signed and that hasn't expired. */
@@ -110,16 +141,24 @@ export async function isSignedIn() {
   if (!(await adminReady())) return false;
   const raw = (await cookies()).get(COOKIE)?.value;
   if (!raw) return false;
-  const [expires, print, signature] = raw.split(".");
+  const [expires, print, nonce, signature, extra] = raw.split(".");
+  if (extra !== undefined || !/^[\w-]{32}$/.test(nonce ?? "")) return false;
   if (!/^\d{13}$/.test(expires ?? "") || !/^[\w-]{22}$/.test(print ?? "") || !/^[\w-]{43}$/.test(signature ?? "")) return false;
-  const expected = sign(`${expires}.${print}`);
+  const expected = sign(`${expires}.${print}.${nonce}`);
   if (expected.length !== signature.length) return false;
   if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature))) return false;
   // A password change, a rotated secret or a bumped epoch revokes every old cookie.
   const current = await fingerprint();
   if (print.length !== current.length) return false;
   if (!crypto.timingSafeEqual(Buffer.from(print), Buffer.from(current))) return false;
-  return Number(expires) > Date.now();
+  if (Number(expires) <= Date.now()) return false;
+  try {
+    const currentSessions = await (await store()).readVersion(SESSION_KEY);
+    const id = digest(raw);
+    return activeSessions(currentSessions?.value).some(row => row.digest === id);
+  } catch {
+    return false;
+  }
 }
 
 /* ------------------------------------------------- email one-time codes */

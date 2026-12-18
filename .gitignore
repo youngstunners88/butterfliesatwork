@@ -57,3 +57,7 @@ butterfliesatwork/
 
 # graphify artifacts (local knowledge graph)
 graphify-out/
+
+# Private payment documents and local tooling
+/*.[pP][dD][fF]
+.claude/

@@ -10,3 +10,7 @@ node_modules
 butterfliesatwork
 *.log
 tsconfig.tsbuildinfo
+
+# Private payment documents and local tooling
+/*.[pP][dD][fF]
+.claude/

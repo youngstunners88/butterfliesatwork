@@ -1,22 +1,12 @@
 # Updating your website: owner guide
 
-You can change prices, photos, products, nail services, gallery pictures and page text yourself. You never need to touch code.
+## Sign in and edit the website
 
-## Where to edit
-Open **yourwebsite.co.za/keystatic** (for now, while testing: `http://localhost:3000/keystatic`).
-The menu on the left has:
+Use **Sign out** before leaving a shared device. Signing out ends that session only. If a device is lost, change your owner password from a trusted device to sign out everywhere. If you cannot sign in, contact your developer through your verified support channel.
 
-| Menu | What you change there |
-|---|---|
-| **Products (beaded + custom)** | Every bracelet, anklet, tumbler and custom piece: name, price, photos, sizes |
-| **Nail services & prices** | Your nail menu: name, price, how long it takes, photo |
-| **Gallery photos** | The "Our Work" page |
-| **Contact & service areas** | WhatsApp number or link, email, street address (optional), opening hours, Johannesburg/courier wording, time slots |
-| **Home page** | Big headline, hero photo, which products/services are featured |
-| **About page** | Your story and the one-line founders mention |
-| **Testimonials** | Kind words from customers (the section stays hidden until you add one) |
+Use your private owner sign-in bookmark. Check the domain before entering your password and follow the code prompt. Never share the bookmark, password or codes. Opening the dashboard while signed out can show a missing page. Return to the private bookmark. If you lose it, contact your developer through your usual verified channel.
 
-After every change, press **Save** (top right). The live site updates in about 1 to 2 minutes.
+After signing in, open [Edit your site](https://www.butterfliesatwork.co.za/admin/content). Choose a product, settings, home page or gallery. Changes go live when saved. Check the public page in a separate tab after each change. Use the testimonials section for reviews. Ask your developer about changes that have no matching field in the editor.
 
 ## Common jobs
 
@@ -28,19 +18,16 @@ The first photo is the main one. Drag the ⋮⋮ handle to reorder.
 
 **Sold out?** Untick **Available to order**. The product stays visible, marked "Sold out".
 
-**Change a nail price or add a service:** Nail services & prices → click the service → change it → **Done** → Save.
 
 **Add a gallery photo:** Gallery photos → **Add** → upload, write a short caption, choose the filter (Beaded / Custom / Nails / Events & Collabs) →
 tick **"We have written consent…"** ONLY if everyone and everything identifiable in the photo agreed in writing. **Unticked photos never appear on the site.**
 
-**Set your WhatsApp number (terminal):** run `pnpm whatsapp:set` in the project folder and type it once — it is hidden, validates, saves live and refreshes the pages. Or use the form below.
 **Set your WhatsApp number (browser):** Contact & service areas → WhatsApp number → digits only, starting with 27 (e.g. 082 123 4567 becomes **27821234567**) → Save. The number is preferred because it lets each page prefill a relevant message ("I'm interested in the Bible Bookmark"). The **wa.me/message** link from your QR code stays as a fallback only while the number box is empty. A QR short link does not reveal the phone number, so it has to be typed in once.
 
 **Change your opening hours:** Contact & service areas → Opening hours. Use 24-hour times (09:00, 13:00) or tick "Closed all day". Customers are only offered booking time slots that fit inside that day's hours, so if Saturday closes at 13:00, the afternoon slot disappears on Saturdays. Also update the "Booking hours" sentence so the wording matches.
 
 **Show your street address:** only if it's a business address you're happy to make public. Contact & service areas → Street address. Leave it empty to show "Johannesburg South" only.
 
-**Confirm a nail price:** Nail services & prices → open the service → set the price → tick **Price is confirmed** → Save. Until it's ticked, the site shows "Price on request" instead of a number.
 
 **Landscape photos** (wider than tall) are shown whole on product cards, on a soft blurred background, so nothing gets cut off. Portrait photos fill the card.
 
@@ -64,26 +51,9 @@ So **reply to every request on WhatsApp within 1 business day** (that's the prom
 
 ## Your order dashboard
 
-Go to **yourwebsite.co.za/admin** and sign in with the password you set up.
+After signing in, open [Orders](https://www.butterfliesatwork.co.za/admin). Check the dashboard even if you receive no email. Review new orders here and requests in the Inbox.
 
-The first time, on the computer that has the project folder, run:
-
-```bash
-pnpm secrets
-```
-
-It asks for your banking details and a password (10+ characters), and stores them safely.
-It never prints them back, and the password is only ever stored as a one-way hash — nobody,
-including your developer, can read it. See `docs/05-payments-and-secrets.md`.
-
-Then, to put the same details on the live site:
-
-```bash
-pnpm secrets --push
-```
-
-**Until you do that, the pay page tells customers to WhatsApp you for banking details.** No
-order is ever lost — it just isn't self-service yet.
+Before marking an order paid, match the reference and full amount against cleared funds in your bank account. A payment proof alone is insufficient. If the details differ, pause fulfilment and verify through a known contact. Keep payment documents in the dashboard. Never forward them in support messages.
 
 ## What you see on the dashboard
 

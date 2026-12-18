@@ -1,14 +1,11 @@
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
+import { capture } from "./capture.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { promisify } from "node:util";
-
-const runFile = promisify(execFile);
 const cli = fileURLToPath(new URL("./store-admin.mjs", import.meta.url));
 
 test("backup and restore preflight files before changing an isolated destination", async (t) => {
@@ -48,17 +45,14 @@ test("backup and restore preflight files before changing an isolated destination
     fs.writeFileSync(path.join(source, key), bytes);
   }
 
-  const run = async (...args) => {
-    try {
-      const { stdout, stderr } = await runFile(process.execPath, [cli, ...args], {
-        cwd: root,
-        env: { ...process.env, BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_synthetic_fake" },
-      });
-      return { status: 0, message: stdout + stderr };
-    } catch (error) {
-      if (typeof error.code !== "number") throw error;
-      return { status: error.code, message: error.stdout + error.stderr };
-    }
+  fs.mkdirSync(path.join(source, "security"));
+  fs.writeFileSync(path.join(source, "security/sessions.json"), "[]");
+  const run = (...args) => {
+    const {status, stdout, stderr} = capture(process.execPath, [cli, ...args], {
+      cwd: root,
+      env: { BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_synthetic_fake" },
+    });
+    return { status, message: stdout + stderr };
   };
   const ok = (result, expected) => {
     assert.equal(result.status, 0, result.message);
@@ -90,7 +84,7 @@ test("backup and restore preflight files before changing an isolated destination
     fails(await run(...restoreArgs, "--yes"), pattern);
     assert.deepEqual(fs.readFileSync(path.join(destination, order)), existingOrder);
   };
-  for (const [key, pattern] of [["../escape", /Invalid key/], [order, /Duplicate/], [proof + "/child", /Conflicting parent/]]) {
+  for (const [key, pattern] of [["security/sessions.json", /Invalid key/], ["../escape", /Invalid key/], [order, /Duplicate/], [proof + "/child", /Conflicting parent/]]) {
     fs.writeFileSync(manifestPath, JSON.stringify({ ...manifest, keys: [...manifest.keys, { ...manifest.keys[0], key }] }));
     await proveUnchanged(pattern);
   }

@@ -32,6 +32,7 @@ const jar = new Map();
 let ip = "192.0.2.1";
 let cookieWrites = [];
 const mail = [];
+let mailUnavailable = false;
 const modelRequests = [];
 const redirect = (location) => { throw Object.assign(new Error("fixture redirect"), { location, digest: `NEXT_REDIRECT;${location}` }); };
 const mocks = {
@@ -75,6 +76,7 @@ const originalFetch = globalThis.fetch;
 globalThis.fetch = async (url, init) => {
   if (String(url) === "https://api.resend.com/emails") {
     mail.push(JSON.parse(init.body));
+    if (mailUnavailable) return new Response(null, {status:503});
     return Response.json({ id: "fixture-email" });
   }
   if (String(url).startsWith("https://challenges.cloudflare.com/")) {
@@ -109,6 +111,7 @@ const { store } = require("../lib/orders/store.ts");
 const { verifyTurnstile } = require("../lib/turnstile.ts");
 const { sameOrigin } = require("../lib/request.ts");
 const outbox = require("../app/api/outbox/route.ts");
+const csv = require("../app/api/admin/orders.csv/route.ts");
 const proofDownload = require("../app/api/admin/proof/[id]/route.ts");
 const fields = { name: "Synthetic Customer", email: "customer@example.test", phone: "0821234567" };
 const shipping = { address: "12 Fixture Avenue", city: "Johannesburg", province: "Gauteng", postalCode: "2000" };
@@ -162,6 +165,11 @@ test("checkout rejects empty carts and unlisted products and uses server prices"
   assert.equal(order.subtotal, product.price * 2);
   assert.equal(order.courier, null);
   assert.equal(mail.length, 2);
+  assert.deepEqual(mail[0].to, [process.env.OWNER_EMAIL]);
+  assert.equal(mail[0].reply_to, fields.email);
+  assert.deepEqual(mail[1].to, [fields.email]);
+  assert.ok(mail[1].html.includes(paymentUrl.href));
+  assert.ok(!mail[0].html.includes(order.accessKey));
   // Reference is a full BAW-<uuidv4> (40 chars, 122 random bits), not a short/sequential ID.
   assert.equal(order.reference.length, 40);
   assert.match(order.reference, /^BAW-[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}$/);
@@ -251,7 +259,15 @@ test("owner flow requires a password before resend and enforces code rotation an
   assert.match(download.headers.get("content-disposition"), /^attachment/);
   assert.match(download.headers.get("cache-control"), /no-store/);
   const cookieName = "__Host-baw_admin";
+  const secondDevice = jar.get(cookieName);
+  await auth.createSession();
   const copied = jar.get(cookieName);
+  assert.notEqual(copied, secondDevice);
+  const registry = (await (await store()).readVersion("security/sessions.json")).value;
+  assert.ok(!registry.includes(copied));
+  await admin.quoteCourier(payload({id:order.id,courier:"42.50"}));
+  await admin.quoteCourier(payload({id:order.id,courier:"-10"}));
+  assert.equal((await orders.getOrder(order.id)).courier,42.5);
   assert.ok(copied);
   await admin.saveNote(payload({ id: order.id, note: "Synthetic private owner note" }));
   await admin.changeStatus(payload({ id: order.id, status: "paid", note: "Synthetic receipt update" }));
@@ -259,10 +275,23 @@ test("owner flow requires a password before resend and enforces code rotation an
   assert.equal(updated.customer.notes, "Synthetic private owner note");
   assert.equal(updated.timeline.at(-1).note, "Synthetic receipt update");
   assert.equal(updated.timeline.some((entry) => entry.note === updated.customer.notes), false);
+  for (const query of ["", "?format=accounting"]) {
+    const response = await csv.GET(new Request("http://localhost/api/admin/orders.csv" + query));
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("cache-control"), /no-store/);
+    const body = await response.text();
+    assert.ok(body.includes(order.id));
+    assert.ok(!body.includes(order.accessKey));
+    if (query) assert.ok(!body.includes(other.id));
+  }
   assert.equal(await location(admin.signOut()), "/owner-login");
   assert.equal(await auth.isSignedIn(), false);
   assert.equal((await proofDownload.GET(req, { params })).status, 401);
   jar.set(cookieName, copied);
+  assert.equal(await auth.isSignedIn(), false);
+  assert.equal((await proofDownload.GET(req, { params })).status, 401);
+  assert.equal((await csv.GET(req)).status, 401);
+  jar.set(cookieName, secondDevice);
   assert.equal(await auth.isSignedIn(), true);
   assert.equal((await proofDownload.GET(req, { params })).status, 200);
   process.env.ADMIN_SESSION_EPOCH = "fixture-rotated";
@@ -358,4 +387,60 @@ test("form validation, replay deduplication, email safety and review moderation"
   assert.equal(sameOrigin(new Request("https://localhost/api", {
     headers: { origin: "https://other.example", "x-forwarded-host": "other.example" },
   })), false);
+});
+
+test("logout endpoint revokes only a same-origin request and redirects with GET", async () => {
+  const logout = require("../app/api/admin/logout/route.ts");
+  await auth.createSession();
+  const name = "__Host-baw_admin";
+  const original = jar.get(name);
+  const request = origin => new Request("https://example.test/api/admin/logout", {
+    method: "POST", headers: {origin},
+  });
+  assert.equal((await logout.POST(request("https://other.test"))).status, 403);
+  assert.equal(await auth.isSignedIn(), true);
+  const response = await logout.POST(request("https://example.test"));
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get("location"), "https://example.test/owner-login");
+  jar.set(name, original);
+  assert.equal(await auth.isSignedIn(), false);
+  jar.delete(name);
+});
+
+test("email outage preserves a single order and a usable payment redirect on retry", async () => {
+  ip = "192.0.2.94";
+  const before = (await orders.listOrders()).length;
+  const sent = mail.length;
+  const fd = payload({
+    ...fields, ...shipping, checkoutKey: randomUUID(),
+    "cf-turnstile-response": "checkout@localhost",
+    items: JSON.stringify([{slug:"cellphone-charm", quantity:1}]),
+  });
+  mailUnavailable = true;
+  try {
+    const first = await location(checkout.placeOrder(null, fd));
+    assert.equal(await location(checkout.placeOrder(null, fd)), first);
+    assert.equal(mail.length, sent + 2);
+    const url = new URL(first, process.env.NEXT_PUBLIC_SITE_URL);
+    const saved = await orders.getOrder(url.pathname.split("/").at(-1));
+    assert.ok(saved && access.hasOrderAccess(saved, url.searchParams.get("key")));
+    assert.equal((await orders.listOrders()).length, before + 1);
+  } finally {
+    mailUnavailable = false;
+  }
+});
+
+test("missing or unreadable session records deny access and expired entries are pruned", async () => {
+  const driver = await store();
+  const key = "security/sessions.json";
+  await auth.createSession();
+  assert.equal(await auth.isSignedIn(), true);
+  await driver.del(key);
+  assert.equal(await auth.isSignedIn(), false);
+  await driver.set(key, "{");
+  assert.equal(await auth.isSignedIn(), false);
+  await driver.set(key, JSON.stringify([{digest:"a".repeat(64), expires:Date.now()-1}]));
+  await auth.createSession();
+  assert.equal(JSON.parse((await driver.readVersion(key)).value).length, 1);
+  await auth.destroySession();
 });

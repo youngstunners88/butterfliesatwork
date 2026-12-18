@@ -72,7 +72,6 @@ try {
       await page.type('input[name="city"]', "Johannesburg");
       await page.select('select[name="province"]', "Gauteng");
       await page.type('input[name="postalCode"]', "2000");
-      const before = leadCount();
       await Promise.all([page.waitForNavigation({ waitUntil: "networkidle2", timeout: 30000 }).catch(() => {}), page.click('button[type="submit"]')]);
       await sleep(1200);
       const url = page.url();
@@ -126,7 +125,7 @@ try {
     // warm a few pages + put something in the basket
     for (const p of ["/shop", "/about-contact", "/cart"]) await page.goto(BASE + p, { waitUntil: "networkidle2" });
     await page.goto(BASE + "/shop/cellphone-charm", { waitUntil: "networkidle2" });
-    await page.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /add|basket/i.test(x.textContent || "")); b && b.click(); });
+    await page.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /add|basket/i.test(x.textContent || "")); b?.click(); });
     await sleep(500);
     const cartBefore = await page.evaluate(() => localStorage.getItem("baw.cart.v1"));
     rec("D2 basket stored in localStorage", !!cartBefore && cartBefore !== "[]", "");
@@ -164,7 +163,7 @@ try {
       return !!document.querySelector('[name="message"]');
     });
     if (filled) {
-      await page.evaluate(() => { const f = document.querySelector("form"); const b = f && f.querySelector('button[type="submit"]'); b && b.click(); });
+      await page.evaluate(() => { const f = document.querySelector("form"); const b = f && f.querySelector('button[type="submit"]'); b?.click(); });
       await sleep(1200);
       const queuedMsg = await page.evaluate(() => /saved this on your device|offline/i.test(document.body.innerText));
       const outbox = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem("baw.outbox.v1") || "[]").length; } catch { return 0; } });

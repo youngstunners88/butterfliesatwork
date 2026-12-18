@@ -17,7 +17,8 @@
  * Exit codes: 0 = ship, 1 = blockers at or above --fail-on (default: high).
  * A check can be "skip" (not applicable), "warn" (fix soon) or "manual" (needs a human).
  */
-import { execFileSync } from "node:child_process";
+import { capture } from "./capture.mjs";
+import { auditResult } from "./audit-result.mjs";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 
@@ -29,6 +30,7 @@ const LIVE = ARGS.has("--live");
 const failOnArg = [...ARGS].find((a) => a.startsWith("--fail-on="));
 const FAIL_ON = failOnArg ? failOnArg.split("=")[1] : "high";
 
+if (!["critical", "high", "medium", "low"].includes(FAIL_ON)) throw new Error("Invalid severity");
 const SKIP_DIRS = new Set(["node_modules", ".next", ".git", ".data", ".vercel", ".netlify", "coverage", "dist", "out", ".turbo"]);
 const CODE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs)$/;
 const SEVERITY_ORDER = { critical: 0, high: 1, medium: 2, low: 3 };
@@ -85,7 +87,7 @@ function check(id, category, severity, title, fn) {
   try {
     out = fn();
   } catch (e) {
-    out = { status: "manual", detail: `check crashed: ${e.message}`, fix: "Inspect manually." };
+    out = { status: "fail", detail: `check crashed: ${e.message}`, fix: "Inspect manually." };
   }
   add({ id, category, severity, title, ...out });
 }
@@ -184,28 +186,7 @@ check("DEP-01", "Supply chain", "high", "Lockfile is committed", () => {
 });
 
 check("DEP-02", "Supply chain", "critical", "No high/critical dependency advisories", () => {
-  let raw;
-  try {
-    raw = execFileSync("pnpm", ["audit", "--json"], { cwd: ROOT, encoding: "utf8", timeout: 120_000, stdio: ["ignore", "pipe", "ignore"] });
-  } catch (e) {
-    raw = e.stdout?.toString() ?? "";
-  }
-  let data;
-  try {
-    data = JSON.parse(raw);
-  } catch {
-    return manual("pnpm audit unavailable (offline?)", "Run `pnpm audit` with network access before shipping.");
-  }
-  const advisories = data.advisories ? Object.values(data.advisories) : [];
-  const bad = advisories.filter((a) => SEVERITY_ORDER[a.severity] <= SEVERITY_ORDER.high);
-  if (bad.length) {
-    return fail(
-      bad.map((a) => `${a.severity}: ${a.module_name} ${a.vulnerable_versions} → ${a.patched_versions}`).join("; "),
-      "Upgrade, or add a pnpm override to a patched version.",
-    );
-  }
-  const total = advisories.length;
-  return total ? warn(`${total} low/medium advisory(ies)`, "Track them; patch at the next dependency bump.") : pass();
+  return auditResult(() => capture("pnpm", ["audit", "--json"], {cwd: ROOT, timeout: 120000}));
 });
 
 check("DEP-03", "Supply chain", "medium", "Git remotes use HTTPS", () => {
@@ -482,7 +463,7 @@ check("INFRA-02", "Infrastructure", "medium", "Browser source maps are off in pr
 /* ------------------------------------------------------------- 9. live */
 
 async function liveChecks() {
-  const base = (process.env.SECURITY_TARGET || process.env.NEXT_PUBLIC_SITE_URL || "https://butterfliesatwork.vercel.app").replace(/\/$/, "");
+  const base = (process.env.SECURITY_TARGET || process.env.NEXT_PUBLIC_SITE_URL || "https://www.butterfliesatwork.co.za").replace(/\/$/, "");
   const get = async (p) => {
     try {
       const res = await fetch(base + p, { redirect: "manual", signal: AbortSignal.timeout(15_000) });
@@ -546,11 +527,9 @@ async function liveChecks() {
 
 
 function git(args) {
-  try {
-    return execFileSync("git", args, { cwd: ROOT, encoding: "utf8", timeout: 20_000, stdio: ["ignore", "pipe", "ignore"] });
-  } catch {
-    return "";
-  }
+  const result = capture("git", args, {cwd: ROOT});
+  if (result.status !== 0) throw new Error("Git verification failed");
+  return result.stdout;
 }
 
 if (LIVE) {

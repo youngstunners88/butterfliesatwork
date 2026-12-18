@@ -14,7 +14,7 @@ how it is protected, what is still open, and what to do when something goes wron
 | --- | --- |
 | Owner auth | One scrypt-hashed password, HMAC-signed `__Host-` cookie, 12 h expiry, `HttpOnly` + `Secure` + `SameSite=Lax`, 600 ms failure delay, per-IP and global login limits |
 | Second factor | Optional RFC 6238 TOTP (`pnpm totp`); enabled by setting `ADMIN_TOTP_SECRET`, so a stolen password is not enough |
-| Session revocation | The cookie is bound to a fingerprint of the password hash + secret + `ADMIN_SESSION_EPOCH`; changing the password or bumping the epoch signs every device out |
+| Session revocation | Sign-out removes the active cookie digest from a private registry. The cookie is bound to a fingerprint of the password hash + secret + `ADMIN_SESSION_EPOCH`; changing the password or bumping the epoch signs every device out |
 | Customer input | zod schemas on every form, server-side re-pricing of the cart, honeypot, optional Turnstile, durable rate limits |
 | Uploads | Magic-byte sniffing, extension derived from the bytes, size caps, sniffed type sent with `nosniff` |
 | Owner data | Private Blob store; proofs only through an authenticated route; `private, no-store` on `/admin`, `/pay`, `/checkout`, `/cart` |

@@ -12,4 +12,4 @@ pnpm -s lint
 
 # The TOTP vectors are pure and take <1s; a broken second factor must not ship.
 echo "→ totp vectors"
-node --test scripts/totp.test.ts >/dev/null
+node scripts/totp.test.ts >/dev/null

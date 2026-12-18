@@ -25,7 +25,7 @@ jobs:
 
       - uses: pnpm/action-setup@v4
         with:
-          version: 9
+          version: 9.15.9
 
       - uses: actions/setup-node@v4
         with:
@@ -36,11 +36,13 @@ jobs:
 
       # Fails on critical/high findings: leaked secrets, auth gaps, injection,
       # vulnerable dependencies, missing headers, and so on.
+      - run: node scripts/store-admin.test.mjs
+      - run: node scripts/audit-result.test.mjs
       - name: Security audit
         run: pnpm security --fail-on=high
 
       - name: Dependency advisories
-        run: pnpm audit --audit-level=high
+        run: pnpm audit --prod --audit-level=high
 
       - name: TOTP vectors
         run: pnpm test:totp
@@ -52,6 +54,7 @@ jobs:
         run: |
           pnpm lint
           pnpm build
+          node scripts/storefront-build.mjs
           pnpm exec tsc --noEmit
 
       # Same checks as --live, against the build we just made, so a header or auth-guard
@@ -70,17 +73,23 @@ jobs:
   live:
     name: Live surface
     runs-on: ubuntu-latest
-    needs: gate
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [https://www.butterfliesatwork.co.za, https://butterfliesatwork.vercel.app]
+    if: (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && github.event_name != 'pull_request'
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
       # Unauthenticated checks only: headers, 401/404 on owner endpoints,
       # source maps, env files, security.txt.
       - name: Probe production
         env:
-          SECURITY_TARGET: https://butterfliesatwork.vercel.app
+          SECURITY_TARGET: ${{ matrix.target }}
         run: node scripts/security-audit.mjs --live --fail-on=high

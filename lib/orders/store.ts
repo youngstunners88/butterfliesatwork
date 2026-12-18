@@ -30,7 +30,12 @@ export type StoreDriver = {
 };
 
 const STORE_NAME = "baw-orders";
-const DATA_DIR = process.env.BAW_LOCAL_DATA_DIR ?? path.join(process.cwd(), ".data");
+const DATA_DIR = process.env.BAW_LOCAL_DATA_DIR?.trim() || path.join(process.cwd(), ".data");
+
+const relativeStore = path.relative(path.join(process.cwd(), "public"), DATA_DIR);
+if (!path.isAbsolute(DATA_DIR) || !(relativeStore === ".." || relativeStore.startsWith(`..${path.sep}`))) {
+  throw new Error("BAW_LOCAL_DATA_DIR must be an absolute private path outside public/");
+}
 
 /* --------------------------------------------------------------- selection */
 

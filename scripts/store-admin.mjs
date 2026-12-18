@@ -217,7 +217,7 @@ async function backup() {
   }
   const manifestPath = checkedPath(out, "manifest.json");
   if (fs.existsSync(manifestPath)) throw new Error("Choose a fresh backup directory");
-  const keys = await driver.list("");
+  const keys = (await driver.list("")).filter(key => key !== "security/sessions.json");
   const manifest = { version: 1, createdAt: new Date().toISOString(), driver: driver.name, keys: [] };
   say(`Backing up ${keys.length} keys from ${driver.name} → ${out}`);
   for (const [i, key] of keys.entries()) {
@@ -268,7 +268,7 @@ async function restore() {
   const parents = new Set();
   for (const [i, entry] of manifest.keys.entries()) {
     try {
-      if (!entry || !validKey(entry.key) || !Number.isSafeInteger(entry.size) || entry.size < 0
+      if (!entry || entry.key === "security/sessions.json" || !validKey(entry.key) || !Number.isSafeInteger(entry.size) || entry.size < 0
         || ((manifest.version === 1 || entry.sha256 !== undefined)
           && (typeof entry.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(entry.sha256)))
         || (entry.contentType !== undefined && (typeof entry.contentType !== "string"
